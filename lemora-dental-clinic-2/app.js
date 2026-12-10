@@ -42,6 +42,9 @@ const WA_NUMBER = ""; // Clinic WhatsApp number, digits only with country code (
   // property, never `transform`: the tiles' hover lift (transform) is never blocked, and once an entrance ends its
   // effect is gone (no fill-forwards), so nothing is left on the element. Nothing starts hidden in HTML or CSS;
   // with JS off or reduced motion everything simply shows.
+  // Fix round (reveal on all sections): every block below the hero now carries .reveal item by item (booking head,
+  // each option card, the form, each step, the footer columns), so no part of the page arrives as one slab or without
+  // an entrance. A .reveal inside another .reveal is skipped, so nothing animates twice.
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduce || !("animate" in Element.prototype)) return;
 
@@ -85,6 +88,7 @@ const WA_NUMBER = ""; // Clinic WhatsApp number, digits only with country code (
         play(arrived);
       }, { rootMargin: "0px 0px -6% 0px", threshold: 0.01 });
       document.querySelectorAll(".reveal").forEach(function (el) {
+        if (el.parentElement && el.parentElement.closest(".reveal")) return; // its parent's entrance carries it
         if (el.getBoundingClientRect().bottom <= 0) return; // already scrolled past (restored scroll): leave as is
         var anim = enter(el, 0);
         anim.pause();
