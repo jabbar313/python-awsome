@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="240" viewBox="0 0 720 240" role="img" aria-label="Lemora Dental Clinic, logo concept A">
+  <!-- Concept A (the mark used on the page, for the clinic's approval): a soft maroon "L" whose stem and foot form
+       the left side and base of a tooth outline, in a rounded light-rose square. Wordmark set beside it. Drawn in code. -->
+  <rect width="720" height="240" fill="#fffdfd"/>
+  <g transform="translate(40 30) scale(3.75)">
+    <rect x="0.75" y="0.75" width="46.5" height="46.5" rx="14" fill="#f8eeef" stroke="#e9cdd3" stroke-width="1.5"/>
+    <path d="M35.5 37.6H18.8c-3 0-5-2-5-5V17.2c0-4.4 2.7-7.1 6.2-7.1 2.5 0 3.5 1.5 5 1.5s2.5-1.5 5-1.5c3.5 0 6.2 2.7 6.2 7.1 0 3.4-1.2 5.6-2.2 7.8-1 2.2-1.4 4.7-1.9 7.6" fill="none" stroke="#8a2a3f" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M20.4 32.4c.2-3.6 1.6-6.2 3.9-6.2s3.6 2.6 3.9 6" fill="none" stroke="#8a2a3f" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g font-family="'Bricolage Grotesque', 'Hanken Grotesk', system-ui, sans-serif">
+    <text x="250" y="122" font-size="78" font-weight="800" letter-spacing="-3" fill="#2b1419">Lemora</text>
+    <text x="254" y="164" font-size="22" font-weight="700" letter-spacing="6" fill="#8a2a3f">DENTAL CLINIC</text>
+  </g>
+</svg>

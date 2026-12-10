@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="240" viewBox="0 0 720 240" role="img" aria-label="Lemora Dental Clinic, logo concept B">
+  <!-- Concept B (for the clinic's approval): a round badge. A solid soft-maroon tooth sits in a rose ring,
+       and a white "L" is cut out of the tooth as negative space. Wordmark set beside it. Drawn in code. -->
+  <rect width="720" height="240" fill="#fffdfd"/>
+  <g transform="translate(40 30)">
+    <circle cx="90" cy="90" r="88" fill="#f8eeef"/>
+    <circle cx="90" cy="90" r="76" fill="none" stroke="#f1dde0" stroke-width="10"/>
+    <path d="M66 40c-17 0-28 13-28 31 0 15 6 25 11 35 5 11 7 24 9 40 2 15 7 25 16 25 10 0 12-13 14-26 2-12 5-21 12-21s10 9 12 21c2 13 4 26 14 26 9 0 14-10 16-25 2-16 4-29 9-40 5-10 11-20 11-35 0-18-11-31-28-31-13 0-20 8-34 8s-21-8-34-8Z" fill="#8a2a3f"/>
+    <path d="M75 62v42c0 4 2.5 6.5 6.5 6.5H104" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g font-family="'Bricolage Grotesque', 'Hanken Grotesk', system-ui, sans-serif">
+    <text x="250" y="122" font-size="78" font-weight="800" letter-spacing="-3" fill="#2b1419">Lemora</text>
+    <text x="254" y="164" font-size="22" font-weight="700" letter-spacing="6" fill="#8a2a3f">DENTAL CLINIC</text>
+  </g>
+</svg>
