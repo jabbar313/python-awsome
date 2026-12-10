@@ -259,22 +259,26 @@ h3 { font-size: 1.3rem; font-weight: 700; letter-spacing: -0.03em; }
 .lead { font-size: clamp(1.14rem, 1.7vw, 1.36rem); line-height: 1.55; font-weight: 600; letter-spacing: -0.01em; }
 .services-lead { margin-top: 18px; color: var(--muted); }
 
-/* Services: five cards */
-.svc-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+/* Services: five cards, each led by a large drawn picture (change round 1). Desktop 3 + 2, tablet 2 columns, mobile 1. */
+.svc-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 22px; }
 .svc-card {
+  grid-column: span 2;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 24px 22px 26px;
   border-radius: var(--radius-lg);
   background: #fff;
   border: 1px solid rgba(233, 205, 211, 0.9);
   box-shadow: var(--shadow-sm);
+  overflow: hidden;
 }
-.svc-icon { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; background: var(--soft); color: var(--maroon); margin-bottom: 6px; }
-.svc-icon svg { width: 32px; height: 32px; }
-.svc-card h3 { font-size: 1.22rem; line-height: 1.12; }
+.svc-card:nth-child(4) { grid-column: 2 / span 2; }
+.svc-card:nth-child(5) { grid-column: 4 / span 2; }
+.svc-art { position: relative; aspect-ratio: 4 / 3; min-height: 310px; background: var(--rose); }
+.svc-art svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.svc-body { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 22px 24px 26px; background: #fff; border-top: 1px solid rgba(233, 205, 211, 0.9); }
+.svc-card h3 { font-size: 1.3rem; line-height: 1.12; }
 .svc-card p { color: var(--muted); line-height: 1.55; }
+.svc-note { margin-top: 22px; }
 
 /* "To confirm" chips */
 .chips { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
@@ -473,14 +477,16 @@ address strong { font-family: var(--heading); font-size: 1.5rem; letter-spacing:
 section[id] { scroll-margin-top: 130px; }
 @media (max-width: 1100px) {
   .nav-links { display: none; }
-  .svc-grid { grid-template-columns: repeat(3, 1fr); }
+  .svc-grid { grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .svc-card, .svc-card:nth-child(4) { grid-column: auto; }
+  .svc-card:nth-child(5) { grid-column: 1 / -1; justify-self: center; width: calc((100% - 20px) / 2); }
+  .svc-art { min-height: 0; }
 }
 @media (max-width: 960px) {
   .hero { padding: 36px 0 56px; }
   .hero-grid { grid-template-columns: 1fr; }
   .visual { min-height: 440px; max-width: 560px; width: 100%; margin: 0 auto; }
   .duo, .visit-grid, .book-lower { grid-template-columns: 1fr; }
-  .svc-grid { grid-template-columns: repeat(2, 1fr); }
   .book-options { grid-template-columns: 1fr; }
   .footer-inner { grid-template-columns: 1fr 1fr; }
   .footer-notes { grid-column: 1 / -1; }
@@ -508,11 +514,7 @@ section[id] { scroll-margin-top: 130px; }
   .float-card small { font-size: 0.8rem; }
   .section { padding: 60px 0; }
   .section-tight { padding-top: 28px; }
-  .svc-grid { grid-template-columns: 1fr; gap: 12px; }
-  .svc-card { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 16px; padding: 20px; }
-  .svc-card .svc-icon { margin-bottom: 0; width: 52px; height: 52px; }
-  .svc-card h3 { flex: 1; min-width: 0; }
-  .svc-card p { flex-basis: 100%; }
+  .svc-body { padding: 18px 20px 22px; }
   .panel, .book-panel { border-radius: var(--radius-lg); }
   .book-panel { padding: 24px 16px; }
   .opt-card { padding: 22px; }
@@ -558,3 +560,8 @@ section[id] { scroll-margin-top: 130px; }
 }
 /* Pre-Judge correction: the float card carries the full hours sentence, wrapped */
 .fc-hours { max-width: 15.5em; }
+/* Change round 1: one column of picture cards on phones */
+@media (max-width: 600px) {
+  .svc-grid { grid-template-columns: 1fr; gap: 16px; }
+  .svc-card:nth-child(5) { grid-column: auto; justify-self: stretch; width: auto; }
+}
