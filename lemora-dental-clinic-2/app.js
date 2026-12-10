@@ -35,8 +35,8 @@ const WA_NUMBER = ""; // Clinic WhatsApp number, digits only with country code (
     });
   }
 
-  // Motion (change round 4): one entrance style for the whole page. A block fades in and rises 24 px over 700 ms
-  // (same easing everywhere); blocks that arrive together follow each other 80 ms apart, in page order. The five
+  // Motion (change round 4, slowed in v8): one entrance style for the whole page. A block fades in and rises 32 px over
+  // 1100 ms (same soft ease-out everywhere); blocks that arrive together follow each other 150 ms apart, in page order. The five
   // service tiles are blocks of their own, so they come in one by one; their grid is not animated.
   // The hidden first frame exists only here, through the Web Animations API, and moves the independent `translate`
   // property, never `transform`: the tiles' hover lift (transform) is never blocked, and once an entrance ends its
@@ -48,11 +48,11 @@ const WA_NUMBER = ""; // Clinic WhatsApp number, digits only with country code (
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduce || !("animate" in Element.prototype)) return;
 
-  var EASE = "cubic-bezier(.2,.7,.2,1)";
-  var DURATION = 700;
-  var STAGGER = 80;
+  var EASE = "cubic-bezier(.22,.61,.36,1)";
+  var DURATION = 1100;
+  var STAGGER = 150;
   var FRAMES = [
-    { opacity: 0, translate: "0 24px" },
+    { opacity: 0, translate: "0 32px" },
     { opacity: 1, translate: "0 0" }
   ];
   var all = [];
