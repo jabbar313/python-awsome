@@ -565,3 +565,36 @@ section[id] { scroll-margin-top: 130px; }
   .svc-grid { grid-template-columns: 1fr; gap: 16px; }
   .svc-card:nth-child(5) { grid-column: auto; justify-self: stretch; width: auto; }
 }
+
+/* Change round 3: hover on the five service tiles. The tile lifts, its shadow deepens, its edge warms toward maroon and
+   its picture zooms a touch inside its own frame. Pointer devices only, so touch phones never keep a stuck hover; no
+   movement under reduced motion. The tiles hold no link or button, so :focus-within stays inert and nothing new is focusable.
+   Clipping moves from the tile to the picture and text panels (same inner radius, so the resting tile looks identical);
+   that lets the hover bridge (::after) reach below the tile edge, so a pointer near the bottom edge does not flicker. */
+.svc-card {
+  position: relative;
+  z-index: 0;
+  overflow: visible;
+  transition: transform 300ms cubic-bezier(.2, .7, .2, 1), box-shadow 300ms ease, border-color 300ms ease, z-index 0s linear 300ms;
+}
+.svc-card::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 0; }
+.svc-art { overflow: hidden; isolation: isolate; border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0; }
+.svc-art svg { transform-origin: 50% 50%; transition: transform 340ms cubic-bezier(.2, .7, .2, 1); }
+.svc-body { border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px); }
+@media (hover: hover) and (pointer: fine) {
+  .svc-card:hover, .svc-card:focus-within {
+    z-index: 1;
+    transform: translateY(-6px);
+    border-color: rgba(138, 42, 63, 0.3);
+    box-shadow: 0 26px 58px rgba(94, 26, 43, 0.16);
+    transition-delay: 0s;
+  }
+  .svc-card:hover::after { height: 8px; }
+  .svc-card:hover .svc-art svg, .svc-card:focus-within .svc-art svg { transform: scale(1.05); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .svc-card, .svc-art svg { transition: none; }
+  .svc-card:hover, .svc-card:focus-within { transform: none; }
+  .svc-card:hover::after { height: 0; }
+  .svc-card:hover .svc-art svg, .svc-card:focus-within .svc-art svg { transform: none; }
+}
