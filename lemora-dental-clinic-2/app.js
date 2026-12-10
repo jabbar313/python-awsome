@@ -1,6 +1,6 @@
 const WA_NUMBER = ""; // Clinic WhatsApp number, digits only with country code (for example "91" + number). Empty until the clinic confirms it.
 
-// Lemora Dental Clinic, concept preview v2. Vanilla JS, no libraries.
+// Lemora Dental Clinic, concept preview v2 (change round 4: one scroll entrance for the page). Vanilla JS, no libraries.
 // The page is complete without this file: links work, nothing is hidden in HTML or CSS.
 (function () {
   "use strict";
@@ -35,68 +35,94 @@ const WA_NUMBER = ""; // Clinic WhatsApp number, digits only with country code (
     });
   }
 
-  // Motion: gentle fade-up entrances driven by the Web Animations API.
-  // Nothing starts hidden in CSS; with JS off or reduced motion everything simply shows.
+  // Motion (change round 4): one entrance style for the whole page. A block fades in and rises 24 px over 700 ms
+  // (same easing everywhere); blocks that arrive together follow each other 80 ms apart, in page order. The five
+  // service tiles are blocks of their own, so they come in one by one; their grid is not animated.
+  // The hidden first frame exists only here, through the Web Animations API, and moves the independent `translate`
+  // property, never `transform`: the tiles' hover lift (transform) is never blocked, and once an entrance ends its
+  // effect is gone (no fill-forwards), so nothing is left on the element. Nothing starts hidden in HTML or CSS;
+  // with JS off or reduced motion everything simply shows.
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduce || !("animate" in Element.prototype)) return;
 
   var EASE = "cubic-bezier(.2,.7,.2,1)";
+  var DURATION = 700;
+  var STAGGER = 80;
   var FRAMES = [
-    { opacity: 0, transform: "translateY(18px)" },
-    { opacity: 1, transform: "translateY(0)" }
+    { opacity: 0, translate: "0 24px" },
+    { opacity: 1, translate: "0 0" }
   ];
   var all = [];
+  var enter = function (el, delay) {
+    var anim = el.animate(FRAMES, { duration: DURATION, delay: delay, easing: EASE, fill: "backwards" });
+    all.push(anim);
+    return anim;
+  };
+  var showAll = function () {
+    all.forEach(function (a) { try { a.finish(); } catch (err) { a.cancel(); } });
+  };
 
-  // Hero: staggered on load.
-  document.querySelectorAll("[data-hero]").forEach(function (el, i) {
-    all.push(el.animate(FRAMES, { duration: 760, delay: 80 + i * 90, easing: EASE, fill: "backwards" }));
-  });
+  try {
+    // Hero: on load.
+    document.querySelectorAll("[data-hero]").forEach(function (el, i) { enter(el, i * STAGGER); });
 
-  // Sections: held at the first frame only while below the fold, played when they scroll into view.
-  var waiting = [];
-  if ("IntersectionObserver" in window) {
-    document.querySelectorAll(".reveal").forEach(function (el) {
-      if (el.getBoundingClientRect().y < window.innerHeight) return; // already in view: leave as is
-      var anim = el.animate(FRAMES, { duration: 700, easing: EASE, fill: "backwards" });
-      anim.pause();
-      anim.currentTime = 0;
-      el._reveal = anim;
-      waiting.push(el);
-      all.push(anim);
-    });
-
-    var play = function (el) {
-      if (el._reveal && el._reveal.playState === "paused") el._reveal.play();
-      el._reveal = null;
-    };
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) {
-        if (e.isIntersecting) { play(e.target); io.unobserve(e.target); }
+    // Sections and tiles: held at the first frame until they scroll into view, then played once (no replay).
+    var waiting = [];
+    if ("IntersectionObserver" in window) {
+      var play = function (els) {
+        els.filter(function (el) { return el._reveal; })
+          .sort(function (a, b) { return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1; })
+          .forEach(function (el, k) {
+            var anim = el._reveal;
+            el._reveal = null;
+            anim.effect.updateTiming({ delay: k * STAGGER });
+            anim.play();
+          });
+      };
+      var io = new IntersectionObserver(function (entries) {
+        var arrived = entries.filter(function (e) { return e.isIntersecting; }).map(function (e) { return e.target; });
+        arrived.forEach(function (el) { io.unobserve(el); });
+        play(arrived);
+      }, { rootMargin: "0px 0px -6% 0px", threshold: 0.01 });
+      document.querySelectorAll(".reveal").forEach(function (el) {
+        if (el.getBoundingClientRect().bottom <= 0) return; // already scrolled past (restored scroll): leave as is
+        var anim = enter(el, 0);
+        anim.pause();
+        anim.currentTime = 0;
+        el._reveal = anim;
+        waiting.push(el);
+        io.observe(el);
       });
-    }, { rootMargin: "0px 0px -6% 0px", threshold: 0.01 });
-    waiting.forEach(function (el) { io.observe(el); });
 
-    // Backup for the observer: on every scroll pause, play anything whose box has reached the viewport.
-    var t = null;
-    var sweep = function () {
+      // Backup for the observer: when scrolling pauses, show anything whose box has reached the viewport. Blocks already
+      // scrolled past are shown at once; the ones in view play their entrance.
+      var sweep = function () {
+        var reached = waiting.filter(function (el) { return el._reveal && el.getBoundingClientRect().y < window.innerHeight; });
+        reached.forEach(function (el) {
+          if (el.getBoundingClientRect().bottom <= 0) { el._reveal.finish(); el._reveal = null; }
+        });
+        play(reached);
+      };
+      var t = null;
+      window.addEventListener("scroll", function () { clearTimeout(t); t = setTimeout(sweep, 160); }, { passive: true });
+      window.addEventListener("resize", function () { clearTimeout(t); t = setTimeout(sweep, 160); });
+      window.addEventListener("hashchange", function () { setTimeout(sweep, 60); });
+    }
+
+    // Force-show net (house rule, 2.6 s): finish the hero entrance and anything already reached that is still held.
+    setTimeout(function () {
+      all.forEach(function (a) { if (a.playState === "running" && a.effect.target.hasAttribute("data-hero")) a.finish(); });
       waiting.forEach(function (el) {
-        if (el._reveal && el.getBoundingClientRect().y < window.innerHeight) play(el);
+        if (el._reveal && el.getBoundingClientRect().y < window.innerHeight) { el._reveal.finish(); el._reveal = null; }
       });
-    };
-    window.addEventListener("scroll", function () { clearTimeout(t); t = setTimeout(sweep, 160); }, { passive: true });
-    window.addEventListener("hashchange", function () { setTimeout(sweep, 60); });
-  }
+    }, 2600);
 
-  // Force-show net (house rule, 2.6 s): finish the hero entrance and anything already reached.
-  setTimeout(function () {
-    all.forEach(function (a) { if (a.playState === "running") a.finish(); });
-    waiting.forEach(function (el) {
-      if (el._reveal && el.getBoundingClientRect().y < window.innerHeight) { el._reveal.finish(); el._reveal = null; }
+    // Printing or saving the page: show everything, including blocks not reached yet.
+    window.addEventListener("beforeprint", function () {
+      waiting.forEach(function (el) { el._reveal = null; });
+      showAll();
     });
-  }, 2600);
-
-  // Printing or saving the page: show everything.
-  window.addEventListener("beforeprint", function () {
-    all.forEach(function (a) { try { a.finish(); } catch (err) { /* already done */ } });
-  });
+  } catch (err) {
+    showAll(); // never leave anything held at the first frame
+  }
 })();
