@@ -107,7 +107,7 @@
   }
 
   if (!reduced && 'IntersectionObserver' in window) {
-    var targets = $$('.reveal, .tx-card, .person');
+    var targets = $$('.reveal, .person');
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (!en.isIntersecting) return;
@@ -118,6 +118,20 @@
     }, { rootMargin: '0px 0px 12% 0px', threshold: 0 });
     // Only animate what is still below the fold, so nothing on screen ever blinks.
     targets.forEach(function (el) { if (el.getBoundingClientRect().top > window.innerHeight) io.observe(el); });
+    // Treatment tiles: slow opener. Each tile rises gently, then its 3D picture is unveiled by a soft curtain,
+    // one after another (King, 27 Dec 2026). Runs once per tile, only for tiles still below the fold.
+    var tileIo = new IntersectionObserver(function (entries) {
+      var shown = entries.filter(function (en) { return en.isIntersecting; });
+      shown.forEach(function (en, i) {
+        var el = en.target, delay = i * 260;
+        el.style.setProperty('--tile-delay', (delay + 250) + 'ms');
+        anim(el, [{ opacity: 0, transform: 'translateY(48px) scale(.97)' }, { opacity: 1, transform: 'none' }],
+             { duration: 1500, delay: delay, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'backwards' });
+        el.classList.add('is-opening');
+        tileIo.unobserve(el);
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.15 });
+    $$('.tx-card').forEach(function (el) { if (el.getBoundingClientRect().top > window.innerHeight) tileIo.observe(el); });
   }
 
   /* ---------- Team credentials expand ---------- */
@@ -190,15 +204,20 @@
     sheet.hidden = false;
     document.documentElement.style.overflow = 'hidden';
     var mobile = window.matchMedia('(max-width: 767px)').matches;
-    anim(panel, [{ opacity: 0, transform: mobile ? 'translateY(40px)' : 'translateX(40px)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: EASE });
-    anim($('.sheet__scrim', sheet), [{ opacity: 0 }, { opacity: 1 }], { duration: 360, easing: EASE });
+    anim(panel, [{ opacity: 0, transform: mobile ? 'translateY(40px)' : 'translateX(40px)' }, { opacity: 1, transform: 'none' }], { duration: 950, easing: EASE });
+    anim($('.sheet__scrim', sheet), [{ opacity: 0 }, { opacity: 1 }], { duration: 600, easing: EASE });
+    var sm = $('.sheet__media img', panel); if (sm) anim(sm, [{ transform: 'scale(1.12)', filter: 'blur(5px)' }, { transform: 'none', filter: 'none' }], { duration: 1400, easing: 'cubic-bezier(.16,1,.3,1)' });
     panel.focus();
   }
   function closeSheet() {
     if (sheet.hidden) return;
+    // stop the slow opening animations first, so Close works even while the panel is still opening
+    if (panel.getAnimations) panel.getAnimations({ subtree: true }).forEach(function (x) { x.cancel(); });
     var done = function () { sheet.hidden = true; document.documentElement.style.overflow = ''; if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); };
     var a = anim(panel, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(16px)' }], { duration: 220, easing: 'cubic-bezier(.4,0,1,1)' });
-    if (a) a.onfinish = done; else done();
+    // fallback timer: the sheet always closes, even if a busy device delays the animation finishing
+    var closed = false, once = function () { if (closed) return; closed = true; done(); };
+    if (a) { a.onfinish = once; setTimeout(once, 300); } else once();
   }
   cards.forEach(function (card) { card.addEventListener('click', function () { openSheet(card.getAttribute('data-id'), card); }); });
   sheet.addEventListener('click', function (e) {
