@@ -86,6 +86,26 @@
     anim(el, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 800, delay: 900 + i * 180, easing: EASE, fill: 'backwards' });
   });
 
+  /* ---------- Hero tooth: pointer-parallax tilt (desktop, fine pointer, motion allowed) ---------- */
+  var heroVis = $('.hero__visual');
+  if (!reduced && heroVis && window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 901px)').matches) {
+    var heroSec = $('.hero'), tiltRaf = 0, px = 0, py = 0;
+    var tilt = function () {
+      tiltRaf = 0;
+      heroVis.style.setProperty('--tilt-x', (py * -4).toFixed(2) + 'deg');
+      heroVis.style.setProperty('--tilt-y', (px * 5).toFixed(2) + 'deg');
+      heroVis.style.setProperty('--par-x', (px * -8).toFixed(1) + 'px');
+      heroVis.style.setProperty('--par-y', (py * -6).toFixed(1) + 'px');
+    };
+    heroSec.addEventListener('pointermove', function (e) {
+      var r = heroVis.getBoundingClientRect();
+      px = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / r.width));
+      py = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / r.height));
+      if (!tiltRaf) tiltRaf = requestAnimationFrame(tilt);
+    });
+    heroSec.addEventListener('pointerleave', function () { px = py = 0; if (!tiltRaf) tiltRaf = requestAnimationFrame(tilt); });
+  }
+
   if (!reduced && 'IntersectionObserver' in window) {
     var targets = $$('.reveal, .tx-card, .person');
     var io = new IntersectionObserver(function (entries) {
@@ -157,9 +177,11 @@
   function openSheet(id, trigger) {
     var t = TX[id]; if (!t) return;
     lastFocus = trigger || document.activeElement;
-    var icon = trigger ? $('.tx-card__icon', trigger).outerHTML : '';
+    // Reuse the card's own 3D picture, shown larger as the sheet's cover.
+    var media = trigger && $('.tx-card__media', trigger), pic = '';
+    if (media) { var m = media.cloneNode(true); m.className = 'sheet__media'; $('img', m).setAttribute('loading', 'eager'); pic = m.outerHTML; }
     body.innerHTML =
-      '<div class="sheet__hero">' + icon + '<h2 class="sheet__title" id="sheet-title">' + esc(t.name) + '</h2><p class="sheet__desc">' + esc(t.desc) + '</p></div>' +
+      '<div class="sheet__hero">' + pic + '<h2 class="sheet__title" id="sheet-title">' + esc(t.name) + '</h2><p class="sheet__desc">' + esc(t.desc) + '</p></div>' +
       '<p class="sheet__label">Who sees this</p><div class="sheet__docs">' +
       t.docs.map(function (k) { var d = DOCS[k]; return '<div class="sheet__doc"><span class="mono" aria-hidden="true">' + d[2] + '</span><div><strong>' + esc(d[0]) + '</strong><span>' + esc(d[1]) + '</span></div></div>'; }).join('') + '</div>' +
       (t.note ? '<p class="sheet__note">' + esc(t.note) + '</p>' : '') +

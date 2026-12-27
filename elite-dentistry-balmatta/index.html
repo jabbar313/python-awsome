@@ -17,7 +17,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<script>document.documentElement.classList.add('js');</script>
+<link rel="preload" as="image" href="assets/3d/hero-tooth.webp" type="image/webp" fetchpriority="high">
+<script>document.documentElement.classList.add('js');
+/* Image guard: if a WebP fails, fall back to the JPG; if that fails too, show a soft brand gradient, never a broken icon. */
+window.addEventListener('error', function (e) {
+  var i = e.target; if (!i || i.tagName !== 'IMG') return;
+  var p = i.parentNode, src = p && p.tagName === 'PICTURE' ? p.querySelectorAll('source') : [];
+  if (src.length) { for (var k = src.length - 1; k >= 0; k--) p.removeChild(src[k]); return; }
+  if (i.getAttribute('data-guarded')) return; i.setAttribute('data-guarded', '1');
+  i.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 2'%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23F8FAFB'/%3E%3Cstop offset='1' stop-color='%23CFEBE4'/%3E%3C/linearGradient%3E%3Crect width='3' height='2' fill='url(%23g)'/%3E%3C/svg%3E";
+}, true);</script>
 </head>
 <body>
 
@@ -84,30 +93,12 @@
       <div class="hero__visual" aria-hidden="true">
         <div class="bezel bezel--hero">
           <div class="bezel__core hero-art">
-            <svg class="hero-art__svg" viewBox="0 0 400 420" preserveAspectRatio="xMidYMid meet">
-              <defs>
-                <linearGradient id="g-stroke" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#0E9384"/><stop offset=".6" stop-color="#0B4F5C"/><stop offset="1" stop-color="#0B1B2B"/>
-                </linearGradient>
-                <radialGradient id="g-glow" cx=".5" cy=".42" r=".5">
-                  <stop offset="0" stop-color="#FFFFFF" stop-opacity=".95"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
-                </radialGradient>
-                <pattern id="p-dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r="1.1" fill="#0B1B2B" fill-opacity=".07"/></pattern>
-              </defs>
-              <rect width="400" height="420" fill="url(#p-dots)"/>
-              <circle cx="200" cy="196" r="168" fill="url(#g-glow)"/>
-              <circle class="ring ring--1" cx="200" cy="196" r="150" pathLength="1"/>
-              <circle class="ring ring--2" cx="200" cy="196" r="118" pathLength="1"/>
-              <path class="draw draw--tooth" pathLength="1" d="M200 98C172 78 124 76 108 110C92 144 102 192 118 222C130 246 132 280 138 314C142 338 160 342 166 318C172 292 178 264 200 260C222 264 228 292 234 318C240 342 258 338 262 314C268 280 270 246 282 222C298 192 308 144 292 110C276 76 228 78 200 98Z"/>
-              <path class="draw draw--gloss" pathLength="1" d="M146 122C134 142 132 166 140 190"/>
-              <path class="draw draw--smile" pathLength="1" d="M78 350C146 400 254 400 322 350"/>
-              <g transform="translate(304 96)"><path class="spark" d="M0-11V11M-11 0H11"/></g>
-              <g transform="translate(92 276)"><path class="spark spark--sm" d="M0-7V7M-7 0H7"/></g>
-              <circle class="dot-warm" cx="322" cy="350" r="5"/>
-            </svg>
+            <picture class="hero-art__pic">
+              <source srcset="assets/3d/hero-tooth.webp" type="image/webp">
+              <img src="assets/3d/hero-tooth.jpg" width="1200" height="1200" loading="eager" fetchpriority="high" alt="Illustration: a glossy white tooth model on a teal base">
+            </picture>
           </div>
         </div>
-        <div class="hero-chip hero-chip--a"><strong>7</strong><span>specialities on one team</span></div>
         <div class="hero-chip hero-chip--b"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span>Monday to Saturday, two sessions a day</span></div>
       </div>
     </div>
@@ -123,8 +114,8 @@
           <p>We understand that dental treatment can be stressful. Our aim is high-quality care with comfort, in a stress-free environment, planned around each person's needs.</p>
         </article>
         <article class="tile tile--stat reveal">
-          <p class="tile__num">7</p>
-          <p class="tile__cap">specialities, from orthodontics and implants to children's dentistry and oral surgery.</p>
+          <p class="tile__num">All ages</p>
+          <p class="tile__cap">From children's dentistry and check-ups to orthodontics, implants and oral surgery.</p>
         </article>
         <article class="tile tile--ink reveal">
           <p class="tile__num">2</p>
@@ -160,69 +151,70 @@
 
       <div class="tx-grid" id="tx-grid">
         <button class="tx-card" type="button" data-id="restorative" data-tags="all">
-          <span class="tx-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-tooth"/><path d="M10 8.5h4v3h-4z"/></svg></span>
+          <picture class="tx-card__media"><source srcset="assets/3d/restorative.webp" type="image/webp"><img src="assets/3d/restorative.jpg" width="1200" height="800" loading="lazy" decoding="async" alt="Illustration: a tooth model with a small filling"></picture>
           <span class="tx-card__title">Restorative procedures</span>
           <span class="tx-card__desc">Fillings, root canal treatment and crowns that repair teeth affected by decay, cracks or wear.</span>
           <span class="tx-card__who">Dr. Nithin Suvarna and the general dentists</span>
           <span class="tx-card__more" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span>
         </button>
         <button class="tx-card" type="button" data-id="prosthetic" data-tags="all replace">
-          <span class="tx-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9.5h18M5.5 9.5c0 4 .6 8 2 8s1.3-3 2.3-3 .8 3 2.2 3 1.2-3 2.2-3 .9 3 2.3 3 2-4 2-8"/><path d="M5.5 9.5c0-2 1-4 3-4s2.2 1 3.5 1 1.5-1 3.5-1 3 2 3 4"/></svg></span>
+          <picture class="tx-card__media"><source srcset="assets/3d/prosthetic.webp" type="image/webp"><img src="assets/3d/prosthetic.jpg" width="1200" height="800" loading="lazy" decoding="async" alt="Illustration: a model of a three-tooth dental bridge"></picture>
           <span class="tx-card__title">Prosthetic procedures</span>
           <span class="tx-card__desc">Crowns, bridges and dentures that replace missing teeth or rebuild badly damaged ones.</span>
           <span class="tx-card__who">Dr. Rakshith Hegde</span>
           <span class="tx-card__more" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span>
         </button>
         <button class="tx-card" type="button" data-id="surgical" data-tags="all surgery">
-          <span class="tx-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-tooth"/><path d="M19.5 2.5v5M17 5l2.5-2.5L22 5"/></svg></span>
+          <picture class="tx-card__media"><source srcset="assets/3d/surgical.webp" type="image/webp"><img src="assets/3d/surgical.jpg" width="1200" height="800" loading="lazy" decoding="async" alt="Illustration: a tooth model lifting off its base beside an upward arrow"></picture>
           <span class="tx-card__title">Surgical procedures</span>
           <span class="tx-card__desc">Tooth extractions, including wisdom teeth, and other minor surgery of the mouth and jaws.</span>
           <span class="tx-card__who">Dr. Jagdish Chandra</span>
           <span class="tx-card__more" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span>
         </button>
         <button class="tx-card" type="button" data-id="periodontal" data-tags="all gums">
-          <span class="tx-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#i-tooth"/><path d="M2.5 11.5c2 1.5 3.5-1 5 0s3 1.5 4.5 0 3-1 4.5 0 3 1.5 5 0"/></svg></span>
+          <picture class="tx-card__media"><source srcset="assets/3d/periodontal.webp" type="image/webp"><img src="assets/3d/periodontal.jpg" width="1200" height="800" loading="lazy" decoding="async" alt="Illustration: a tooth model set in a smooth gum-shaped base"></picture>
           <span class="tx-card__title">Periodontal procedures</span>
           <span class="tx-card__desc">Diagnosis and treatment of gum conditions, including deep cleaning of the gums and the tissues that hold teeth in place.</span>
           <span class="tx-card__who">Dr. Rajesh Kashyap</span>
           <span class="tx-card__more" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span>
         </button>
         <button class="tx-card" type="button" data-id="paediatric" data-tags="all kids">
-          <span class="tx-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><g transform="translate(3 6) scale(.75)"><use href="#i-tooth"/></g><path d="M18.5 3.5v4M16.5 5.5h4"/></svg></span>
+          <picture class="tx-card__media"><source srcset="assets/3d/paediatric.webp" type="image/webp"><img src="assets/3d/paediatric.jpg" width="1200" height="800" loading="lazy" decoding="async" alt="Illustration: a small baby-tooth model beside a toothbrush"></picture>
           <span class="tx-card__title">Paediatric and preventive care</span>
           <span class="tx-card__desc">Dental care for children, plus check-ups, cleaning and preventive steps that protect teeth at every age.</span>
           <span class="tx-card__who">Dr. Sharan Sargod</span>
           <span class="tx-card__more" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span>
         </button>
         <button class="tx-card" type="button" data-id="orthodontics" data-tags="all straighten smile">
-          <span class="tx-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.5 12h19"/><rect x="4" y="9.5" width="4" height="5" rx="1"/><rect x="10" y="9.5" width="4" height="5" rx="1"/><rect x="16" y="9.5" width="4" height="5" rx="1"/></svg></span>
+          <picture class="tx-card__media"><source srcset="assets/3d/orthodontics.webp" type="image/webp"><img src="assets/3d/orthodontics.jpg" width="1200" height="800" loading="lazy" decoding="async" alt="Illustration: three tooth models with braces brackets and a wire"></picture>
           <span class="tx-card__title">Orthodontics</span>
           <span class="tx-card__desc">Braces and clear aligners that move teeth into line and correct how the upper and lower teeth meet.</span>
           <span class="tx-card__who">Dr. Nandish Shetty and Dr. Neeraj Sunil</span>
           <span class="tx-card__more" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span>
         </button>
         <button class="tx-card" type="button" data-id="implant" data-tags="all replace surgery">
-          <span class="tx-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4.5c1.4-1 3.4-1 5 0 1.6-1 3.6-1 5 0 1.3 1.1 1 3.6.4 5H6.6C6 8.1 5.7 5.6 7 4.5Z"/><path d="M9 12h6M9.6 14.5h4.8M10.2 17h3.6M11 19.5h2"/></svg></span>
+          <picture class="tx-card__media"><source srcset="assets/3d/implants.webp" type="image/webp"><img src="assets/3d/implants.jpg" width="1200" height="800" loading="lazy" decoding="async" alt="Illustration: an implant post with a crown above it"></picture>
           <span class="tx-card__title">Implant procedures</span>
           <span class="tx-card__desc">Dental implants: a fixed post placed in the jaw that carries a crown, bridge or denture to replace missing teeth.</span>
           <span class="tx-card__who">Dr. Rakshith Hegde</span>
           <span class="tx-card__more" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span>
         </button>
         <button class="tx-card" type="button" data-id="cosmetic" data-tags="all smile">
-          <span class="tx-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><g transform="translate(0 2) scale(.85)"><use href="#i-tooth"/></g><path d="M19.5 2v5M17 4.5h5M17.5 9.5v2.5M16.25 10.75h2.5"/></svg></span>
+          <picture class="tx-card__media"><source srcset="assets/3d/cosmetic.webp" type="image/webp"><img src="assets/3d/cosmetic.jpg" width="1200" height="800" loading="lazy" decoding="async" alt="Illustration: a polished white tooth model with small highlights"></picture>
           <span class="tx-card__title">Cosmetic procedures</span>
           <span class="tx-card__desc">Treatments focused on how teeth look, such as tooth-coloured fillings, veneers and planning a change to the smile.</span>
           <span class="tx-card__who">Dr. Devika N Shetty</span>
           <span class="tx-card__more" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span>
         </button>
         <button class="tx-card" type="button" data-id="radiographs" data-tags="all xray">
-          <span class="tx-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><g transform="translate(6 6.5) scale(.5)"><use href="#i-tooth"/></g><path d="M15 9h3M15 12h3M15 15h2"/></svg></span>
+          <picture class="tx-card__media"><source srcset="assets/3d/radiographs.webp" type="image/webp"><img src="assets/3d/radiographs.jpg" width="1200" height="800" loading="lazy" decoding="async" alt="Illustration: a see-through tooth model showing the pulp and roots"></picture>
           <span class="tx-card__title">Radiographs</span>
           <span class="tx-card__desc">Dental X-rays that show what cannot be seen in a routine examination, used to diagnose and plan treatment.</span>
           <span class="tx-card__who">Dr. Devika N Shetty</span>
           <span class="tx-card__more" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span>
         </button>
       </div>
+      <p class="tx-note">Illustrative 3D pictures, not photos of the clinic, the doctors or patients.</p>
     </div>
   </section>
 
@@ -486,7 +478,7 @@
   </div>
   <div class="wrap footer__base">
     <p>Concept preview by Tayhami Labs · <a href="https://tayhamilabs.in" target="_blank" rel="noopener">tayhamilabs.in</a></p>
-    <p>Imagery drawn in code.</p>
+    <p>Treatment and hero pictures are illustrative AI-generated 3D images; not photos of the clinic, the doctors or patients.</p>
   </div>
 </footer>
 
