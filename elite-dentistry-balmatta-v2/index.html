@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<link rel="preload" as="image" href="assets/clinic/clinic-hero.webp" type="image/webp" fetchpriority="high">
+<link rel="preload" as="image" href="assets/3d/hero-tooth.webp" type="image/webp" fetchpriority="high">
 <script>document.documentElement.classList.add('js');
 /* Image guard: if a WebP fails, fall back to the JPG; if that fails too, show a soft brand gradient, never a broken icon. */
 window.addEventListener('error', function (e) {
@@ -90,21 +90,14 @@ window.addEventListener('error', function (e) {
         </div>
       </div>
 
-      <div class="hero__visual">
+      <div class="hero__visual" aria-hidden="true">
         <div class="bezel bezel--hero">
           <div class="bezel__core hero-art">
             <picture class="hero-art__pic">
-              <source srcset="assets/clinic/clinic-hero.webp" type="image/webp">
-              <img src="assets/clinic/clinic-hero.jpg" width="1280" height="854" loading="eager" fetchpriority="high" alt="Elite Dentistry's own treatment room: a dental chair beside the doctor's desk, with the clinic's logo on the screen">
+              <source srcset="assets/3d/hero-tooth.webp" type="image/webp">
+              <img src="assets/3d/hero-tooth.jpg" width="1200" height="1200" loading="eager" fetchpriority="high" alt="Illustration: a glossy white tooth model on a teal base">
             </picture>
-            <p class="hero-art__tag"><span class="hero-art__dot" aria-hidden="true"></span>Inside the clinic<span class="hero-art__where">&nbsp;· Collector's Gate</span></p>
           </div>
-        </div>
-        <div class="hero-tooth" aria-hidden="true">
-          <picture class="hero-tooth__pic">
-            <source srcset="assets/3d/hero-tooth.webp" type="image/webp">
-            <img src="assets/3d/hero-tooth.jpg" width="1200" height="1200" loading="eager" decoding="async" alt="Illustration: a glossy white tooth model on a teal base">
-          </picture>
         </div>
         <div class="hero-chip hero-chip--b"><svg class="ic" aria-hidden="true"><use href="#i-cal"/></svg><span>Monday to Saturday, two sessions a day</span></div>
       </div>
