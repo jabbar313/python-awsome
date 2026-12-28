@@ -135,7 +135,7 @@
       btn.setAttribute('aria-expanded', String(open));
       btn.textContent = open ? 'Hide credentials' : 'Full credentials';
       panel.classList.toggle('is-collapsed', !open);
-      if (open) $$('li, h4', panel).forEach(function (li, i) { anim(li, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: i * 30, easing: EASE, fill: 'backwards' }); });
+      if (open) $$('li, h4, .rs-stat, .rs-tile', panel).forEach(function (li, i) { anim(li, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: i * 30, easing: EASE, fill: 'backwards' }); });
     });
   });
 
