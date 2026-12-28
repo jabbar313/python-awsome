@@ -401,4 +401,70 @@
   chatForm.addEventListener('submit', function (e) { e.preventDefault(); ask(chatIn.value); chatIn.value = ''; });
   $$('#chat-quick button').forEach(function (b) { b.addEventListener('click', function () { ask(b.getAttribute('data-q')); }); });
   log.addEventListener('click', function (e) { if (e.target.closest('[data-chat-book]')) { if (window.matchMedia('(max-width: 767px)').matches) setChat(false); } });
+
+  /* ---------- Clinic photos: lightbox (native <dialog>; Esc, the backdrop and the close button all close it) ---------- */
+  var lb = $('#lightbox'), shots = $$('.shot__link');
+  if (lb && lb.showModal && shots.length) {
+    var lbFrame = $('#lb-frame'), lbCap = $('#lb-cap'), lbCount = $('#lb-count'), lbIdx = 0, lbFrom = null;
+    var lbImg = document.createElement('img');
+    lbImg.className = 'lightbox__img'; lbImg.width = 1600; lbImg.height = 570; lbImg.alt = '';
+    var showShot = function (i) {
+      lbIdx = (i + shots.length) % shots.length;
+      var a = shots[lbIdx], img = $('img', a);
+      lbImg.src = img.currentSrc || img.src; lbImg.alt = img.alt;
+      lbCap.textContent = $('.shot__cap span:last-child', a.parentNode).textContent;
+      lbCount.textContent = (lbIdx + 1) + ' / ' + shots.length;
+    };
+    shots.forEach(function (a, i) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault(); lbFrom = a;
+        if (!lbImg.parentNode) lbFrame.appendChild(lbImg);
+        showShot(i); lb.showModal();
+        anim(lbImg, [{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: EASE });
+      });
+    });
+    lb.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-lb]');
+      if (b) { var k = b.getAttribute('data-lb'); if (k === 'close') lb.close(); else showShot(lbIdx + (k === 'next' ? 1 : -1)); return; }
+      if (e.target === lb) lb.close(); /* a click on the backdrop lands on the dialog itself */
+    });
+    lb.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') e.stopPropagation(); /* the dialog closes itself; keep the sheet/chat handler out of it */
+      else if (e.key === 'ArrowRight') showShot(lbIdx + 1);
+      else if (e.key === 'ArrowLeft') showShot(lbIdx - 1);
+    });
+    lb.addEventListener('close', function () { if (lbFrom) lbFrom.focus(); });
+  }
+})();
+
+/* Change 3 (King, 28 Dec 2026): scroll-linked horizontal strip for "Inside the clinic". One passive, rAF-throttled
+   scroll listener; transform only; the wheel is never intercepted. Reduced motion keeps the plain swipe row. */
+(function () {
+  var sec = document.getElementById('clinic'), g = document.getElementById('gallery');
+  var bar = document.querySelector('.clinic__bar span');
+  if (!sec || !g || typeof requestAnimationFrame !== 'function') return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    g.addEventListener('scroll', function () { var m = g.scrollWidth - g.clientWidth; if (bar) bar.style.transform = 'scaleX(' + (m > 0 ? g.scrollLeft / m : 0) + ')'; }, { passive: true });
+    return;
+  }
+  sec.classList.add('is-pinned');
+  var over = 0, ticking = 0;
+  function update() {
+    var r = sec.getBoundingClientRect();
+    var p = over > 0 ? Math.min(1, Math.max(0, -r.top / over)) : 0;
+    g.style.transform = 'translate3d(' + (-p * over).toFixed(1) + 'px,0,0)';
+    if (bar) bar.style.transform = 'scaleX(' + p.toFixed(3) + ')';
+  }
+  function size() {
+    g.style.transform = '';
+    var wrap = g.parentElement, cs = getComputedStyle(wrap);
+    var inner = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    over = Math.max(0, g.scrollWidth - inner);
+    sec.style.height = (window.innerHeight + over) + 'px';
+    update();
+  }
+  window.addEventListener('scroll', function () { if (!ticking) ticking = requestAnimationFrame(function () { ticking = 0; update(); }); }, { passive: true });
+  window.addEventListener('resize', size);
+  window.addEventListener('load', size);
+  size();
 })();

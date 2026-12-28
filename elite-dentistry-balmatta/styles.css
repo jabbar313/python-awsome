@@ -162,16 +162,33 @@ address { font-style: normal; }
 }
 .hero-chip--b { right: -18px; bottom: -20px; }
 .hero-chip .ic { color: var(--teal-ink); }
+/* Change 2: the hero card holds the clinic's own treatment-room photo; the 3D tooth becomes a small floating accent. */
+.hero-art::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, rgba(11,27,43,0) 55%, rgba(11,27,43,.22) 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35); }
+.hero-art__tag {
+  position: absolute; right: 16px; top: 16px; z-index: 1; display: inline-flex; align-items: center; gap: 8px;
+  padding: 7px 13px 7px 11px; border-radius: 999px; font-size: .8rem; font-weight: 600; color: var(--ink);
+  background: rgba(253,254,254,.86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 0 0 1px rgba(11,27,43,.07), 0 10px 24px -14px rgba(11,43,52,.45);
+}
+.hero-art__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 3px rgba(14,147,132,.18); }
+.hero-tooth {
+  position: absolute; left: -42px; bottom: 14%; z-index: 2; width: clamp(108px, 9.4vw, 138px); aspect-ratio: 1 / 1;
+  padding: 6px; border-radius: 28px; background: rgba(253,254,254,.78); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  box-shadow: inset 0 0 0 1px rgba(11,27,43,.07), 0 24px 44px -22px rgba(11,43,52,.55);
+  translate: calc(var(--par-x, 0px) * -1.6) calc(var(--par-y, 0px) * -1.6); transition: translate 1s var(--ease-out);
+}
+.hero-tooth__pic { display: block; width: 100%; height: 100%; border-radius: 22px; overflow: hidden; background: radial-gradient(120% 90% at 30% 10%, #FFFFFF 0%, var(--mint) 55%, var(--mint-2) 100%); }
+.hero-tooth__pic img { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(1.12); }
 
 @media (prefers-reduced-motion: no-preference) {
   .orb--a { animation: drift 16s ease-in-out infinite alternate; }
   .orb--b { animation: drift 19s ease-in-out infinite alternate-reverse; }
-  .hero-art__pic img { animation: float 6s ease-in-out infinite; }
+  .hero-tooth { animation: float 6s ease-in-out infinite; }
   /* Pointer tilt: app.js sets --tilt-x/--tilt-y and --par-x/--par-y on desktop with a fine pointer only. */
   .bezel--hero { transform: perspective(1200px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg)); transition: transform 1s var(--ease-out); }
 }
 @keyframes drift { to { transform: translate3d(-40px, 30px, 0) scale(1.08); } }
-@keyframes float { 0%, 100% { transform: scale(1.06) translate3d(0, 5px, 0); } 50% { transform: scale(1.06) translate3d(0, -5px, 0); } }
+@keyframes float { 0%, 100% { transform: translate3d(0, 6px, 0); } 50% { transform: translate3d(0, -6px, 0); } }
 
 /* ---------- Sections ---------- */
 .section { padding: clamp(72px, 9vw, 116px) 0; }
@@ -226,6 +243,43 @@ address { font-style: normal; }
 .tx-card:hover .tx-card__more { background: var(--ink); transform: translate(2px, -2px); }
 .tx-card:hover .tx-card__more svg { stroke: #fff; }
 .tx-note { margin-top: 20px; font-size: .86rem; color: var(--muted); }
+
+/* Inside the clinic (change 2): their own photos, one wide frame over two, tap to enlarge */
+.clinic { padding-top: clamp(40px, 5vw, 64px); padding-bottom: clamp(24px, 4vw, 48px); }
+.clinic__head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); align-items: end; gap: 12px 48px; margin-bottom: clamp(24px, 3.5vw, 40px); }
+.gallery { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(22px, 2.4vw, 32px) clamp(14px, 1.6vw, 20px); }
+.shot { margin: 0; display: grid; gap: 14px; align-content: start; }
+.shot--wide { grid-column: 1 / -1; }
+.shot__link { position: relative; display: block; overflow: hidden; aspect-ratio: 16 / 9; border-radius: var(--r-core); background: linear-gradient(160deg, var(--paper) 0%, var(--mint) 100%); box-shadow: 0 0 0 1px var(--line), var(--shadow); isolation: isolate; }
+.shot--wide .shot__link { aspect-ratio: 2.45 / 1; }
+.shot__pic, .shot__pic img { display: block; width: 100%; height: 100%; }
+.shot__pic img { object-fit: cover; object-position: var(--pos, 50%) 50%; transition: transform 1.2s var(--ease-out); }
+.shot--a { --pos: 62%; }
+.shot--b { --pos: 16%; }
+.shot__link:hover .shot__pic img { transform: scale(1.035); }
+.shot__zoom { position: absolute; right: 14px; top: 14px; width: 40px; height: 40px; border-radius: 999px; display: grid; place-items: center; background: rgba(255,255,255,.92); box-shadow: 0 8px 20px -10px rgba(11,27,43,.55); transition: transform .5s var(--ease), background .4s var(--ease); }
+.shot__zoom svg { width: 16px; height: 16px; fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: stroke .4s var(--ease); }
+.shot__link:hover .shot__zoom { background: var(--ink); transform: translate(2px, -2px); }
+.shot__link:hover .shot__zoom svg { stroke: #fff; }
+.shot__cap { display: flex; gap: 12px; align-items: baseline; padding-inline: 4px; color: var(--muted); font-size: .95rem; line-height: 1.55; max-width: 46em; }
+.shot__no { flex: none; padding: 5px 9px; border-radius: 999px; background: var(--mint); color: var(--teal-ink); font: 700 .78rem/1 var(--display); letter-spacing: .02em; }
+.clinic__note { margin-top: 24px; font-size: .86rem; color: var(--muted); }
+
+.lightbox { width: min(100vw - 32px, 1280px); max-width: none; max-height: none; padding: 0; border: 0; background: transparent; overflow: visible; color: #fff; }
+.lightbox::backdrop { background: rgba(6, 16, 26, .88); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.lightbox__fig { margin: 0; display: grid; gap: 14px; }
+.lightbox__img { display: block; width: 100%; height: auto; max-height: calc(100vh - 150px); object-fit: contain; border-radius: 18px; background: var(--ink); }
+.lightbox__cap { display: flex; gap: 14px; align-items: baseline; padding-inline: 4px; color: #D5E2EA; font-size: .95rem; line-height: 1.5; }
+.lightbox__count { flex: none; color: #7FE0CF; font: 700 .8rem/1 var(--display); }
+.lightbox__btn { position: absolute; width: 46px; height: 46px; border: 0; border-radius: 999px; display: grid; place-items: center; background: rgba(255,255,255,.94); box-shadow: 0 10px 24px -12px rgba(0,0,0,.6); cursor: pointer; transition: transform .4s var(--ease); }
+.lightbox__btn:hover { transform: scale(1.06); }
+.lightbox__btn svg { width: 18px; height: 18px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.lightbox__close { top: -60px; right: 0; }
+.lightbox__prev, .lightbox__next { top: calc(50% - 44px); }
+.lightbox__prev { left: 14px; }
+.lightbox__next { right: 14px; }
+.lightbox__prev svg { transform: rotate(-135deg); }
+.lightbox__next svg { transform: rotate(45deg); }
 
 /* Team */
 .team { background: linear-gradient(180deg, var(--paper) 0%, #EFF7F5 50%, var(--paper) 100%); }
@@ -515,6 +569,24 @@ address { font-style: normal; }
   .sheet__media { margin: -32px -22px 4px; aspect-ratio: 16 / 9; }
   .sheet__title { font-size: 1.5rem; }
 }
+@media (max-width: 900px) {
+  .hero-tooth { left: -8px; bottom: 16%; width: 96px; padding: 5px; border-radius: 24px; }
+  .hero-tooth__pic { border-radius: 19px; }
+  .clinic__head { grid-template-columns: 1fr; }
+}
+@media (max-width: 767px) {
+  .hero-art__tag { right: 12px; top: 12px; font-size: .74rem; padding: 6px 11px 6px 9px; }
+  .hero-art__where { display: none; }
+  .gallery { grid-template-columns: 1fr; gap: 26px; }
+  .shot--wide .shot__link, .shot__link { aspect-ratio: 3 / 2; }
+  .shot--wide { --pos: 46%; }
+  .shot__cap { font-size: .92rem; }
+  .lightbox__close { top: -56px; }
+  .lightbox__btn { width: 42px; height: 42px; }
+  .lightbox__prev, .lightbox__next { top: auto; bottom: -62px; }
+  .lightbox__prev { left: auto; right: 54px; }
+  .lightbox__next { right: 0; }
+}
 @media (max-width: 380px) {
   .brand__text span { display: none; }
   .addr { padding: 22px 18px; }
@@ -531,7 +603,7 @@ address { font-style: normal; }
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .header__inner, .actionbar, .hero-chip { background: var(--card); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .header__inner, .actionbar, .hero-chip, .hero-art__tag, .hero-tooth { background: var(--card); backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 
 /* ---------- Slow opener for treatment tiles (King, 27 Dec) ---------- */
@@ -544,3 +616,28 @@ address { font-style: normal; }
 @media (prefers-reduced-motion: reduce) {
   .tx-card.is-opening .tx-card__media::after, .tx-card.is-opening .tx-card__media img { animation: none; }
 }
+
+/* Change 3 (King, 28 Dec 2026): "Inside the clinic" is a horizontal scroll, like Studio Dental's.
+   Default (reduced motion / no JS): a swipeable snap row. With motion allowed, app.js adds .is-pinned: the section
+   sticks while page scroll slides the strip left (scrolling up slides it back), then releases. */
+.gallery { display: flex; gap: clamp(16px, 2vw, 28px); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  padding-bottom: 4px; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.gallery::-webkit-scrollbar { display: none; }
+.gallery .shot { flex: 0 0 min(880px, 84vw); scroll-snap-align: start; grid-column: auto; }
+.gallery .shot__link, .gallery .shot--wide .shot__link { aspect-ratio: 2.45 / 1; }
+.clinic__bar { margin-top: 22px; height: 3px; border-radius: 3px; background: var(--line); overflow: hidden; max-width: 320px; }
+.clinic__bar span { display: block; height: 100%; width: 100%; background: var(--teal, #0E9384); transform-origin: 0 50%; transform: scaleX(0); }
+.clinic.is-pinned { padding: 0; overflow-x: clip; }
+.clinic.is-pinned > .wrap { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column;
+  justify-content: center; padding-top: var(--top-h, 80px); }
+.clinic.is-pinned .gallery { overflow: visible; scroll-snap-type: none; width: max-content; will-change: transform; }
+@media (max-width: 720px) {
+  .clinic.is-pinned > .wrap { justify-content: flex-start; padding-top: calc(var(--top-h, 72px) + 24px); padding-bottom: 96px; }
+}
+@media (max-width: 720px) {
+  .gallery .shot { flex-basis: 86vw; }
+  .gallery .shot__link, .gallery .shot--wide .shot__link { aspect-ratio: 4 / 3; }
+}
+
+/* Change 4 (King, 28 Dec 2026): hero back to the 3D tooth; it floats again on desktop. */
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) { .hero-art__pic img { animation: float 6s ease-in-out infinite; } }
