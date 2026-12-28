@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Geist:wght@400;500;600&display=swap">
-<link rel="preload" as="image" href="assets/3d/hero-tooth.webp" type="image/webp">
+<link rel="preload" as="image" href="assets/clinic/hero-reception.webp" type="image/webp" fetchpriority="high">
 <link rel="stylesheet" href="styles.css">
 <script>document.documentElement.className = 'js';</script>
 </head>
@@ -31,6 +31,7 @@
     </a>
     <nav class="nav" aria-label="Main">
       <a href="#treatments">Treatments</a>
+      <a href="#clinic">The clinic</a>
       <a href="#doctors">Doctors</a>
       <a href="#book">Book</a>
       <a href="#visit">Visit</a>
@@ -59,12 +60,13 @@
       <div class="hero__art" data-tilt-zone>
         <div class="stage" data-tilt>
           <div class="stage__core">
-            <div class="stage__float">
+            <div class="stage__photo">
               <picture>
-                <source srcset="assets/3d/hero-tooth.webp" type="image/webp">
-                <img src="assets/3d/hero-tooth.jpg" width="1024" height="1024" alt="Illustration: a glossy white 3D tooth on a soft violet stand" loading="eager" fetchpriority="high" decoding="async">
+                <source srcset="assets/clinic/hero-reception.webp" type="image/webp">
+                <img src="assets/clinic/hero-reception.jpg" width="1280" height="854" alt="The Studio Dental reception desk, with the clinic's name on a softly lit wall behind it" loading="eager" fetchpriority="high">
               </picture>
             </div>
+            <p class="photo-tag"><span class="photo-tag__dot" aria-hidden="true"></span>The reception at Selma Arcade</p>
           </div>
         </div>
       </div>
@@ -297,7 +299,7 @@
           </div>
         </aside>
       </div>
-      <p class="tx-note">Pictures are AI-made illustrations, not photos of the clinic.</p>
+      <p class="tx-note">Clinic photos are Studio Dental's own. Treatment tiles are illustrative 3D images.</p>
     </div>
   </section>
 
@@ -325,6 +327,135 @@
     </div>
   </section>
 
+  <!-- INSIDE THE CLINIC (Studio Dental's own photos, Change 1, 28 Dec 2026) -->
+  <section class="section clinic" id="clinic" aria-labelledby="clinic-title">
+    <div class="wrap clinic__head">
+      <div class="sec-head reveal">
+        <h2 id="clinic-title">Inside the clinic.</h2>
+        <p>The waiting lounge, front desk, consultation room, operatories and sterilisation standard on the ground floor of Selma Arcade. Swipe through, or tap a room to see it larger.</p>
+      </div>
+      <div class="clinic__ctrl">
+        <p class="clinic__count" aria-live="polite"><span class="sr-only">Photo </span><span id="clinic-now">01</span> / 09</p>
+        <button class="clinic__btn" type="button" data-room-prev aria-label="Previous photo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="clinic__btn" type="button" data-room-next aria-label="Next photo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+    <ol class="rooms reveal" id="rooms" tabindex="0" aria-label="Photos of the clinic. Scroll sideways for more.">
+        <li class="room">
+          <figure>
+            <a class="room__frame" href="assets/clinic/reception-lounge.jpg" data-lightbox aria-label="Enlarge photo: The Waiting Lounge">
+              <picture>
+                <source srcset="assets/clinic/reception-lounge.webp" type="image/webp">
+                <img src="assets/clinic/reception-lounge.jpg" width="1200" height="801" alt="The waiting lounge: a grey sofa with cushions beside the Studio Dental reception desk" loading="lazy" decoding="async">
+              </picture>
+              <span class="room__zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></span>
+            </a>
+            <figcaption><span class="room__n">01</span><strong class="room__name">The Waiting Lounge</strong><span class="room__line">A calm corner to arrive in. The clinic runs on appointments, so few people sit here for long.</span></figcaption>
+          </figure>
+        </li>
+        <li class="room">
+          <figure>
+            <a class="room__frame" href="assets/clinic/front-desk.jpg" data-lightbox aria-label="Enlarge photo: The Front Desk">
+              <picture>
+                <source srcset="assets/clinic/front-desk.webp" type="image/webp">
+                <img src="assets/clinic/front-desk.jpg" width="1200" height="801" alt="The front desk: a white desk with black chairs, a wall clock and a potted plant" loading="lazy" decoding="async">
+              </picture>
+              <span class="room__zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></span>
+            </a>
+            <figcaption><span class="room__n">02</span><strong class="room__name">The Front Desk</strong><span class="room__line">Where bookings, old records and follow-up visits are kept in order.</span></figcaption>
+          </figure>
+        </li>
+        <li class="room">
+          <figure>
+            <a class="room__frame" href="assets/clinic/consult-room.jpg" data-lightbox aria-label="Enlarge photo: The Consultation Room">
+              <picture>
+                <source srcset="assets/clinic/consult-room.webp" type="image/webp">
+                <img src="assets/clinic/consult-room.jpg" width="1200" height="801" alt="The consultation room: a frosted window, a white cabinet topped with plants and a single stool" loading="lazy" decoding="async">
+              </picture>
+              <span class="room__zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></span>
+            </a>
+            <figcaption><span class="room__n">03</span><strong class="room__name">The Consultation Room</strong><span class="room__line">A private, daylit room to talk through your plan, its options and its costs before anything starts.</span></figcaption>
+          </figure>
+        </li>
+        <li class="room">
+          <figure>
+            <a class="room__frame" href="assets/clinic/operatory.jpg" data-lightbox aria-label="Enlarge photo: The Operatory">
+              <picture>
+                <source srcset="assets/clinic/operatory.webp" type="image/webp">
+                <img src="assets/clinic/operatory.jpg" width="1200" height="801" alt="The operatory: a white dental chair under a square ceiling light, seen past a planter" loading="lazy" decoding="async">
+              </picture>
+              <span class="room__zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></span>
+            </a>
+            <figcaption><span class="room__n">04</span><strong class="room__name">The Operatory</strong><span class="room__line">Where treatment happens: a modern dental chair with its screen and lights within reach.</span></figcaption>
+          </figure>
+        </li>
+        <li class="room room--wide">
+          <figure>
+            <a class="room__frame" href="assets/clinic/intraoral-scanner-room.jpg" data-lightbox aria-label="Enlarge photo: Digital scanning">
+              <picture>
+                <source srcset="assets/clinic/intraoral-scanner-room.webp" type="image/webp">
+                <img src="assets/clinic/intraoral-scanner-room.jpg" width="1200" height="900" alt="A dental chair beside an intraoral scanner whose screen shows a 3D scan of teeth" loading="lazy" decoding="async">
+              </picture>
+              <span class="room__zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></span>
+            </a>
+            <figcaption><span class="room__n">05</span><strong class="room__name">Digital scanning</strong><span class="room__line">An intraoral scanner records your teeth on screen, so there are no impression trays.</span></figcaption>
+          </figure>
+        </li>
+        <li class="room">
+          <figure>
+            <a class="room__frame" href="assets/clinic/treatment-room.jpg" data-lightbox aria-label="Enlarge photo: The second chair">
+              <picture>
+                <source srcset="assets/clinic/treatment-room.webp" type="image/webp">
+                <img src="assets/clinic/treatment-room.jpg" width="1200" height="801" alt="A second treatment room with a white dental chair, overhead light and side monitor" loading="lazy" decoding="async">
+              </picture>
+              <span class="room__zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></span>
+            </a>
+            <figcaption><span class="room__n">06</span><strong class="room__name">The second chair</strong><span class="room__line">A second fully equipped treatment room with its own chair, light and screen.</span></figcaption>
+          </figure>
+        </li>
+        <li class="room">
+          <figure>
+            <a class="room__frame" href="assets/clinic/xray-room.jpg" data-lightbox aria-label="Enlarge photo: Imaging">
+              <picture>
+                <source srcset="assets/clinic/xray-room.webp" type="image/webp">
+                <img src="assets/clinic/xray-room.jpg" width="1200" height="801" alt="The imaging room: a wall-mounted dental X-ray arm above a white stool and cabinets" loading="lazy" decoding="async">
+              </picture>
+              <span class="room__zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></span>
+            </a>
+            <figcaption><span class="room__n">07</span><strong class="room__name">Imaging</strong><span class="room__line">X-rays are taken here in the clinic, so you are not sent elsewhere for them.</span></figcaption>
+          </figure>
+        </li>
+        <li class="room">
+          <figure>
+            <a class="room__frame" href="assets/clinic/sterile-suite.jpg" data-lightbox aria-label="Enlarge photo: The Sterilisation Standard">
+              <picture>
+                <source srcset="assets/clinic/sterile-suite.webp" type="image/webp">
+                <img src="assets/clinic/sterile-suite.jpg" width="1200" height="801" alt="A spotless white treatment room with a dental chair, overhead light and monitor" loading="lazy" decoding="async">
+              </picture>
+              <span class="room__zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></span>
+            </a>
+            <figcaption><span class="room__n">08</span><strong class="room__name">The Sterilisation Standard</strong><span class="room__line">One protocol for every patient: instruments sterilised and every surface cleaned before the next person sits down.</span></figcaption>
+          </figure>
+        </li>
+        <li class="room room--tall">
+          <figure>
+            <a class="room__frame" href="assets/clinic/vanity.jpg" data-lightbox aria-label="Enlarge photo: The washbasin">
+              <picture>
+                <source srcset="assets/clinic/vanity.webp" type="image/webp">
+                <img src="assets/clinic/vanity.jpg" width="801" height="1200" alt="A white washbasin under a wide mirror with a soft strip light" loading="lazy" decoding="async">
+              </picture>
+              <span class="room__zoom" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></span>
+            </a>
+            <figcaption><span class="room__n">09</span><strong class="room__name">The washbasin</strong><span class="room__line">A basin and mirror to freshen up after your appointment.</span></figcaption>
+          </figure>
+        </li>
+    </ol>
+    <div class="wrap clinic__foot">
+      <div class="clinic__bar" aria-hidden="true"><span id="clinic-bar"></span></div>
+      <p class="clinic__note">Photos are Studio Dental's own, from the clinic's website.</p>
+    </div>
+  </section>
+
   <!-- ALIGNERS (single colour block) -->
   <section class="aligners" aria-labelledby="al-title">
     <div class="wrap al-grid">
@@ -333,6 +464,15 @@
         <h2 id="al-title">Clear aligners, planned on screen first.</h2>
         <p>Invisalign straightens teeth with a sequence of clear, removable aligners instead of brackets and wires. Every case is planned digitally before the first aligner is worn.</p>
         <a class="btn btn--light" href="https://wa.me/916361772471?text=Hello%20Studio%20Dental%2C%20I%20have%20a%20question%20about%20Invisalign." target="_blank" rel="noopener">Ask about aligners <span class="btn__icon" aria-hidden="true">&#8599;</span></a>
+        <figure class="al-badge">
+          <div class="al-badge__frame">
+            <picture>
+              <source srcset="assets/clinic/invisalign-gold-provider.webp" type="image/webp">
+              <img src="assets/clinic/invisalign-gold-provider.jpg" width="402" height="620" alt="The clinic's gold Invisalign Provider plaque, engraved with Dr Vivek Amin's name" loading="lazy" decoding="async">
+            </picture>
+          </div>
+          <figcaption><strong>Gold Invisalign Provider</strong><span>The plaque that hangs in the clinic, in Dr Vivek Amin's name.</span></figcaption>
+        </figure>
       </div>
       <ol class="al-points">
         <li class="reveal"><strong>Virtually invisible</strong><span>Clear medical-grade aligners, barely visible in conversation or photographs.</span></li>
@@ -366,9 +506,15 @@
       </div>
       <div class="doc-grid">
 
-        <article class="doc reveal" id="doc-vivek">
+        <article class="doc doc--feature reveal" id="doc-vivek">
+          <div class="doc__photo">
+            <picture>
+              <source srcset="assets/clinic/dr-vivek-amin.webp" type="image/webp">
+              <img src="assets/clinic/dr-vivek-amin.jpg" width="560" height="700" alt="Dr Vivek Amin at the dental chair, wearing magnifying loupes and his Studio Dental coat" loading="lazy" decoding="async">
+            </picture>
+          </div>
+          <div class="doc__main">
           <div class="doc__top">
-            <span class="doc__mono" aria-hidden="true">VA</span>
             <div>
               <h3>Dr Vivek Amin</h3>
               <p class="doc__role">Orthodontist</p>
@@ -386,6 +532,7 @@
             <ul><li>18 peer-reviewed journal publications</li><li>Indexed on Scopus, CrossRef and Google Scholar</li><li>80+ research co-authors</li><li>Active in continuing dental education</li></ul>
             <h4>In the clinic</h4>
             <ul><li>Braces: metal, ceramic and aligners</li><li>Children's and adult orthodontics</li><li>Complex bite correction</li></ul>
+          </div>
           </div>
         </article>
 
@@ -578,7 +725,7 @@
     <div class="footer__legal">
       <p><strong>Concept preview by Tayhami Labs &middot; <a href="https://tayhamilabs.in" target="_blank" rel="noopener">tayhamilabs.in</a></strong></p>
       <p>Built from the clinic's current website. Not the official site.</p>
-      <p>Pictures are AI-made illustrations, not photos of the clinic, its doctors or patients.</p>
+      <p>Clinic and doctor photos are Studio Dental's own, from the clinic's website. Treatment tiles are illustrative 3D images.</p>
     </div>
   </div>
 </footer>
@@ -597,6 +744,18 @@
     <button class="sheet__close" type="button" data-close aria-label="Close">Close</button>
     <div class="sheet__body" id="sheet-body"></div>
   </div>
+</div>
+
+<!-- Clinic photo lightbox -->
+<div class="lb" id="lb" hidden>
+  <div class="lb__scrim" data-lb-close></div>
+  <figure class="lb__fig" role="dialog" aria-modal="true" aria-labelledby="lb-cap" tabindex="-1">
+    <div class="lb__stage" id="lb-stage"></div>
+    <figcaption class="lb__cap" id="lb-cap"></figcaption>
+  </figure>
+  <button class="lb__close" type="button" data-lb-close>Close</button>
+  <button class="lb__nav lb__nav--prev" type="button" data-lb-prev aria-label="Previous photo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="lb__nav lb__nav--next" type="button" data-lb-next aria-label="Next photo"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
 </div>
 
 <!-- AI receptionist demo -->

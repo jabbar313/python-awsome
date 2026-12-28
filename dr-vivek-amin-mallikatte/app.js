@@ -139,20 +139,109 @@
     });
   });
 
+  /* ---------- Inside the clinic: snap strip of the clinic's own photos + lightbox (Change 1, 28 Dec 2026) ---------- */
+  var rooms = $('#rooms'), lb = $('#lb');
+  if (rooms) {
+    var frames = $$('.room', rooms), roomNow = $('#clinic-now'), roomBar = $('#clinic-bar');
+    var prevB = $('[data-room-prev]'), nextB = $('[data-room-next]'), raf = 0;
+    // The strip's left padding (it lines frame 1 up with the page column); computed scroll-padding can come back as an unresolved max().
+    var padL = function () { return frames[0].offsetLeft; };
+    var maxX = function () { return rooms.scrollWidth - rooms.clientWidth; };
+    function currentRoom() {
+      if (rooms.scrollLeft >= maxX() - 4) return frames.length - 1;
+      var x = rooms.scrollLeft + padL() + 8, i = 0;
+      frames.forEach(function (f, k) { if (f.offsetLeft <= x) i = k; });
+      return i;
+    }
+    function paintRooms() {
+      roomNow.textContent = ('0' + (currentRoom() + 1)).slice(-2);
+      roomBar.style.width = Math.min(100, (rooms.scrollLeft + rooms.clientWidth) / rooms.scrollWidth * 100).toFixed(1) + '%';
+      prevB.disabled = rooms.scrollLeft <= 4;
+      nextB.disabled = rooms.scrollLeft >= maxX() - 4;
+    }
+    function goRoom(i) {
+      i = Math.max(0, Math.min(frames.length - 1, i));
+      rooms.scrollTo({ left: frames[i].offsetLeft - padL(), behavior: reduced ? 'auto' : 'smooth' });
+    }
+    prevB.addEventListener('click', function () { goRoom(currentRoom() - 1); });
+    nextB.addEventListener('click', function () { goRoom(currentRoom() + 1); });
+    rooms.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; paintRooms(); }); }, { passive: true });
+    window.addEventListener('resize', paintRooms);
+    paintRooms();
+
+    // Lightbox: tap a room to enlarge it; Esc, Close or the backdrop closes; arrow keys step through.
+    var links = $$('[data-lightbox]', rooms), lbStage = $('#lb-stage'), lbCap = $('#lb-cap'), lbIdx = 0, lbLast = null;
+    function lbShow(i) {
+      lbIdx = (i + links.length) % links.length;
+      var a = links[lbIdx], img = $('img', a), fig = a.closest('figure'), src = a.getAttribute('href').replace(/\.jpg$/, '');
+      lbStage.innerHTML = '<picture><source srcset="' + src + '.webp" type="image/webp"><img src="' + src + '.jpg" width="' + img.getAttribute('width') + '" height="' + img.getAttribute('height') + '" alt="' + esc(img.alt) + '" decoding="async"></picture>';
+      lbCap.innerHTML = '<span class="lb__n">' + ('0' + (lbIdx + 1)).slice(-2) + ' / ' + ('0' + links.length).slice(-2) + '</span><strong>' + esc($('.room__name', fig).textContent) + '.</strong> ' + esc($('.room__line', fig).textContent);
+      anim($('img', lbStage), [{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: EASE });
+    }
+    function lbOpen(i) {
+      lbLast = document.activeElement;
+      lb.hidden = false;
+      document.documentElement.style.overflow = 'hidden';
+      lbShow(i);
+      anim($('.lb__scrim', lb), [{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: EASE });
+      $('.lb__close', lb).focus({ preventScroll: true });
+    }
+    function lbClose() {
+      if (lb.hidden) return;
+      if (lb.getAnimations) lb.getAnimations({ subtree: true }).forEach(function (x) { x.cancel(); });
+      lb.hidden = true;
+      document.documentElement.style.overflow = '';
+      if (lbLast && lbLast.focus) lbLast.focus({ preventScroll: true });
+    }
+    links.forEach(function (a, i) { a.addEventListener('click', function (e) { e.preventDefault(); lbOpen(i); }); });
+    lb.addEventListener('click', function (e) {
+      if (e.target.closest('[data-lb-close]')) lbClose();
+      else if (e.target.closest('[data-lb-prev]')) lbShow(lbIdx - 1);
+      else if (e.target.closest('[data-lb-next]')) lbShow(lbIdx + 1);
+    });
+    document.addEventListener('keydown', function (e) {
+      if (lb.hidden) return;
+      if (e.key === 'Escape') { e.stopImmediatePropagation(); lbClose(); }
+      else if (e.key === 'ArrowRight') lbShow(lbIdx + 1);
+      else if (e.key === 'ArrowLeft') lbShow(lbIdx - 1);
+      else if (e.key === 'Tab') {
+        var f = $$('button', lb), first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !lb.contains(document.activeElement))) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+  }
+
   /* ---------- Treatment side sheet (opens slowly; Close works at any moment) ---------- */
   var sheet = $('#sheet'), panel = $('.sheet__panel', sheet), body = $('#sheet-body'), lastFocus = null, closeTimer = null;
+  // Where a real room fits the treatment, the sheet shows Studio Dental's own photo of it instead of the 3D tile.
+  var ROOM_FOR = {
+    braces: ['treatment-room', 1200, 801, 'One of the clinic\'s treatment rooms', 'A white dental chair with its overhead light and side monitor in a Studio Dental treatment room'],
+    invisalign: ['intraoral-scanner-room', 1200, 900, 'The digital scanning room', 'A dental chair beside an intraoral scanner whose screen shows a 3D scan of teeth'],
+    rootcanal: ['operatory-two', 1200, 801, 'The second operatory', 'A dental chair with an overhead light and chairside monitor in Studio Dental\'s second operatory'],
+    implants: ['xray-room', 1200, 801, 'The in-house imaging room', 'The imaging room: a wall-mounted dental X-ray arm above a white stool and cabinets'],
+    surgery: ['sterile-suite', 1200, 801, 'The sterile suite', 'A spotless white treatment room with a dental chair, overhead light and monitor']
+  };
   function openSheet(card) {
     if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
     lastFocus = document.activeElement;
     var id = card.getAttribute('data-id');
     var title = $('.tx-open', card).textContent;
     var more = $('.tx-more', card);
-    var media = $('.tx-card__media', card).cloneNode(true);
-    media.className = 'sheet__media';
-    var img = $('img', media); img.setAttribute('loading', 'eager');
+    var room = ROOM_FOR[id], media;
+    if (room) {
+      media = document.createElement('div');
+      media.className = 'sheet__media';
+      media.innerHTML = '<picture><source srcset="assets/clinic/' + room[0] + '.webp" type="image/webp"><img src="assets/clinic/' + room[0] + '.jpg" width="' + room[1] + '" height="' + room[2] + '" alt="' + esc(room[4]) + '" loading="eager" decoding="async"></picture>' +
+        '<p class="photo-tag"><span class="photo-tag__dot" aria-hidden="true"></span>' + esc(room[3]) + '</p>';
+    } else {
+      media = $('.tx-card__media', card).cloneNode(true);
+      media.className = 'sheet__media';
+      $('img', media).setAttribute('loading', 'eager');
+    }
     var docKeys = ($('.tx-more__docs', more).getAttribute('data-docs') || '').split(' ').filter(Boolean);
     var docsHtml = docKeys.length
-      ? '<p class="sheet__label">Who sees this</p><div class="sheet__docs">' + docKeys.map(function (k) { var d = DOCS[k]; return '<div class="sheet__doc"><span class="doc__mono" aria-hidden="true">' + d[2] + '</span><div><strong>' + esc(d[0]) + '</strong><span>' + esc(d[1]) + '</span></div></div>'; }).join('') + '</div>'
+      ? '<p class="sheet__label">Who sees this</p><div class="sheet__docs">' + docKeys.map(function (k) { var d = DOCS[k]; return '<div class="sheet__doc">' + (k === 'vivek' ? '<img class="sheet__avatar" src="assets/clinic/dr-vivek-amin.jpg" width="560" height="700" alt="Photo of Dr Vivek Amin" decoding="async">' : '<span class="doc__mono" aria-hidden="true">' + d[2] + '</span>') + '<div><strong>' + esc(d[0]) + '</strong><span>' + esc(d[1]) + '</span></div></div>'; }).join('') + '</div>'
       : '<p class="sheet__label">Who sees this</p><p class="sheet__nodoc">' + esc($('.tx-more__docs', more).textContent) + '</p>';
     body.innerHTML = media.outerHTML +
       '<p class="sheet__cat">' + esc($('.tx-card__cat', card).textContent) + '</p>' +
@@ -162,7 +251,7 @@
       docsHtml +
       '<div class="sheet__ctas"><button class="btn btn--primary btn--sm" type="button" data-book="' + id + '">Book this treatment</button>' +
       '<a class="btn btn--ghost btn--sm" href="' + wa('Hello Studio Dental, I have a question about ' + title + '.') + '" target="_blank" rel="noopener">Ask on WhatsApp</a></div>' +
-      '<p class="sheet__note">Picture is an AI-made illustration, not a photo of the clinic.</p>';
+      '<p class="sheet__note">' + (room ? 'Photo: ' + esc(room[3].charAt(0).toLowerCase() + room[3].slice(1)) + ', from Studio Dental\'s own photos. Treatment tiles are illustrative 3D images.' : 'Picture is an illustrative 3D image, not a photo of the clinic. Clinic photos are Studio Dental\'s own.') + '</p>';
     sheet.hidden = false;
     document.documentElement.style.overflow = 'hidden';
     var mobile = window.matchMedia('(max-width: 767px)').matches;
