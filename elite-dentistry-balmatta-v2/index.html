@@ -144,7 +144,7 @@ window.addEventListener('error', function (e) {
         <h2 id="clinic-title" class="h2">Inside the clinic.</h2>
         <p class="sec-head__sub">The rooms you will walk into on the 2nd floor at Collector's Gate. Tap a photo to see it larger.</p>
       </div>
-      <div class="gallery" id="gallery">
+      <div class="gallery" id="gallery" tabindex="0" aria-label="Clinic photos">
         <figure class="shot shot--wide reveal">
           <a class="shot__link" href="assets/clinic/clinic-operatory.jpg" data-shot="0" aria-label="Enlarge photo: the treatment room">
             <picture class="shot__pic"><source srcset="assets/clinic/clinic-operatory.webp" type="image/webp"><img src="assets/clinic/clinic-operatory.jpg" width="1600" height="570" loading="lazy" decoding="async" alt="Elite Dentistry's treatment room: the dental chair, the clinic's logo on the monitor and the doctor's desk by the window"></picture>
@@ -167,6 +167,7 @@ window.addEventListener('error', function (e) {
           <figcaption class="shot__cap"><span class="shot__no">03</span><span>The waiting lounge, a few steps from the front desk.</span></figcaption>
         </figure>
       </div>
+      <div class="clinic__bar" aria-hidden="true"><span></span></div>
       <p class="clinic__note">Clinic photos are Elite Dentistry's own. Treatment tiles are illustrative 3D images.</p>
     </div>
   </section>

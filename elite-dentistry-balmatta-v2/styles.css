@@ -616,3 +616,25 @@ address { font-style: normal; }
 @media (prefers-reduced-motion: reduce) {
   .tx-card.is-opening .tx-card__media::after, .tx-card.is-opening .tx-card__media img { animation: none; }
 }
+
+/* Change 3 (King, 28 Dec 2026): "Inside the clinic" is a horizontal scroll, like Studio Dental's.
+   Default (reduced motion / no JS): a swipeable snap row. With motion allowed, app.js adds .is-pinned: the section
+   sticks while page scroll slides the strip left (scrolling up slides it back), then releases. */
+.gallery { display: flex; gap: clamp(16px, 2vw, 28px); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  padding-bottom: 4px; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.gallery::-webkit-scrollbar { display: none; }
+.gallery .shot { flex: 0 0 min(880px, 84vw); scroll-snap-align: start; grid-column: auto; }
+.gallery .shot__link, .gallery .shot--wide .shot__link { aspect-ratio: 2.45 / 1; }
+.clinic__bar { margin-top: 22px; height: 3px; border-radius: 3px; background: var(--line); overflow: hidden; max-width: 320px; }
+.clinic__bar span { display: block; height: 100%; width: 100%; background: var(--teal, #0E9384); transform-origin: 0 50%; transform: scaleX(0); }
+.clinic.is-pinned { padding: 0; overflow-x: clip; }
+.clinic.is-pinned > .wrap { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column;
+  justify-content: center; padding-top: var(--top-h, 80px); }
+.clinic.is-pinned .gallery { overflow: visible; scroll-snap-type: none; width: max-content; will-change: transform; }
+@media (max-width: 720px) {
+  .clinic.is-pinned > .wrap { justify-content: flex-start; padding-top: calc(var(--top-h, 72px) + 24px); padding-bottom: 96px; }
+}
+@media (max-width: 720px) {
+  .gallery .shot { flex-basis: 86vw; }
+  .gallery .shot__link, .gallery .shot--wide .shot__link { aspect-ratio: 4 / 3; }
+}

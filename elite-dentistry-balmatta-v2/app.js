@@ -436,3 +436,35 @@
     lb.addEventListener('close', function () { if (lbFrom) lbFrom.focus(); });
   }
 })();
+
+/* Change 3 (King, 28 Dec 2026): scroll-linked horizontal strip for "Inside the clinic". One passive, rAF-throttled
+   scroll listener; transform only; the wheel is never intercepted. Reduced motion keeps the plain swipe row. */
+(function () {
+  var sec = document.getElementById('clinic'), g = document.getElementById('gallery');
+  var bar = document.querySelector('.clinic__bar span');
+  if (!sec || !g || typeof requestAnimationFrame !== 'function') return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    g.addEventListener('scroll', function () { var m = g.scrollWidth - g.clientWidth; if (bar) bar.style.transform = 'scaleX(' + (m > 0 ? g.scrollLeft / m : 0) + ')'; }, { passive: true });
+    return;
+  }
+  sec.classList.add('is-pinned');
+  var over = 0, ticking = 0;
+  function update() {
+    var r = sec.getBoundingClientRect();
+    var p = over > 0 ? Math.min(1, Math.max(0, -r.top / over)) : 0;
+    g.style.transform = 'translate3d(' + (-p * over).toFixed(1) + 'px,0,0)';
+    if (bar) bar.style.transform = 'scaleX(' + p.toFixed(3) + ')';
+  }
+  function size() {
+    g.style.transform = '';
+    var wrap = g.parentElement, cs = getComputedStyle(wrap);
+    var inner = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    over = Math.max(0, g.scrollWidth - inner);
+    sec.style.height = (window.innerHeight + over) + 'px';
+    update();
+  }
+  window.addEventListener('scroll', function () { if (!ticking) ticking = requestAnimationFrame(function () { ticking = 0; update(); }); }, { passive: true });
+  window.addEventListener('resize', size);
+  window.addEventListener('load', size);
+  size();
+})();
