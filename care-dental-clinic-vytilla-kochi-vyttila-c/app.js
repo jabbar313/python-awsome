@@ -1,310 +1,510 @@
-/* Care Dental Clinic, Vyttila: concept preview by Tayhami Labs.
-   Vanilla JS, no network calls. Every piece of content is in the HTML; this file only adds behaviour. */
-(() => {
-  'use strict';
-  const $ = (s, r = document) => r.querySelector(s);
-  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const WA = '919567681423';
-  const waLink = text => `https://wa.me/${WA}?text=${encodeURIComponent(text)}`;
-  const EASE = 'cubic-bezier(.2,.8,.2,1)';
+// Care Dental Clinic, Vyttila: concept preview by Tayhami Labs.
+// Vanilla JS, no network calls. Nothing is sent from this page: booking and chat only build wa.me links.
+(function () {
+  var WA = "919567681423";
+  var TEL = "+919567681423";
+  var reduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+  document.documentElement.classList.add("js");
 
-  /* ---------- layout: fixed top stack height ---------- */
-  const topstack = $('#topstack');
-  const header = $('#header');
-  const setTop = () => document.documentElement.style.setProperty('--top-h', topstack.offsetHeight + 'px');
+  function wa(text) { return "https://wa.me/" + WA + "?text=" + encodeURIComponent(text); }
+
+  // Fixed banner + header: keep the page offset equal to their real height (the banner wraps on phones).
+  var topbar = document.querySelector(".topbar");
+  function setTop() { document.documentElement.style.setProperty("--top", topbar.offsetHeight + "px"); }
   setTop();
-  if ('ResizeObserver' in window) new ResizeObserver(setTop).observe(topstack);
-  const onScrollHeader = () => header.classList.toggle('is-scrolled', scrollY > 12);
-  onScrollHeader();
-  addEventListener('scroll', onScrollHeader, { passive: true });
+  if ("ResizeObserver" in window) new ResizeObserver(setTop).observe(topbar);
+  else window.addEventListener("resize", setTop);
 
-  /* ---------- motion helper (content is visible without JS; WAAPI only animates in) ---------- */
-  const rise = (el, { delay = 0, dur = 800, y = 26, scale = 1 } = {}) => {
-    if (reduce || !el.animate) return;
-    const a = el.animate(
-      [{ opacity: 0, transform: `translateY(${y}px) scale(${scale})` }, { opacity: 1, transform: 'none' }],
-      { duration: dur, delay, easing: EASE, fill: 'backwards' }
-    );
-    setTimeout(() => { try { a.finish(); } catch (e) { /* already done */ } }, delay + dur + 2600); // safety net
-  };
+  var header = document.querySelector(".site-header");
+  var onScroll = function () { header.classList.toggle("is-scrolled", window.scrollY > 8); };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
 
-  /* ---------- opening hours (Asia/Kolkata) ---------- */
-  // From their website: Mon to Sat 10:00 AM to 8:00 PM; Sunday by appointment only.
-  const OPEN = 10 * 60, CLOSE = 20 * 60;
-  const isOpenDay = d => d >= 1 && d <= 6;
-  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const ist = () => {
-    const parts = {};
-    new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
-      .formatToParts(new Date()).forEach(p => { parts[p.type] = p.value; });
-    const dow = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday);
-    return { dow, min: (parseInt(parts.hour, 10) % 24) * 60 + parseInt(parts.minute, 10), y: +parts.year, m: +parts.month, d: +parts.day };
-  };
-  const statusNow = () => {
-    const t = ist();
-    if (isOpenDay(t.dow) && t.min >= OPEN && t.min < CLOSE) return { open: true, text: 'Open now · until 8:00 PM' };
-    if (isOpenDay(t.dow) && t.min < OPEN) return { open: false, text: 'Closed now · opens 10:00 AM today' };
-    let n = 1; while (!isOpenDay((t.dow + n) % 7)) n++;
-    const when = n === 1 ? 'tomorrow' : DAYS[(t.dow + n) % 7];
-    return { open: false, text: `Closed now · opens ${when} 10:00 AM`, sunday: t.dow === 0 };
-  };
-  const paintStatus = () => {
-    const s = statusNow();
-    $$('[data-status]').forEach(el => {
-      el.textContent = s.text;
-      el.classList.toggle('is-open', s.open);
-      el.classList.toggle('is-closed', !s.open);
-      el.title = 'Mon to Sat, 10:00 AM to 8:00 PM. Sunday by appointment only.';
+  // ---------- Open now / Closed (clinic time, Asia/Kolkata) ----------
+  // Monday to Saturday 10:00 AM to 8:00 PM. Sunday by appointment only.
+  var OPEN = 10 * 60, CLOSE = 20 * 60;
+  var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  function clinicNow() {
+    try {
+      var parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+      var get = function (t) { return (parts.filter(function (p) { return p.type === t; })[0] || {}).value; };
+      var wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
+      var h = parseInt(get("hour"), 10) % 24, m = parseInt(get("minute"), 10);
+      return { day: wd, mins: h * 60 + m };
+    } catch (e) { var d = new Date(); return { day: d.getDay(), mins: d.getHours() * 60 + d.getMinutes() }; }
+  }
+  function status() {
+    var n = clinicNow();
+    if (n.day === 0) return { open: false, text: "Closed today · Sunday by appointment", short: "Sunday: by appointment", compact: "Closed today · by appointment" };
+    if (n.mins >= OPEN && n.mins < CLOSE) return { open: true, text: "Open now · until 8 PM", short: "Open now", compact: "Open now · until 8 PM" };
+    if (n.mins < OPEN) return { open: false, text: "Closed now · opens 10 AM today", short: "Opens 10 AM today", compact: "Closed now · opens 10 AM" };
+    if (n.day === 6) return { open: false, text: "Closed now · opens Monday 10 AM", short: "Opens Monday 10 AM", compact: "Closed now · opens Mon" };
+    return { open: false, text: "Closed now · opens 10 AM tomorrow", short: "Opens 10 AM tomorrow", compact: "Closed now · opens 10 AM" };
+  }
+  function paintStatus() {
+    var s = status(), n = clinicNow();
+    document.querySelectorAll("[data-status]").forEach(function (el) {
+      el.classList.toggle("is-open", s.open);
+      el.classList.toggle("is-closed", !s.open);
+      var t = el.querySelector(".status-text");
+      if (t) t.textContent = el.hasAttribute("data-compact") ? s.compact : s.text;
     });
-  };
+    document.querySelectorAll("[data-status-short]").forEach(function (el) { el.textContent = s.short; });
+    document.querySelectorAll(".hours-table tr").forEach(function (tr) {
+      tr.classList.toggle("is-today", String(n.day) === tr.getAttribute("data-day"));
+    });
+  }
   paintStatus();
   setInterval(paintStatus, 60000);
-  {
-    const row = $(`.hours tr[data-day="${ist().dow}"]`);
-    if (row) {
-      row.classList.add('is-today');
-      const pill = document.createElement('span');
-      pill.className = 'today-pill'; pill.textContent = 'Today';
-      row.querySelector('th').appendChild(pill);
-    }
-  }
 
-  /* ---------- hero entrance + collage parallax ---------- */
-  $$('[data-hero]').forEach((el, i) => rise(el, { delay: 80 + i * 90, dur: 900, y: 22 }));
-  $$('.hero__collage .tile').forEach((el, i) => rise(el, { delay: 260 + i * 140, dur: 1100, y: 40, scale: .96 }));
-  const tiles = $$('[data-par]');
-  if (!reduce && tiles.length) {
-    let ticking = false;
-    const par = () => {
-      ticking = false;
-      if (innerWidth <= 900) { tiles.forEach(t => { t.style.translate = ''; }); return; }
-      const y = Math.min(scrollY, 900);
-      tiles.forEach(t => { t.style.translate = `0 ${(y * parseFloat(t.dataset.par)).toFixed(1)}px`; });
+  // ---------- Scroll reveal ----------
+  // Nothing is hidden in CSS. Each item plays one Web Animation as it enters; a 2.6 s safety net finishes any still running.
+  var running = [];
+  if (!reduce.matches && "IntersectionObserver" in window && Element.prototype.animate) {
+    var play = function (el, delay) {
+      running.push(el.animate(
+        [{ opacity: 0, transform: "translateY(28px)" }, { opacity: 1, transform: "none" }],
+        { duration: 900, delay: delay, easing: "cubic-bezier(.22,.8,.24,1)", fill: "backwards" }
+      ));
     };
-    addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(par); } }, { passive: true });
-    addEventListener('resize', par);
-  }
-
-  /* ---------- scroll reveals ---------- */
-  if ('IntersectionObserver' in window && !reduce) {
-    const io = new IntersectionObserver(entries => {
-      let i = 0;
-      entries.forEach(e => {
-        if (!e.isIntersecting) return;
-        rise(e.target, { delay: i++ * 90, dur: 850, y: 28 });
-        io.unobserve(e.target);
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { io.unobserve(e.target); play(e.target, parseFloat(e.target.getAttribute("data-reveal")) || 0); }
       });
-    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.08 });
-    $$('.reveal').forEach(el => io.observe(el));
-
-    // treatment tiles rise in one by one (~260 ms stagger) when the grid scrolls in
-    const grid = $('#tx-grid');
-    const tio = new IntersectionObserver(entries => {
-      if (!entries.some(e => e.isIntersecting)) return;
-      $$('.tx:not([hidden])', grid).forEach((t, k) => rise(t, { delay: k * 260, dur: 760, y: 36 }));
-      tio.disconnect();
-    }, { threshold: 0.12 });
-    tio.observe(grid);
+    }, { rootMargin: "0px 0px -6% 0px" });
+    document.querySelectorAll("[data-reveal]").forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight && r.bottom > 0) play(el, parseFloat(el.getAttribute("data-reveal")) || 0);
+      else io.observe(el);
+    });
+    // Treatment tiles rise in one by one (230 ms stagger) when the grid scrolls into view.
+    var tilesWrap = document.querySelector(".tiles");
+    if (tilesWrap) {
+      var tio = new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting) return;
+        tio.disconnect();
+        [].forEach.call(tilesWrap.children, function (t, i) { play(t, i * 230); });
+        setTimeout(finishAll, 2600);
+      }, { rootMargin: "0px 0px -10% 0px" });
+      tio.observe(tilesWrap);
+    }
+    setTimeout(finishAll, 2600);
+  }
+  function finishAll() {
+    running.forEach(function (a) { if (a.playState === "running" || a.playState === "pending") a.finish(); });
   }
 
-  /* ---------- treatment filter ---------- */
-  const chips = $$('.chip');
-  chips.forEach(chip => chip.addEventListener('click', () => {
-    const f = chip.dataset.filter;
-    chips.forEach(c => { const on = c === chip; c.classList.toggle('is-on', on); c.setAttribute('aria-pressed', on); });
-    let k = 0;
-    $$('.tx').forEach(t => {
-      const show = f === 'all' || t.dataset.cat === f;
-      t.hidden = !show;
-      if (show) rise(t, { delay: k++ * 70, dur: 500, y: 14 });
-    });
-  }));
+  // ---------- Slow-opening treatment tiles ----------
+  // Without JS every panel is open (readable). With JS they start closed.
+  // Phones (one column, up to 640 px): the tile opens in place in ~560 ms; one open at a time.
+  // Wider screens: the tile is highlighted and its explanation slides in from the right in a side sheet (~540 ms),
+  // so no tile is left at its closed height beside an open one. Close with the x, Esc or the dimmed backdrop.
+  // The sheet shows the treatment's photo (the same one as its carousel slide, named in the tile's data-pic),
+  // and its WhatsApp button is pinned to the bottom so it stays in view on short laptop screens.
+  var tiles = [].slice.call(document.querySelectorAll(".tile"));
+  var wide = window.matchMedia ? window.matchMedia("(min-width: 641px)") : { matches: true };
+  var sheet, scrim, sheetTile = null, sheetTimer = 0;
 
-  /* ---------- treatment side sheet ---------- */
-  const sheet = $('#sheet');
-  const panel = $('.sheet__panel', sheet);
-  const sheetBody = $('#sheet-body');
-  const BOOK_VALUE = {
-    general: 'General Dentistry', cosmetic: 'Cosmetic Dentistry', implants: 'Dental Implants', orthodontics: 'Orthodontics & Aligner Treatment',
-    rootcanal: 'Root Canal Treatment', pediatric: 'Pediatric Dentistry', perio: 'Periodontal & Laser Treatment', surgery: 'Oral Surgery', makeover: 'Smile Makeover'
-  };
-  let lastFocus = null, closeTimer = null, currentId = null;
+  function setTile(tile, open) {
+    tile.classList.toggle("is-open", open);
+    var b = tile.querySelector(".tile-head");
+    b.setAttribute("aria-expanded", open ? "true" : "false");
+    var panel = tile.querySelector(".tile-panel");
+    if (open) panel.removeAttribute("inert"); else panel.setAttribute("inert", "");
+  }
+  function markTile(tile, on) {
+    tile.classList.toggle("is-active", on);
+    tile.querySelector(".tile-head").setAttribute("aria-expanded", on ? "true" : "false");
+  }
 
-  const openSheet = tx => {
-    clearTimeout(closeTimer);
-    currentId = tx.dataset.id;
-    const title = $('.tx__title', tx).textContent;
-    $('#sheet-num').textContent = `${$('.tx__num', tx).textContent} of 09`;
-    $('#sheet-title').textContent = title;
-    sheetBody.innerHTML = $('.tx__more', tx).innerHTML;
-    $$('.docs li[data-doc]', sheetBody).forEach(li => {
-      const slug = li.dataset.doc;
-      const wrap = document.createElement('span');
-      while (li.firstChild) wrap.appendChild(li.firstChild);
-      const pic = document.createElement('picture');
-      pic.innerHTML = `<source srcset="assets/team/${slug}.webp" type="image/webp"><img src="assets/team/${slug}.jpg" width="56" height="56" alt="" decoding="async">`;
-      li.append(pic, wrap);
+  function buildSheet() {
+    scrim = document.createElement("div");
+    scrim.className = "sheet-scrim";
+    scrim.hidden = true;
+    sheet = document.createElement("aside");
+    sheet.className = "sheet";
+    sheet.id = "tile-sheet";
+    sheet.hidden = true;
+    sheet.setAttribute("role", "dialog");
+    sheet.setAttribute("aria-modal", "true");
+    sheet.setAttribute("aria-labelledby", "sheet-title");
+    sheet.innerHTML = '<div class="sheet-top"><p class="sheet-kicker">Treatment, explained</p>' +
+      '<div class="sheet-head"><span class="sheet-ico" aria-hidden="true"></span><div><h2 class="sheet-title" id="sheet-title"></h2><p class="sheet-sub"></p></div></div>' +
+      '<button type="button" class="sheet-x" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>' +
+      '<div class="sheet-body"></div><div class="sheet-foot"></div>';
+    document.body.appendChild(scrim);
+    document.body.appendChild(sheet);
+    scrim.addEventListener("click", closeSheet);
+    sheet.querySelector(".sheet-x").addEventListener("click", closeSheet);
+    // Keep Tab inside the open sheet.
+    sheet.addEventListener("keydown", function (e) {
+      if (e.key !== "Tab") return;
+      var f = sheet.querySelectorAll("a[href], button");
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     });
-    $('#sheet-wa').href = waLink(`Hello Care Dental Clinic, I'd like to ask about ${title}.`);
-    lastFocus = document.activeElement;
+  }
+  function openSheet(tile) {
+    clearTimeout(sheetTimer);
+    if (sheetTile && sheetTile !== tile) markTile(sheetTile, false);
+    sheetTile = tile;
+    markTile(tile, true);
+    sheet.querySelector(".sheet-ico").innerHTML = tile.querySelector(".tile-ico").innerHTML;
+    sheet.querySelector(".sheet-title").textContent = tile.querySelector(".tile-title").textContent;
+    sheet.querySelector(".sheet-sub").textContent = tile.querySelector(".tile-sub").textContent;
+    var body = sheet.querySelector(".sheet-body"), foot = sheet.querySelector(".sheet-foot");
+    body.innerHTML = "";
+    foot.innerHTML = "";
+    var pic = tile.getAttribute("data-pic");
+    if (pic) {
+      var size = (tile.getAttribute("data-pic-size") || "").split("x");
+      var fig = document.createElement("figure");
+      fig.className = "sheet-pic" + (pic.indexOf("/team/") > -1 ? " sheet-pic--doc" : "") + (pic.indexOf("kids") > -1 ? " sheet-pic--kids" : "");
+      fig.innerHTML = '<picture><source type="image/webp"><img decoding="async"></picture>';
+      fig.querySelector("source").srcset = pic + ".webp";
+      var img = fig.querySelector("img");
+      img.src = pic + ".jpg";
+      img.width = +size[0] || 0;
+      img.height = +size[1] || 0;
+      img.alt = tile.getAttribute("data-pic-alt") || "";
+      body.appendChild(fig);
+    }
+    [].forEach.call(tile.querySelector(".tile-inner").children, function (c) {
+      (c.classList.contains("wa-link") ? foot : body).appendChild(c.cloneNode(true));
+    });
     sheet.hidden = false;
-    document.body.style.overflow = 'hidden';
-    requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add('is-open')));
-    $('.sheet__close', sheet).focus({ preventScroll: true });
-  };
-  const closeSheet = (restoreFocus = true) => {
-    if (sheet.hidden) return;
-    sheet.classList.remove('is-open');
-    document.body.style.overflow = '';
-    clearTimeout(closeTimer);
-    closeTimer = setTimeout(() => { sheet.hidden = true; }, reduce ? 0 : 420);
-    if (restoreFocus && lastFocus) lastFocus.focus({ preventScroll: true });
-  };
-  $$('.tx').forEach(tx => $('.tx__btn', tx).addEventListener('click', () => openSheet(tx)));
-  $$('[data-close]', sheet).forEach(el => el.addEventListener('click', () => closeSheet()));
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { if (!sheet.hidden) closeSheet(); else if (!chatPanel.hidden) toggleChat(false); }
-    if (e.key === 'Tab' && !sheet.hidden) {
-      const f = $$('button, a[href], input', panel).filter(x => x.offsetParent !== null);
-      if (!f.length) return;
-      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
-      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
-    }
-  });
-
-  /* ---------- booking widget (sends nothing; ends in a wa.me link) ---------- */
-  const form = $('#book-form');
-  const errs = n => $(`[data-err="${n}"]`, form);
-  const showStep = n => {
-    $$('.step', form).forEach(s => s.classList.toggle('is-active', +s.dataset.step === n));
-    $$('.steps-bar li', form).forEach(li => { const k = +li.dataset.bar; li.classList.toggle('is-on', k === n); li.classList.toggle('is-done', k < n); });
-    if (n === 3) updateWa();
-  };
-  const val = name => { const c = $(`input[name="${name}"]:checked`, form); return c ? c.value : ''; };
-
-  // next 14 days, in clinic time
-  {
-    const t = ist();
-    const box = $('#days');
-    const fmt = (o, d) => new Intl.DateTimeFormat('en-GB', Object.assign({ timeZone: 'UTC' }, o)).format(d);
-    for (let i = 0; i < 14; i++) {
-      const d = new Date(Date.UTC(t.y, t.m - 1, t.d + i));
-      const dow = d.getUTCDay();
-      const past = i === 0 && (!isOpenDay(dow) ? false : t.min >= CLOSE - 30);
-      const value = `${fmt({ weekday: 'long' }, d)}, ${fmt({ day: 'numeric', month: 'long' }, d)}${dow === 0 ? ' (Sunday, by appointment request)' : ''}`;
-      const label = document.createElement('label');
-      label.className = 'day';
-      label.innerHTML = `<input type="radio" name="day" value="${value}"${past || (i === 0 && dow === 0 && t.min >= CLOSE) ? ' disabled' : ''}>` +
-        `<span class="day__w">${i === 0 ? 'Today' : fmt({ weekday: 'short' }, d)}</span><span class="day__d">${d.getUTCDate()}</span>` +
-        `<span class="day__m">${fmt({ month: 'short' }, d)}</span>${dow === 0 ? '<span class="day__tag">By request</span>' : ''}`;
-      box.appendChild(label);
-    }
+    scrim.hidden = false;
+    body.scrollTop = 0;
+    void sheet.offsetWidth; // start the slide from off-screen
+    fitPortrait();
+    sheet.classList.add("is-open");
+    scrim.classList.add("is-open");
+    sheet.querySelector(".sheet-x").focus({ preventScroll: true });
+  }
+  // Portraits (all ten are cut the same way: hair at 6.7% of the height, chin above 68%) keep the whole head in view.
+  // In a box tall enough they stay anchored to the top, with the orange headroom band; in a shorter box (long sheets on
+  // short laptop windows) the crop slides down just enough to keep the face down to the chin.
+  function fitPortrait() {
+    var img = sheet.querySelector(".sheet-pic--doc img");
+    if (!img) return;
+    var w = img.clientWidth, h = img.clientHeight, nw = +img.getAttribute("width"), nh = +img.getAttribute("height");
+    if (!w || !h || !nw || !nh) return;
+    var H = w * nh / nw, off = Math.min(Math.max(0, H * 0.68 - h), H - h);
+    img.style.objectPosition = "50% " + (H > h ? +(off / (H - h) * 100).toFixed(2) : 0) + "%";
+  }
+  window.addEventListener("resize", function () { if (sheetTile) fitPortrait(); });
+  function closeSheet() {
+    if (!sheetTile) return;
+    var tile = sheetTile;
+    sheetTile = null;
+    markTile(tile, false);
+    sheet.classList.remove("is-open");
+    scrim.classList.remove("is-open");
+    sheetTimer = setTimeout(function () { sheet.hidden = true; scrim.hidden = true; }, reduce.matches ? 20 : 580);
+    tile.querySelector(".tile-head").focus({ preventScroll: true });
+  }
+  function setMode() {
+    closeSheet();
+    tiles.forEach(function (tile) {
+      var head = tile.querySelector(".tile-head");
+      setTile(tile, false);
+      head.setAttribute("aria-controls", wide.matches ? "tile-sheet" : tile.querySelector(".tile-panel").id);
+      if (wide.matches) head.setAttribute("aria-haspopup", "dialog"); else head.removeAttribute("aria-haspopup");
+    });
   }
 
-  const name = $('#b-name'), phone = $('#b-phone'), go = $('#wa-go');
-  const cleanPhone = p => { let d = p.replace(/\D/g, ''); if (d.length === 12 && d.startsWith('91')) d = d.slice(2); if (d.length === 11 && d.startsWith('0')) d = d.slice(1); return d; };
-  const updateWa = () => {
-    const rows = [['Treatment', val('treatment')], ['Day', val('day')], ['Session', val('session')]];
-    $('#b-summary').innerHTML = rows.map(([k, v]) => `<span class="k">${k}</span><span class="v">${v || 'Not chosen'}</span>`).join('');
-    const msg = ["Hello Care Dental Clinic, I'd like to request an appointment.",
-      `Treatment: ${val('treatment')}`, `Day: ${val('day')}`, `Session: ${val('session')}`,
-      `Name: ${name.value.trim()}`, `Phone: ${phone.value.trim()}`].join('\n');
-    go.href = waLink(msg);
-  };
-  form.addEventListener('change', updateWa);
-  [name, phone].forEach(i => i.addEventListener('input', () => { updateWa(); errs(3).textContent = ''; }));
-  $$('[data-next]', form).forEach(b => b.addEventListener('click', () => {
-    const n = +b.closest('.step').dataset.step;
-    if (n === 1 && !val('treatment')) { errs(1).textContent = 'Please pick a treatment (or Other / Consultation).'; return; }
-    if (n === 2 && !val('day')) { errs(2).textContent = 'Please pick a day.'; return; }
-    if (n === 2 && !val('session')) { errs(2).textContent = 'Please pick morning, afternoon or evening.'; return; }
-    errs(n).textContent = '';
-    showStep(n + 1);
-    const q = $('.step.is-active .step__q', form); if (q) q.setAttribute('tabindex', '-1'), q.focus({ preventScroll: true });
-  }));
-  $$('[data-back]', form).forEach(b => b.addEventListener('click', () => showStep(+b.closest('.step').dataset.step - 1)));
-  form.addEventListener('change', e => { if (e.target.name === 'treatment') errs(1).textContent = ''; if (e.target.name === 'day' || e.target.name === 'session') errs(2).textContent = ''; });
-  form.addEventListener('submit', e => e.preventDefault());
-  go.addEventListener('click', e => {
-    updateWa();
-    if (name.value.trim().length < 2) { e.preventDefault(); errs(3).textContent = 'Please add your name.'; name.focus(); return; }
-    if (!/^[6-9]\d{9}$/.test(cleanPhone(phone.value))) { e.preventDefault(); errs(3).textContent = 'Please add a 10-digit mobile number.'; phone.focus(); }
+  if (tiles.length) {
+    buildSheet();
+    setMode();
+    if (wide.addEventListener) wide.addEventListener("change", setMode);
+    else if (wide.addListener) wide.addListener(setMode);
+  }
+  tiles.forEach(function (tile) {
+    tile.querySelector(".tile-head").addEventListener("click", function () {
+      if (wide.matches) { if (sheetTile === tile) closeSheet(); else openSheet(tile); return; }
+      var open = !tile.classList.contains("is-open");
+      tiles.forEach(function (t) { if (t !== tile && t.classList.contains("is-open")) setTile(t, false); });
+      setTile(tile, open);
+    });
   });
-  $('#sheet-book').addEventListener('click', () => {
-    const v = BOOK_VALUE[currentId];
-    const r = $$('input[name="treatment"]', form).find(i => i.value === v);
-    if (r) { r.checked = true; errs(1).textContent = ''; }
-    closeSheet(false);
-    showStep(2);
-    setTimeout(() => $('#book').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }), 60);
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if (sheetTile) { closeSheet(); return; }
+    var open = document.querySelector(".tile.is-open");
+    if (open) { setTile(open, false); open.querySelector(".tile-head").focus(); }
   });
 
-  /* ---------- AI receptionist demo (scripted, no network) ---------- */
-  const chat = $('#chat'), fab = $('#chat-fab'), chatPanel = $('#chat-panel'), log = $('#chat-log'), input = $('#chat-in');
-  chat.hidden = false;
-  const MAPS = 'https://www.google.com/maps/search/?api=1&query=Care+Dental+Clinic+Kaniyampuzha+Road+Vyttila+Kochi';
-  const WA_A = `<a href="https://wa.me/${WA}" target="_blank" rel="noopener">WhatsApp</a>`;
-  const FALLBACK = `I'll pass this to the front desk, or tap ${WA_A} to ask them directly.`;
-  const INTENTS = [
-    [/sunday/, () => `Sunday appointments are available by request. Please contact the clinic in advance on ${WA_A} or call <a href="tel:+919567681423">+91 95676 81423</a>.`],
-    [/(price|cost|fee|charge|rate|how much|emi|insurance|discount|offer|package)/, () => FALLBACK],
-    [/(time|timing|hour|open|close|when)/, () => `We're open Monday to Saturday, 10:00 AM to 8:00 PM. Sunday is by appointment only, so please contact us in advance. Right now: ${statusNow().text}.`],
-    [/(where|address|location|locat|direction|map|reach|route|landmark|hub)/, () => `Kaniyampuzha Road, Vyttila Hub, near SBI ATM, Vyttila, Kochi, Ernakulam, Kerala 682019. Look for the orange sign above the SBI ATM. <a href="${MAPS}" target="_blank" rel="noopener">Open in Google Maps</a>`],
-    [/whatsapp/, () => `Message the clinic on <a href="https://wa.me/${WA}" target="_blank" rel="noopener">WhatsApp, +91 95676 81423</a>.`],
-    [/(e-?mail|mail id)/, () => `Email <a href="mailto:info@caredentalclinickochi.com">info@caredentalclinickochi.com</a>.`],
-    [/(phone|call|number|contact|mobile)/, () => `Call or WhatsApp <a href="tel:+919567681423">+91 95676 81423</a>. You can also reach the clinic on <a href="tel:+919847401342">+91 98474 01342</a>.`],
-    [/(align|invisalign|illusion|brace|crooked|straight|ortho)/, () => `Yes. Care Dental Clinic is a Certified Invisalign Provider and a Certified Illusion Aligner Provider, and also offers traditional braces. Dr. Rohit B (Orthodontist &amp; Dentofacial Specialist) and Dr. Swetha Binoy (Certified Invisalign Provider) are on the team.`],
-    [/(implant|missing|replace)/, () => `Dental implants are handled by Dr. Manu Johns, Prosthodontist &amp; Implantologist. Implants replace missing teeth and support crowns or bridges.`],
-    [/(root canal|rct|endo|infect|toothache|tooth ache|pain)/, () => `Root canal treatment is done by Dr. Ashna Beegam, Endodontist, using rotary endodontics. If a tooth hurts, call <a href="tel:+919567681423">+91 95676 81423</a> and the front desk will find you a slot.`],
-    [/(kid|child|son|daughter|baby|pediatric|paediatric|pedo)/, () => `Yes. Dr. Malini V (Pediatric Dentist) and Dr. Sreelakshmi (Pedodontist) see children, and the clinic has a kids play area. Care includes fluoride treatments, sealants and habit counselling.`],
-    [/(gum|bleed|laser|perio|depigment)/, () => `Gum care is with Dr. Neethu Mary, Periodontist &amp; Laser Specialist: gingivitis and periodontitis care, laser gum surgery and gum depigmentation.`],
-    [/(wisdom|extract|surgery|surgeon|remov)/, () => `Oral surgery, including wisdom tooth removal and bone grafting, is with Dr. Mohamed Azharudeen S A, Oral &amp; Maxillofacial Surgeon. Sedation options are available.`],
-    [/(whiten|veneer|cosmetic|bonding|smile|makeover|aesthetic)/, () => `Cosmetic care (whitening, veneers, bonding, contouring) is with Dr. Mohammed Sajadh, Aesthetic Specialist. A Smile Makeover is planned across the team's specialists.`],
-    [/(clean|scal|check ?-?up|x-?ray|cavity|polish)/, () => `General Dentistry covers checkups, professional scaling and polishing, digital X-rays and cavity protection.`],
-    [/(doctor|dentist|\bdr\b|team|specialist|who)/, () => `Dr. Binoy K P is the Chief Dental Surgeon and Dr. Swetha Binoy the Resident Dental Surgeon, with specialists in orthodontics, endodontics, pediatric dentistry, oral surgery, gum care, aesthetics and implants. <a href="#team" data-chat-close>See the team</a>`],
-    [/(book|appointment|appoint|slot|visit|consult)/, () => `Use the <a href="#book" data-chat-close>booking form</a> on this page (three quick steps), or ${WA_A}. An appointment is confirmed once the clinic team gets back to you.`],
-    [/^(hi|hello|hey|namaste|good (morning|afternoon|evening))\b/, () => `Hello! Ask me about timings, location, treatments or booking.`],
-    [/(thank|thanks)/, () => `You're welcome. See you at the clinic!`]
+  // ---------- Carousels (treatments + clinic strip) ----------
+  // Base is a CSS scroll-snap row (swipe and scroll work with no JS). JS adds previous/next, dots,
+  // Left/Right keys, mouse drag, and (treatments only) slow autoplay with Pause. Reduced motion: no autoplay.
+  document.querySelectorAll("[data-carousel]").forEach(carousel);
+
+  function carousel(root) {
+    var track = root.querySelector(".car-track");
+    var slides = [].slice.call(track.children);
+    var dots = [].slice.call(root.querySelectorAll(".car-dot"));
+    var controls = root.querySelector(".car-controls");
+    var toggle = root.querySelector(".car-toggle");
+    var status = root.querySelector(".car-status");
+    var auto = root.hasAttribute("data-autoplay");
+    var DELAY = 6500;
+    var index = 0, timer = null, locked = false, lockTimer = 0, lockAt = 0, raf = 0;
+    var playing = auto && !reduce.matches;
+    var hovering = false, focused = false, inView = false;
+
+    controls.hidden = false;
+    root.classList.add("is-enhanced");
+
+    // Slides sit off-screen sideways, where lazy images never load; load them once the row nears the viewport.
+    var eager = function () { track.querySelectorAll('img[loading="lazy"]').forEach(function (img) { img.loading = "eager"; }); };
+    if ("IntersectionObserver" in window) {
+      var near = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { near.disconnect(); eager(); } }, { rootMargin: "600px 0px" });
+      near.observe(root);
+    } else eager();
+
+    var name = function (i) { return slides[i].getAttribute("aria-label"); };
+    var padStart = function () { return parseFloat(getComputedStyle(track).paddingLeft) || 0; };
+    var targetFor = function (i) { return track.scrollLeft + slides[i].getBoundingClientRect().left - track.getBoundingClientRect().left - padStart(); };
+
+    function mark(i) {
+      index = i;
+      dots.forEach(function (d, n) { if (n === i) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); });
+      slides.forEach(function (s, n) { s.classList.toggle("is-active", n === i); });
+      root.setAttribute("data-index", String(i));
+    }
+    function announce() { status.textContent = "Showing " + name(index) + ", " + (index + 1) + " of " + slides.length; }
+
+    function go(i, byUser) {
+      i = (i + slides.length) % slides.length;
+      var instant = reduce.matches;
+      locked = true;
+      clearTimeout(lockTimer);
+      lockTimer = setTimeout(unlock, instant ? 120 : 1400);
+      lockAt = Math.max(0, Math.min(targetFor(i), track.scrollWidth - track.clientWidth));
+      track.scrollTo({ left: lockAt, behavior: instant ? "instant" : "smooth" });
+      mark(i);
+      if (byUser) { stop(); announce(); }
+    }
+    function unlock() {
+      if (!locked) return;
+      locked = false;
+      clearTimeout(lockTimer);
+      track.classList.remove("is-dragging");
+      sync();
+    }
+    track.addEventListener("scrollend", function () { if (Math.abs(track.scrollLeft - lockAt) < 2) unlock(); });
+
+    function sync() {
+      raf = 0;
+      if (locked) return;
+      var max = track.scrollWidth - track.clientWidth, i = 0;
+      if (track.scrollLeft >= max - 4) i = slides.length - 1;
+      else {
+        var near = Infinity;
+        slides.forEach(function (s, n) { var d = Math.abs(targetFor(n) - track.scrollLeft); if (d < near) { near = d; i = n; } });
+      }
+      if (i !== index) { mark(i); stop(); announce(); }
+    }
+    track.addEventListener("scroll", function () { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
+
+    function update() {
+      if (!toggle) return;
+      var run = playing && !hovering && !focused && inView && !document.hidden;
+      if (run && !timer) timer = setInterval(function () { go(index + 1, false); }, DELAY);
+      if (!run && timer) { clearInterval(timer); timer = null; }
+    }
+    function setPlaying(on) {
+      if (!toggle) return;
+      playing = on;
+      toggle.querySelector(".car-toggle-label").textContent = on ? "Pause" : "Play";
+      toggle.querySelector("use").setAttribute("href", on ? "#i-pause" : "#i-play");
+      toggle.setAttribute("aria-label", on ? "Pause automatic slides" : "Play automatic slides");
+      update();
+    }
+    function stop() { if (playing) setPlaying(false); }
+
+    if (toggle) toggle.addEventListener("click", function () { setPlaying(!playing); });
+    root.querySelector(".car-prev").addEventListener("click", function () { go(index - 1, true); });
+    root.querySelector(".car-next").addEventListener("click", function () { go(index + 1, true); });
+    dots.forEach(function (d, n) { d.addEventListener("click", function () { go(n, true); }); });
+    root.addEventListener("keydown", function (e) {
+      if (e.target.closest("input, textarea")) return;
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); go(index + (e.key === "ArrowRight" ? 1 : -1), true); }
+    });
+    root.addEventListener("mouseenter", function () { hovering = true; update(); });
+    root.addEventListener("mouseleave", function () { hovering = false; update(); });
+    root.addEventListener("focusin", function () { focused = true; update(); });
+    root.addEventListener("focusout", function (e) { if (!root.contains(e.relatedTarget)) { focused = false; update(); } });
+    document.addEventListener("visibilitychange", update);
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (en) { inView = en[0].isIntersecting; update(); }, { threshold: 0.35 }).observe(root);
+    }
+
+    // Mouse or pen drag swipes one slide; touch keeps native scroll-snap swiping.
+    var drag = null;
+    track.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "touch" || e.button !== 0) return;
+      drag = { x: e.clientX, left: track.scrollLeft, moved: false, id: e.pointerId };
+    });
+    track.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) > 6) { drag.moved = true; track.classList.add("is-dragging"); track.setPointerCapture(e.pointerId); }
+      if (drag.moved) track.scrollLeft = drag.left - dx;
+    });
+    var end = function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x, moved = drag.moved;
+      drag = null;
+      if (!moved) return;
+      go(index + (Math.abs(dx) > 50 ? (dx < 0 ? 1 : -1) : 0), true);
+    };
+    track.addEventListener("pointerup", end);
+    track.addEventListener("pointercancel", end);
+    track.addEventListener("click", function (e) { if (track.classList.contains("is-dragging")) e.preventDefault(); }, true);
+
+    mark(0);
+    setPlaying(playing);
+  }
+
+  // ---------- 3-step booking widget (builds a wa.me link, sends nothing) ----------
+  var form = document.getElementById("booker");
+  if (form) {
+    var steps = [].slice.call(form.querySelectorAll(".step"));
+    var pills = [].slice.call(form.querySelectorAll(".booker-steps li"));
+    var daysBox = document.getElementById("days");
+    var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var base = new Date();
+    var html = "";
+    for (var i = 0; i < 12; i++) {
+      var d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+      var label = DAYS[d.getDay()] + " " + d.getDate() + " " + MON[d.getMonth()];
+      var sun = d.getDay() === 0;
+      var top = i === 0 ? "Today" : i === 1 ? "Tomorrow" : DAYS[d.getDay()].slice(0, 3);
+      html += '<label class="day"><input type="radio" name="day" value="' + label + (sun ? " (Sunday, by appointment)" : "") + '"' + (i === 0 ? " checked" : "") + '><span>' + top + "<b>" + d.getDate() + "</b>" + MON[d.getMonth()] + (sun ? "<small>on request</small>" : "") + "</span></label>";
+    }
+    daysBox.innerHTML = html;
+
+    var val = function (n) { var el = form.querySelector('input[name="' + n + '"]:checked'); return el ? el.value : ""; };
+    function show(n) {
+      steps.forEach(function (s) { s.classList.toggle("is-active", s.getAttribute("data-step") === String(n)); });
+      pills.forEach(function (p, k) { p.classList.toggle("is-on", k < n); });
+      if (n === 3) build();
+    }
+    function build() {
+      var name = document.getElementById("b-name").value.trim();
+      var phone = document.getElementById("b-phone").value.trim();
+      var lines = ["Hello Care Dental Clinic, I'd like to book an appointment.", "Treatment: " + val("treatment"), "Day: " + val("day"), "Time: " + val("session")];
+      if (name) lines.push("Name: " + name);
+      if (phone) lines.push("Phone: " + phone);
+      document.getElementById("wa-go").href = wa(lines.join("\n"));
+      document.getElementById("b-summary").textContent = lines.slice(1).join("\n");
+    }
+    form.addEventListener("click", function (e) {
+      var cur = parseInt(form.querySelector(".step.is-active").getAttribute("data-step"), 10);
+      if (e.target.closest("[data-next]")) show(Math.min(3, cur + 1));
+      if (e.target.closest("[data-back]")) show(Math.max(1, cur - 1));
+    });
+    form.addEventListener("input", build);
+    form.addEventListener("submit", function (e) { e.preventDefault(); });
+  }
+
+  // ---------- AI receptionist demo (scripted, offline, facts only) ----------
+  var fab = document.getElementById("chat-fab"), panel = document.getElementById("chat-panel");
+  var log = document.getElementById("chat-log"), input = document.getElementById("chat-in");
+  var greeted = false;
+  var chatBox = document.getElementById("chat"), heroGrid = document.querySelector(".hero-grid"), tuckRaf = 0;
+  var A = {
+    hours: "The clinic is open Monday to Saturday, 10:00 AM to 8:00 PM. Sunday is by appointment only, so please contact the clinic in advance.",
+    where: "Care Dental Clinic is on Kaniyampuzha Road, Vyttila Hub, near SBI ATM, Vyttila, Kochi, Kerala 682019. Look for the orange clinic sign at street level.",
+    phone: "You can call +91 95676 81423 or +91 98474 01342, or WhatsApp +91 95676 81423. Email: info@caredentalclinickochi.com",
+    aligners: "Yes. Care Dental Clinic is a Certified Invisalign Provider and a Certified Illusion Aligner Provider. Traditional braces are offered too. Dr. Rohit B is the orthodontist, and Dr. Swetha Binoy is a Certified Invisalign Provider.",
+    implants: "Dental implants are done at the clinic. Dr. Manu Johns is the Prosthodontist and Implantologist.",
+    rootcanal: "Root canal treatment is done with advanced rotary endodontics. Dr. Ashna Beegam is the endodontist.",
+    kids: "Yes, children are welcome. Dr. Malini V (Pediatric Dentist) and Dr. Sreelakshmi (Pedodontist) look after children, and there is a kids play area.",
+    gums: "Gum problems are treated with minimally invasive laser technology. Dr. Neethu Mary is the Periodontist and Laser Specialist.",
+    surgery: "Oral surgery covers wisdom tooth removal, minor jaw surgery and bone grafting, under strict sterilisation. Dr. Mohamed Azharudeen S A is the Oral and Maxillofacial Surgeon.",
+    cosmetic: "Cosmetic options include teeth whitening, veneers, bonding and aesthetic contouring, plus full smile makeovers. Dr. Mohammed Sajadh is the Aesthetic Specialist.",
+    doctors: "The team has ten dentists: Dr. Binoy K P (Chief Dental Surgeon), Dr. Swetha Binoy, Dr. Rohit B, Dr. Ashna Beegam, Dr. Malini V, Dr. Sreelakshmi, Dr. Mohamed Azharudeen S A, Dr. Neethu Mary, Dr. Mohammed Sajadh and Dr. Manu Johns.",
+    treatments: "Treatments: general dentistry, cosmetic dentistry, dental implants, orthodontics and aligners, root canal treatment, pediatric dentistry, periodontal and laser treatment, oral surgery and smile makeovers.",
+    book: "The quickest way is WhatsApp: tap the WhatsApp button, or use the booking form on this page. The clinic team confirms your date and time.",
+    fees: "Fees depend on your treatment plan, so the clinic shares them after a consultation. You can ask on WhatsApp: +91 95676 81423.",
+    sunday: "Sunday appointments are available on request. Please contact the clinic in advance on +91 95676 81423.",
+    hello: "Hello! I can help with timings, location, treatments, doctors and booking. What would you like to know?"
+  };
+  var RULES = [
+    [/\b(pric\w*|costs?|costly|fees?|charges?|how much|rates?|expensive|afford\w*)\b/i, "fees"],
+    [/sunday/i, "sunday"],
+    [/(time|timing|hour|open|close|when)/i, "hours"],
+    [/(where|address|location|direction|map|reach|vyttila hub)/i, "where"],
+    [/(phone|call|number|contact|email|mail)/i, "phone"],
+    [/(invisalign|aligner|brace|ortho|straight|crooked)/i, "aligners"],
+    [/(implant|missing)/i, "implants"],
+    [/(root canal|rct|endo)/i, "rootcanal"],
+    [/(child|kid|son|daughter|baby|pediatric|paediatric)/i, "kids"],
+    [/(gum|bleed|laser|perio)/i, "gums"],
+    [/(wisdom|extract|surgery|surgeon)/i, "surgery"],
+    [/(whiten|veneer|cosmetic|makeover|smile design)/i, "cosmetic"],
+    [/(doctor|dentist|team|who)/i, "doctors"],
+    [/(treatment|service|offer)/i, "treatments"],
+    [/(book|appointment|slot|visit)/i, "book"],
+    [/^(hi|hello|hey|namaste)\b/i, "hello"]
   ];
-  const add = (html, who) => {
-    const m = document.createElement('div');
-    m.className = `msg msg--${who}`;
-    if (who === 'me') m.textContent = html; else m.innerHTML = html;
-    log.appendChild(m); log.scrollTop = log.scrollHeight;
+  function say(text, who) {
+    var m = document.createElement("div");
+    m.className = "msg msg--" + who;
+    m.textContent = text;
+    log.appendChild(m);
+    log.scrollTop = log.scrollHeight;
     return m;
-  };
-  const answer = q => {
-    const t = q.toLowerCase();
-    const hit = INTENTS.find(([re]) => re.test(t));
-    return hit ? hit[1]() : FALLBACK;
-  };
-  const ask = q => {
-    q = q.trim(); if (!q) return;
-    add(q, 'me');
-    const typing = add('Typing...', 'bot'); typing.classList.add('msg--typing');
-    setTimeout(() => { typing.remove(); add(answer(q), 'bot'); }, reduce ? 150 : 650);
-  };
-  let greeted = false;
-  function toggleChat(open) {
-    chatPanel.hidden = !open;
-    fab.setAttribute('aria-expanded', open);
-    if (open) {
-      if (!greeted) { add("Hello! I'm the demo front desk for Care Dental Clinic, Vyttila. Ask me about timings, location, treatments or booking.", 'bot'); greeted = true; }
-      input.focus({ preventScroll: true });
-    }
   }
-  fab.addEventListener('click', () => toggleChat(chatPanel.hidden));
-  $('#chat-x').addEventListener('click', () => { toggleChat(false); fab.focus(); });
-  $('#chat-form').addEventListener('submit', e => { e.preventDefault(); ask(input.value); input.value = ''; });
-  $$('#chat-quick button').forEach(b => b.addEventListener('click', () => ask(b.dataset.q)));
-  log.addEventListener('click', e => { if (e.target.closest('[data-chat-close]') && innerWidth <= 900) toggleChat(false); });
+  function answer(q) {
+    for (var k = 0; k < RULES.length; k++) if (RULES[k][0].test(q)) return A[RULES[k][1]];
+    return null;
+  }
+  function ask(q) {
+    q = q.trim();
+    if (!q) return;
+    say(q, "me");
+    setTimeout(function () {
+      var a = answer(q);
+      if (a) { say(a, "bot"); return; }
+      var m = say("I'll pass this to the front desk. For a quick answer, message the clinic on WhatsApp: ", "bot");
+      var link = document.createElement("a");
+      link.href = wa("Hello Care Dental Clinic, " + q);
+      link.target = "_blank"; link.rel = "noopener";
+      link.textContent = "open WhatsApp";
+      m.appendChild(link);
+    }, 450);
+  }
+  if (fab) {
+    fab.addEventListener("click", function () {
+      var open = panel.hidden;
+      panel.hidden = !open;
+      fab.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open && !greeted) { greeted = true; say(A.hello, "bot"); }
+      if (open) input.focus();
+      tuck();
+    });
+    document.getElementById("chat-x").addEventListener("click", function () { panel.hidden = true; fab.setAttribute("aria-expanded", "false"); fab.focus(); tuck(); });
+    document.getElementById("chat-form").addEventListener("submit", function (e) { e.preventDefault(); ask(input.value); input.value = ""; });
+    document.getElementById("chat-quick").addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) ask(b.getAttribute("data-q")); });
 
-  // keep the bubble out of the way while the booking form is on screen (phones)
-  if ('IntersectionObserver' in window) {
-    const bio = new IntersectionObserver(([e]) => {
-      chat.style.visibility = e.isIntersecting && innerWidth <= 900 && chatPanel.hidden ? 'hidden' : '';
-    }, { threshold: 0.25 });
-    bio.observe($('.booker-shell'));
+    // Keep the chat button off the hero. While its spot (bottom right) would overlap the hero's content, it is tucked
+    // below the screen; once the hero has scrolled above it, it slides in. This stops it covering the "Open now" card
+    // and hero text on laptop windows (1440x790, 1366x768, 1280x800, 1024x768) and on phones. An open chat never tucks.
+    window.addEventListener("scroll", queueTuck, { passive: true });
+    window.addEventListener("resize", queueTuck);
+    if ("ResizeObserver" in window && heroGrid) new ResizeObserver(queueTuck).observe(heroGrid);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(tuck);
+    tuck();
   }
+  function tuck() {
+    tuckRaf = 0;
+    if (!chatBox || !heroGrid) return;
+    var fabTop = window.innerHeight - (parseFloat(getComputedStyle(chatBox).bottom) || 0) - fab.offsetHeight - 24;
+    chatBox.classList.toggle("is-tucked", panel.hidden && heroGrid.getBoundingClientRect().bottom > fabTop);
+  }
+  function queueTuck() { if (!tuckRaf) tuckRaf = requestAnimationFrame(tuck); }
 })();
