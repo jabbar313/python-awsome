@@ -1,361 +1,390 @@
-/* Nayak's Dental Speciality Clinic, Attavar: concept preview by Tayhami Labs. Vanilla JS, no network calls. */
+/*
+  Nayak's Dental Speciality Clinic, concept preview v4 by Tayhami Labs.
+  Vanilla JavaScript, no libraries, no network calls. Nothing is sent from this page:
+  every booking path only builds a wa.me link that the visitor opens and sends themselves.
+*/
+const WA_NUMBER = "919845242020"; // Clinic mobile / WhatsApp from their site: +91 98452 42020
+
 (function () {
-  'use strict';
+  "use strict";
 
-  var MOBILE = '919845242020';
-  var MOBILE_LABEL = '+91 98452 42020';
-  var PHONE_LABEL = '+91 824 244 2640';
-  var CLINIC = 'Nayak’s Dental Speciality Clinic';
-  var ADDRESS = '1st Floor, Trinity Complex, N.G. Road, Attavar, Mangaluru 575 004';
-  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var EASE = 'cubic-bezier(.16, 1, .3, 1)';
-  var $ = function (s, r) { return (r || document).querySelector(s); };
-  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  function wa(text) { return 'https://wa.me/' + MOBILE + '?text=' + encodeURIComponent(text); }
-  function anim(el, frames, opts) { if (reduced || !el || !el.animate) return null; return el.animate(frames, opts); }
+  var CLINIC = "Nayak’s Dental Speciality Clinic";
+  var reduceMQ = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+  var reduce = reduceMQ.matches;
+  var digits = String(WA_NUMBER).replace(/\D/g, "");
+  var waBase = /^91[6-9]\d{9}$/.test(digits) ? "https://wa.me/" + digits : null;
 
-  /* ---------- Fixed top offset ---------- */
-  var top = $('#site-top');
-  function setTop() { document.documentElement.style.setProperty('--top-h', top.offsetHeight + 'px'); }
-  setTop();
-  if ('ResizeObserver' in window) new ResizeObserver(setTop).observe(top);
-  window.addEventListener('resize', setTop);
-
-  /* ---------- Header condense ---------- */
-  var header = $('#header');
-  var sentinel = document.createElement('div');
-  sentinel.setAttribute('aria-hidden', 'true');
-  sentinel.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:60px;pointer-events:none';
-  document.body.prepend(sentinel);
-  if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { header.classList.toggle('is-condensed', !e[0].isIntersecting); }).observe(sentinel);
-
-  /* ---------- Mobile menu ---------- */
-  var menuBtn = $('#menu-btn'), nav = $('#nav');
-  function setMenu(open) {
-    nav.classList.toggle('is-open', open);
-    menuBtn.setAttribute('aria-expanded', String(open));
-    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-    if (open) $$('a', nav).forEach(function (a, i) { anim(a, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: i * 45, easing: EASE, fill: 'backwards' }); });
+  function waHref(text) {
+    var enc = encodeURIComponent(text).replace(/'/g, "%27").replace(/\(/g, "%28").replace(/\)/g, "%29");
+    return waBase ? waBase + "?text=" + enc : "tel:+918242442640";
   }
-  menuBtn.addEventListener('click', function () { setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'); });
-  $$('a', nav).forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
 
-  /* ---------- Time in Asia/Kolkata, live open/closed badge ---------- */
-  var DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  function istNow() {
-    var p = {};
-    new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', weekday: 'short', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' })
-      .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
-    return { day: { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[p.weekday], mins: (+p.hour % 24) * 60 + (+p.minute), y: +p.year, m: +p.month, d: +p.day };
-  }
-  var M_OPEN = 570, M_CLOSE = 750, E_OPEN = 900, E_CLOSE = 1200;
-  function status() {
-    var t = istNow(), d = t.day, m = t.mins;
-    if (d !== 0 && m >= M_OPEN && m < M_CLOSE) return { open: true, text: 'Open now, until 12:30 PM', short: 'Open till 12:30 PM' };
-    if (d !== 0 && m >= E_OPEN && m < E_CLOSE) return { open: true, text: 'Open now, until 8:00 PM', short: 'Open till 8:00 PM' };
-    if (d !== 0 && m < M_OPEN) return { open: false, text: 'Closed now, opens at 9:30 AM', short: 'Opens 9:30 AM' };
-    if (d !== 0 && m >= M_CLOSE && m < E_OPEN) return { open: false, text: 'Closed now, opens at 3:00 PM', short: 'Opens 3:00 PM' };
-    if (d === 6 || d === 0) return { open: false, text: 'Closed now, opens Monday at 9:30 AM', short: 'Opens Mon 9:30 AM' };
-    return { open: false, text: 'Closed now, opens tomorrow at 9:30 AM', short: 'Opens 9:30 AM' };
-  }
-  function renderStatus() {
-    var s = status();
-    $$('[data-status]').forEach(function (el) {
-      el.classList.toggle('is-open', s.open);
-      el.classList.toggle('is-closed', !s.open);
-      $('.status__text', el).textContent = el.classList.contains('status--sm') ? s.short : s.text;
-    });
-    var today = istNow().day;
-    $$('.hours__table tr').forEach(function (tr) {
-      var on = +tr.getAttribute('data-day') === today;
-      tr.classList.toggle('is-today', on);
-      if (on) tr.setAttribute('aria-current', 'date'); else tr.removeAttribute('aria-current');
-    });
-  }
-  renderStatus();
-  setInterval(renderStatus, 60000);
-
-  /* ---------- Hero intro: copy rises, then the three cards are dealt onto the stack ---------- */
-  $$('[data-intro]').forEach(function (el, i) {
-    anim(el, [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: 60 + i * 100, easing: EASE, fill: 'backwards' });
+  // Booking links already work without JS; re-point them in case the number constant changes.
+  document.querySelectorAll("a.wa-link").forEach(function (a) {
+    a.href = waHref("Hello, I'd like to book an appointment at " + CLINIC + ".");
   });
-  $$('.scard').forEach(function (el, i) {
-    anim(el, [{ opacity: 0, translate: '0 70px', scale: '.94' }, { opacity: 1, translate: '0 0', scale: '1' }], { duration: 1100, delay: 260 + i * 170, easing: EASE, fill: 'backwards' });
+  document.querySelectorAll("a.wa-ask").forEach(function (a) {
+    a.href = waHref("Hello, I'd like to ask about " + a.getAttribute("data-tx") + " at " + CLINIC + ".");
   });
 
-  /* ---------- Card stack parallax: pointer depth + gentle scroll drift (desktop, motion allowed) ---------- */
-  var stack = $('#stack');
-  if (!reduced && stack && window.matchMedia('(hover: hover) and (pointer: fine) and (min-width: 1021px)').matches) {
-    var hero = $('.hero'), cards = $$('.scard', stack), raf = 0, px = 0, py = 0, sy = 0;
-    var paint = function () {
-      raf = 0;
-      cards.forEach(function (c) {
-        var d = parseFloat(c.getAttribute('data-depth')) || .5;
-        c.style.setProperty('--px', (px * 22 * d).toFixed(1) + 'px');
-        c.style.setProperty('--py', (py * 16 * d).toFixed(1) + 'px');
-        c.style.setProperty('--sy', (sy * -0.14 * d).toFixed(1) + 'px');
-      });
-    };
-    var queue = function () { if (!raf) raf = requestAnimationFrame(paint); };
-    hero.addEventListener('pointermove', function (e) {
-      var r = stack.getBoundingClientRect();
-      px = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / (r.width / 2)));
-      py = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / (r.height / 2)));
-      queue();
-    });
-    hero.addEventListener('pointerleave', function () { px = py = 0; queue(); });
-    window.addEventListener('scroll', function () { sy = Math.min(window.scrollY, 900); queue(); }, { passive: true });
-  }
-
-  /* ---------- Scroll reveals (only what is still below the fold, so nothing on screen blinks) ---------- */
-  if (!reduced && 'IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        var el = en.target, sib = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
-        anim(el, [{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 850, delay: Math.min(sib, 5) * 70, easing: EASE, fill: 'backwards' });
-        io.unobserve(el);
-      });
-    }, { rootMargin: '0px 0px 10% 0px', threshold: 0 });
-    $$('.reveal').forEach(function (el) { if (el.getBoundingClientRect().top > window.innerHeight) io.observe(el); });
-
-    /* Treatment tiles: slow opener, each tile rises in turn, 260 ms apart. */
-    var tileIo = new IntersectionObserver(function (entries) {
-      entries.filter(function (en) { return en.isIntersecting; }).forEach(function (en, i) {
-        var el = en.target, delay = i * 260;
-        el.setAttribute('data-rise-delay', String(delay));
-        anim(el, [{ opacity: 0, transform: 'translateY(44px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 1300, delay: delay, easing: EASE, fill: 'backwards' });
-        tileIo.unobserve(el);
-      });
-    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.12 });
-    $$('.tx').forEach(function (el) { if (el.getBoundingClientRect().top > window.innerHeight) tileIo.observe(el); });
-  }
-
-  /* ---------- Treatment filter ---------- */
-  var tiles = $$('.tx');
-  $$('.chip').forEach(function (chip) {
-    chip.addEventListener('click', function () {
-      var f = chip.getAttribute('data-filter');
-      $$('.chip').forEach(function (c) { var on = c === chip; c.classList.toggle('is-on', on); c.setAttribute('aria-pressed', String(on)); });
-      var n = 0;
-      tiles.forEach(function (t) {
-        var show = f === 'all' || t.getAttribute('data-cat') === f;
-        t.hidden = !show;
-        if (show) anim(t, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: (n++) * 60, easing: EASE, fill: 'backwards' });
-      });
-    });
-  });
-
-  /* ---------- Treatment side sheet ---------- */
-  var sheet = $('#sheet'), panel = $('.sheet__panel', sheet), backdrop = $('.sheet__backdrop', sheet);
-  var lastTile = null, currentId = null, closing = null;
-  var BOOK_MAP = { orthodontics: 'Orthodontic care (braces)', ceramic: 'Orthodontic care (braces)', jaws: 'Orthodontic care (braces)', rct: 'Root canal treatment', crowns: 'Single tooth crowns', bridges: 'Bridges',
-    implants: 'Dental implants', whitening: 'Teeth whitening', cosmetic: 'Cosmetic dentistry', kids: "Children's dentistry", gums: 'Gum care', surgery: 'Oral and maxillofacial surgery' };
-  function openSheet(tile) {
-    if (closing) { closing.cancel(); closing = null; }
-    lastTile = tile; currentId = tile.getAttribute('data-id');
-    $('#sheet-icon').innerHTML = $('.tx__icon', tile).innerHTML;
-    $('#sheet-kicker').textContent = $('.tx__kicker', tile).textContent;
-    $('#sheet-title').textContent = $('.tx__name', tile).textContent;
-    $('#sheet-body').innerHTML = $('.tx__more', tile).innerHTML;
-    sheet.hidden = false;
-    document.documentElement.style.overflow = 'hidden';
-    anim(panel, [{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: 560, easing: EASE });
-    anim(backdrop, [{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: 'ease-out' });
-    $('.sheet__close', sheet).focus({ preventScroll: true });
-  }
-  function closeSheet(after) {
-    if (sheet.hidden) return;
-    panel.getAnimations && panel.getAnimations().forEach(function (a) { a.cancel(); });
-    backdrop.getAnimations && backdrop.getAnimations().forEach(function (a) { a.cancel(); });
-    var done = function () {
-      closing = null;
-      sheet.hidden = true;
-      document.documentElement.style.overflow = '';
-      if (typeof after === 'function') after();
-      else if (lastTile) $('.tx__btn', lastTile).focus({ preventScroll: true });
-    };
-    closing = anim(panel, [{ transform: 'none' }, { transform: 'translateX(100%)' }], { duration: 260, easing: 'cubic-bezier(.4,0,1,1)' });
-    anim(backdrop, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-in' });
-    if (closing) closing.onfinish = done; else done();
-  }
-  tiles.forEach(function (t) { $('.tx__btn', t).addEventListener('click', function () { openSheet(t); }); });
-  $$('[data-close]', sheet).forEach(function (el) { el.addEventListener('click', function () { closeSheet(); }); });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') {
-      if (!sheet.hidden) { e.preventDefault(); closeSheet(); }
-      else if (chatPanel && !chatPanel.hidden) setChat(false);
-      else if (nav.classList.contains('is-open')) setMenu(false);
-    }
-    if (e.key === 'Tab' && !sheet.hidden) {
-      var f = $$('button, a[href]', panel);
-      if (!f.length) return;
-      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
-      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
-    }
-  });
-  $('#sheet-book').addEventListener('click', function () {
-    var value = BOOK_MAP[currentId];
-    closeSheet(function () {
-      var radio = $$('input[name="treatment"]').filter(function (r) { return r.value === value; })[0];
-      if (radio) { radio.checked = true; radio.dispatchEvent(new Event('change', { bubbles: true })); }
-      goStep(2);
-      $('#book').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-    });
-  });
-
-  /* ---------- Booking widget: treatment, day + session, details, then a prefilled wa.me link ---------- */
-  var form = $('#booker'), steps = $$('.step', form), prog = $$('.booker__prog li', form);
-  var state = { step: 1 };
-  function goStep(n) {
-    state.step = n;
-    steps.forEach(function (s) { s.classList.toggle('is-active', +s.getAttribute('data-step') === n); });
-    prog.forEach(function (p, i) { p.classList.toggle('is-on', i < n); });
-    var active = steps[n - 1];
-    anim(active, [{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: EASE });
-    if (n === 3) updateWa();
-  }
-  form.addEventListener('submit', function (e) { e.preventDefault(); });
-  $$('[data-next]', form).forEach(function (b) { b.addEventListener('click', function () { if (!b.disabled) goStep(state.step + 1); }); });
-  $$('[data-back]', form).forEach(function (b) { b.addEventListener('click', function () { goStep(state.step - 1); }); });
-
-  // Next 14 days in IST; Sundays are a holiday; today is off once the evening session has ended.
-  var daysBox = $('#days');
-  (function buildDays() {
-    var t = istNow(), base = Date.UTC(t.y, t.m - 1, t.d), html = '';
-    for (var i = 0; i < 14; i++) {
-      var dt = new Date(base + i * 86400000), wd = dt.getUTCDay();
-      var label = DAY_NAMES[wd] + ' ' + dt.getUTCDate() + ' ' + MONTHS[dt.getUTCMonth()];
-      var off = wd === 0 || (i === 0 && t.mins >= E_CLOSE);
-      html += '<label class="day"><input type="radio" name="day" value="' + label + '" data-today="' + (i === 0 ? 1 : 0) + '"' + (off ? ' disabled' : '') + '>' +
-        '<span>' + (i === 0 ? 'Today' : DAY_NAMES[wd].slice(0, 3)) + '<b>' + dt.getUTCDate() + '</b><i>' + (wd === 0 ? 'Closed' : MONTHS[dt.getUTCMonth()].slice(0, 3)) + '</i></span></label>';
-    }
-    daysBox.innerHTML = html;
-    daysBox.setAttribute('role', 'radiogroup');
-    daysBox.setAttribute('aria-label', 'Day');
+  /* ---------- Header shadow (IntersectionObserver on a 1px sentinel, no scroll listener) ---------- */
+  (function () {
+    var header = document.getElementById("header");
+    if (!header || !("IntersectionObserver" in window)) return;
+    var s = document.createElement("div");
+    s.setAttribute("aria-hidden", "true");
+    s.style.cssText = "position:absolute;top:0;left:0;width:1px;height:12px;pointer-events:none";
+    document.body.prepend(s);
+    new IntersectionObserver(function (e) { header.classList.toggle("is-scrolled", !e[0].isIntersecting); }).observe(s);
   })();
 
-  function val(name) { var r = $('input[name="' + name + '"]:checked', form); return r ? r.value : ''; }
-  function syncSession() {
-    var day = $('input[name="day"]:checked', form), m = istNow().mins;
-    var morning = $('input[name="session"][value^="Morning"]', form), evening = $('input[name="session"][value^="Evening"]', form);
-    var isToday = day && day.getAttribute('data-today') === '1';
-    morning.disabled = !!(isToday && m >= M_CLOSE);
-    evening.disabled = !!(isToday && m >= E_CLOSE);
-    [morning, evening].forEach(function (r) { if (r.disabled && r.checked) r.checked = false; });
+  /* ---------- Scroll reveals ----------
+     Nothing is hidden in CSS: content renders fully with JS off. Each item plays one Web Animation
+     as it enters the viewport (fill: backwards), and a 2.6 s safety net finishes any still running. */
+  var running = [];
+  function rise(el, delay, dist) {
+    if (!el.animate) return;
+    running.push(el.animate(
+      [{ opacity: 0, transform: "translateY(" + (dist || 26) + "px)" }, { opacity: 1, transform: "none" }],
+      { duration: 900, delay: delay || 0, easing: "cubic-bezier(.22,.8,.24,1)", fill: "backwards" }
+    ));
   }
-  function refresh() {
-    syncSession();
-    $('[data-step="1"] [data-next]', form).disabled = !val('treatment');
-    $('[data-step="2"] [data-next]', form).disabled = !(val('day') && val('session'));
-    if (state.step === 3) updateWa();
-  }
-  form.addEventListener('change', refresh);
-  form.addEventListener('input', function () { if (state.step === 3) updateWa(); });
-
-  function updateWa() {
-    var name = $('#b-name').value.trim(), phone = $('#b-phone').value.trim();
-    var lines = ['Hello ' + CLINIC + ', I would like to request an appointment.', 'Treatment: ' + val('treatment'), 'Day: ' + val('day'), 'Session: ' + val('session')];
-    if (name) lines.push('Name: ' + name);
-    if (phone) lines.push('Phone: ' + phone);
-    $('#wa-go').href = wa(lines.join('\n'));
-    var sum = $('#b-summary');
-    sum.innerHTML = '';
-    [['Treatment', val('treatment')], ['Day', val('day')], ['Session', val('session')]].forEach(function (p) {
-      var s = document.createElement('span'), b = document.createElement('b');
-      b.textContent = p[0] + ': ';
-      s.appendChild(b); s.appendChild(document.createTextNode(p[1]));
-      sum.appendChild(s);
+  if (!reduce && "IntersectionObserver" in window && Element.prototype.animate) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { io.unobserve(e.target); rise(e.target, parseFloat(e.target.getAttribute("data-reveal")) || 0); }
+      });
+    }, { rootMargin: "0px 0px -6% 0px" });
+    document.querySelectorAll("[data-reveal]").forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight && r.bottom > 0) rise(el, parseFloat(el.getAttribute("data-reveal")) || 0);
+      else io.observe(el);
     });
-  }
-  refresh();
-
-  /* ---------- AI receptionist demo: scripted, answers only from the clinic's own facts ---------- */
-  var chat = $('#chat'), fab = $('#chat-fab'), chatPanel = $('#chat-panel'), log = $('#chat-log'), input = $('#chat-in');
-  chat.hidden = false;
-  var greeted = false;
-  function setChat(open) {
-    chatPanel.hidden = !open;
-    fab.setAttribute('aria-expanded', String(open));
-    if (open) {
-      anim(chatPanel, [{ opacity: 0, transform: 'translateY(14px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: EASE });
-      if (!greeted) { greeted = true; bot('Hello! I can answer questions about ' + CLINIC + ': timings, location, treatments and doctors. What would you like to know?'); }
-      input.focus({ preventScroll: true });
-    } else fab.focus({ preventScroll: true });
-  }
-  fab.addEventListener('click', function () { setChat(chatPanel.hidden); });
-  $('#chat-x').addEventListener('click', function () { setChat(false); });
-
-  function add(cls, text) {
-    var m = document.createElement('div');
-    m.className = 'msg ' + cls;
-    m.textContent = text;
-    log.appendChild(m);
-    log.scrollTop = log.scrollHeight;
-    return m;
-  }
-  function bot(text, link) {
-    var t = add('msg--bot msg--typing', 'Typing…');
     setTimeout(function () {
-      t.classList.remove('msg--typing');
-      t.textContent = text;
-      if (link) {
-        var a = document.createElement('a');
-        a.href = wa('Hello ' + CLINIC + ', I have a question.');
-        a.target = '_blank'; a.rel = 'noopener';
-        a.textContent = 'Open WhatsApp';
-        a.style.cssText = 'display:block;margin-top:6px;font-weight:700;color:#7A1F1F';
-        t.appendChild(a);
-      }
-      log.scrollTop = log.scrollHeight;
-    }, reduced ? 50 : 650);
+      running.forEach(function (a) { if (a.playState === "running" || a.playState === "pending") a.finish(); });
+    }, 2600);
   }
-  var FALLBACK = "I'll pass this to the front desk, or tap WhatsApp to ask them directly (" + MOBILE_LABEL + ').';
-  var RULES = [
-    [/\b(sunday|holiday)\b/, function () { return 'Sunday is a holiday, so the clinic is closed. Monday to Saturday the timings are 9:30 AM to 12:30 PM and 3:00 PM to 8:00 PM.'; }],
-    [/\b(price|prices|cost|costs|fee|fees|charge|charges|rates?|how much|expensive|insurance)\b/, function () { return "I can't quote fees here. " + FALLBACK; }, true],
-    [/\b(timings?|time|times|hours?|open|opening|close|closed|closing|when)\b/, function () { var s = status(); return 'Consultation hours, Monday to Saturday:\n9:30 AM to 12:30 PM\n3:00 PM to 8:00 PM\nSunday is a holiday.\nRight now: ' + s.text + '.\nTimings are from the clinic\'s website; calling ahead is a good idea.'; }],
-    [/\b(where|address|location|located|directions?|map|maps|reach|railway|station|attavar)\b/, function () { return ADDRESS + ', near the railway station. The Visit section below has a Google Maps button.'; }],
-    [/\b(braces|orthodontics?|orthodontist|aligners?|crooked|straighten|straight|ceramic|retainers?|jaws?)\b/, function () { return 'Yes. Orthodontics is a speciality here: fixed braces, pre-adjusted "straight wire" brackets and ceramic braces, plus dentofacial orthopaedics when the jaws are involved. Prof. (Dr.) U.S. Krishna Nayak is Head of Orthodontics & Dentofacial Orthopaedics at A.B. Shetty Memorial Institute of Dental Science.'; }],
-    [/\b(age|child|children|kid|kids|son|daughter|baby|milk teeth|pedodontics)\b/, function () { return "Children's dentistry (pedodontics) is offered. For braces, the clinic's FAQ says most orthodontists like to see a child for the first time at seven or eight years of age."; }],
-    [/\b(root canal|rct|endodontics)\b/, function () { return 'Yes, root canal treatment (endodontics) is offered, and the clinic has a digital X-ray machine on site.'; }],
-    [/\b(implants?|implantology)\b/, function () { return 'Yes, dental implants (oral implantology) are offered. The dentist checks your gums and bone first.'; }],
-    [/\b(crowns?|caps?|bridges?|prosthodontics)\b/, function () { return 'Yes, single tooth crowns and bridges (prosthodontics) are offered.'; }],
-    [/\b(whiten|whitening|cosmetic|smile|stains?|yellow)\b/, function () { return 'Yes, teeth whitening and cosmetic dentistry are both offered.'; }],
-    [/\b(steril\w*|hygiene|hygienic|safe|safety|infection|disinfect\w*)\b/, function () { return 'The clinic uses vacuum autoclaving, cold sterilisation, glass bead and ultrasonic cleaning, and regularly discards disposables such as syringes and gloves. Each of the 6 chairs is in its own air-conditioned room.'; }],
-    [/\b(gums?|bleeding|periodontics|scaling|cleaning)\b/, function () { return 'Gum care (periodontics) is offered, and every chair is fitted with ultrasonic scalers.'; }],
-    [/\b(surgery|surgical|extraction|extract|wisdom|remove|removal)\b/, function () { return "Oral and maxillofacial surgery is one of the clinic's specialities. For your particular case, I'll pass this to the front desk, or tap WhatsApp to ask them directly."; }, true],
-    [/\b(x-?ray|xray|scan|camera)\b/, function () { return 'There is a digital X-ray machine inside the clinic, and an intraoral digital camera with view ports so you can see the treatment being done.'; }],
-    [/\b(doctors?|dentists?|who|nayak|team|arjun|prof|professor|specialists?)\b/, function () { return 'Prof. (Dr.) U.S. Krishna Nayak: Dean, Senior Professor & Head of Orthodontics & Dentofacial Orthopaedics at A.B. Shetty Memorial Institute of Dental Science, MFDS RCPS (Glasgow).\nDr. Arjun Nayak is also part of the clinic team.\nThe clinic was founded in 1960 by Dr. U.S. Mohandas Nayak.'; }],
-    [/\b(since|history|old|founded|founder|established|years?)\b/, function () { return 'The clinic was established at Attavar in 1960 by Dr. U.S. Mohandas Nayak, and has since moved into a larger centre at Trinity Complex, opposite the old premises.'; }],
-    [/\b(whatsapp)\b/, function () { return 'The clinic\'s mobile and WhatsApp number is ' + MOBILE_LABEL + '. The booking form on this page opens WhatsApp with your request typed out.'; }],
-    [/\b(phone|call|number|contact|mobile|email|mail)\b/, function () { return 'Phone: ' + PHONE_LABEL + '\nMobile and WhatsApp: ' + MOBILE_LABEL + '\nEmail: dr_krishnanayak@yahoo.com'; }],
-    [/\b(book|booking|appointment|slot|visit|consult|consultation)\b/, function () { return 'Use the booking form on this page: pick a treatment, a day and a session, and WhatsApp opens with your request typed out. Or call ' + PHONE_LABEL + '.'; }],
-    [/\b(treatments?|services?|offer|offered|specialities|speciality)\b/, function () { return 'Treatments listed by the clinic: orthodontic care (braces), root canal treatment, single tooth crowns, bridges, dental implants, teeth whitening, cosmetic dentistry, children\'s dentistry, gum care and oral surgery.'; }],
-    [/\b(hello|hi|hey|namaste|namaskara)\b/, function () { return 'Hello! Ask me about timings, the address, treatments or the doctors.'; }]
-  ];
-  function answer(q) {
-    var s = q.toLowerCase();
-    for (var i = 0; i < RULES.length; i++) if (RULES[i][0].test(s)) return { text: RULES[i][1](), link: !!RULES[i][2] };
-    return { text: FALLBACK, link: true };
-  }
-  function ask(q) {
-    q = q.trim();
-    if (!q) return;
-    add('msg--me', q);
-    var a = answer(q);
-    bot(a.text, a.link);
-  }
-  $('#chat-form').addEventListener('submit', function (e) { e.preventDefault(); ask(input.value); input.value = ''; });
-  $$('#chat-quick button').forEach(function (b) { b.addEventListener('click', function () { ask(b.getAttribute('data-q')); }); });
 
-  // On small screens, tuck the bubble away while the booking form is on screen so it never covers the form.
-  if ('IntersectionObserver' in window) {
-    var small = window.matchMedia('(max-width: 760px)');
-    new IntersectionObserver(function (e) {
-      var tuck = small.matches && e[0].isIntersecting && chatPanel.hidden;
-      fab.style.visibility = tuck ? 'hidden' : '';
-    }, { threshold: 0.25 }).observe($('#booker'));
+  /* ---------- Hero card stack: gentle pointer parallax on desktop ---------- */
+  (function () {
+    var hero = document.querySelector(".hero");
+    var stack = document.querySelector(".hero-stack");
+    if (!hero || !stack || reduce || !window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 1025px)").matches) return;
+    var raf = 0, px = 0, py = 0;
+    hero.addEventListener("pointermove", function (e) {
+      var r = hero.getBoundingClientRect();
+      px = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      py = ((e.clientY - r.top) / r.height - 0.5) * 2;
+      if (!raf) raf = requestAnimationFrame(function () {
+        raf = 0;
+        stack.style.setProperty("--px", px.toFixed(3));
+        stack.style.setProperty("--py", py.toFixed(3));
+      });
+    });
+    hero.addEventListener("pointerleave", function () { stack.style.setProperty("--px", "0"); stack.style.setProperty("--py", "0"); });
+  })();
+
+  /* ---------- Treatment tiles: rise in one by one, open slowly in place ---------- */
+  (function () {
+    var wrap = document.querySelector("[data-tiles]");
+    if (!wrap) return;
+    var tiles = [].slice.call(wrap.querySelectorAll(".tile"));
+
+    if (!reduce && "IntersectionObserver" in window && Element.prototype.animate) {
+      var seen = false;
+      var tio = new IntersectionObserver(function (en) {
+        if (seen || !en[0].isIntersecting) return;
+        seen = true; tio.disconnect();
+        tiles.forEach(function (t, i) { rise(t, i * 230, 34); });
+        setTimeout(function () { running.forEach(function (a) { if (a.playState === "running") a.finish(); }); }, 2600 + tiles.length * 230);
+      }, { threshold: 0.12 });
+      var r = wrap.getBoundingClientRect();
+      if (!(r.top < window.innerHeight && r.bottom > 0)) tio.observe(wrap);
+    }
+
+    function setOpen(tile, open) {
+      tile.classList.toggle("is-open", open);
+      tile.querySelector(".tile-head").setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    tiles.forEach(function (tile) {
+      tile.querySelector(".tile-head").addEventListener("click", function () {
+        var open = !tile.classList.contains("is-open");
+        tiles.forEach(function (t) { if (t !== tile) setOpen(t, false); });
+        setOpen(tile, open);
+      });
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape") return;
+      var openTile = wrap.querySelector(".tile.is-open");
+      if (openTile) { setOpen(openTile, false); openTile.querySelector(".tile-head").focus(); }
+    });
+  })();
+
+  /* ---------- Hours: today highlighted + live Open now / Closed badge (clinic time, Asia/Kolkata) ---------- */
+  var SESSIONS = [[570, 750], [900, 1200]]; // 9:30 to 12:30, 15:00 to 20:00, Monday to Saturday
+  var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  function clinicNow() {
+    try {
+      var parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+      var o = {}; parts.forEach(function (p) { o[p.type] = p.value; });
+      var wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(o.weekday);
+      return { day: wd, min: (parseInt(o.hour, 10) % 24) * 60 + parseInt(o.minute, 10), y: +o.year, m: +o.month, d: +o.day };
+    } catch (err) {
+      var n = new Date();
+      return { day: n.getDay(), min: n.getHours() * 60 + n.getMinutes(), y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() };
+    }
+  }
+  function fmt(m) {
+    var h = Math.floor(m / 60), mm = m % 60, ap = h >= 12 ? "PM" : "AM";
+    h = h % 12 || 12;
+    return h + ":" + (mm < 10 ? "0" : "") + mm + " " + ap;
+  }
+  (function () {
+    var now = clinicNow();
+    var row = document.querySelector('.hours-table tr[data-day="' + now.day + '"]');
+    if (row) row.classList.add("is-today");
+    var open = false, text = "";
+    if (now.day !== 0) {
+      for (var i = 0; i < SESSIONS.length; i++) {
+        if (now.min >= SESSIONS[i][0] && now.min < SESSIONS[i][1]) { open = true; text = "Open now · until " + fmt(SESSIONS[i][1]); break; }
+      }
+      if (!open) {
+        if (now.min < SESSIONS[0][0]) text = "Closed now · opens " + fmt(SESSIONS[0][0]);
+        else if (now.min < SESSIONS[1][0]) text = "Closed now · opens " + fmt(SESSIONS[1][0]);
+      }
+    }
+    if (!open && !text) {
+      var next = (now.day + 1) % 7; if (next === 0) next = 1;
+      text = "Closed now · opens " + (next === (now.day + 1) % 7 ? "tomorrow" : DAYS[next]) + " " + fmt(SESSIONS[0][0]);
+    }
+    document.querySelectorAll("[data-status]").forEach(function (b) {
+      b.textContent = text;
+      b.classList.add(open ? "is-open" : "is-closed");
+    });
+  })();
+
+  /* ---------- 3-step booking widget: builds a wa.me link only, sends nothing ---------- */
+  (function () {
+    var form = document.getElementById("booker");
+    if (!form) return;
+    var steps = [].slice.call(form.querySelectorAll(".step"));
+    var prog = [].slice.call(form.querySelectorAll(".booker-progress li"));
+    var daysBox = document.getElementById("days");
+    var go = document.getElementById("wa-go");
+    var summary = document.getElementById("b-summary");
+    var cur = 0;
+
+    // Next 14 days in clinic time; Sundays disabled.
+    var now = clinicNow();
+    var base = new Date(Date.UTC(now.y, now.m - 1, now.d));
+    var MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var html = "", firstOpen = -1;
+    for (var i = 0; i < 14; i++) {
+      var d = new Date(base.getTime() + i * 864e5);
+      var wd = d.getUTCDay();
+      var label = DAYS[wd] + " " + d.getUTCDate() + " " + MON[d.getUTCMonth()];
+      var closedToday = i === 0 && now.min >= SESSIONS[1][1];
+      var dis = wd === 0 || closedToday;
+      if (!dis && firstOpen < 0) firstOpen = i;
+      html += '<label class="day"><input type="radio" name="day" value="' + label + '"' + (dis ? " disabled" : "") + (i === firstOpen && !dis ? " checked" : "") +
+        '><span>' + (i === 0 ? "Today" : DAYS[wd].slice(0, 3)) + "<b>" + d.getUTCDate() + "</b>" + MON[d.getUTCMonth()] + "</span></label>";
+    }
+    daysBox.innerHTML = html;
+
+    function val(name) { var el = form.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : ""; }
+    function message() {
+      var lines = ["Hello, I'd like to book an appointment at " + CLINIC + "."];
+      lines.push("Treatment: " + val("treatment"));
+      if (val("day")) lines.push("Day: " + val("day"));
+      lines.push("Session: " + val("session"));
+      var n = document.getElementById("b-name").value.trim();
+      var p = document.getElementById("b-phone").value.trim();
+      if (n) lines.push("Name: " + n);
+      if (p) lines.push("Phone: " + p);
+      return lines.join("\n");
+    }
+    function update() {
+      var m = message();
+      go.href = waHref(m);
+      summary.textContent = m.split("\n").slice(1).join("\n");
+    }
+    function show(i) {
+      cur = Math.max(0, Math.min(steps.length - 1, i));
+      steps.forEach(function (s, n) { s.classList.toggle("is-active", n === cur); });
+      prog.forEach(function (p, n) { p.classList.toggle("is-on", n <= cur); });
+      update();
+      if (!reduce && steps[cur].animate) steps[cur].animate([{ opacity: 0, transform: "translateX(18px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.32,.72,0,1)" });
+    }
+    form.addEventListener("click", function (e) {
+      if (e.target.closest("[data-next]")) show(cur + 1);
+      else if (e.target.closest("[data-back]")) show(cur - 1);
+    });
+    form.addEventListener("input", update);
+    form.addEventListener("change", update);
+    form.addEventListener("submit", function (e) { e.preventDefault(); });
+    update();
+  })();
+
+  /* ---------- AI receptionist demo: scripted, offline, answers only from the clinic's own facts ---------- */
+  (function () {
+    var fab = document.getElementById("chat-fab");
+    var panel = document.getElementById("chat-panel");
+    var log = document.getElementById("chat-log");
+    var formEl = document.getElementById("chat-form");
+    var input = document.getElementById("chat-in");
+    if (!fab || !panel) return;
+    var HOURS = "Monday to Saturday: 9:30 AM to 12:30 PM and 3:00 PM to 8:00 PM.\nSunday closed.";
+    var ANSWERS = [
+      [/time|timing|hour|open|close|sunday|when/i, "Consultation hours:\n" + HOURS],
+      [/where|address|location|map|direction|reach|station/i, "1st Floor, Trinity Complex, N.G. Road, Attavar, Mangaluru 575 004, near the railway station."],
+      [/brace|ortho|align|crooked|straight|ceramic/i, "Yes. Orthodontics is led by Prof. (Dr.) U.S. Krishna Nayak, Consultant Orthodontist. The clinic offers pre-adjusted “straight wire” braces and ceramic braces."],
+      [/doctor|dentist|who|krishna|nayak|qualif/i, "Prof. (Dr.) U.S. Krishna Nayak, B.D.S., M.D.S. (Ortho), MFDS RCPS (Glasgow), is Dean and Head of Orthodontics at A.B. Shetty Memorial Institute of Dental Sciences. The clinic was founded in 1960 by Dr. U.S. Mohandas Nayak."],
+      [/phone|call|number|contact|whatsapp|email|mail/i, "Phone: +91 824 244 2640\nMobile and WhatsApp: +91 98452 42020\nEmail: dr_krishnanayak@yahoo.com"],
+      [/book|appointment|visit|slot/i, "You can book with the three-step form on this page, or send a WhatsApp message to +91 98452 42020."],
+      [/treat|speciality|specialty|service|implant|root|crown|bridge|whiten|child|kid|gum|cosmetic/i, "The clinic covers Orthodontics, Endodontics, Prosthodontics, Oral and Maxillofacial Surgery, Cosmetic Dentistry, Periodontics, Pedodontics and Oral Implantology."],
+      [/x-?ray|steril|clean|hygien|equipment|chair/i, "The clinic has 6 programmed dental chairs in separate air-conditioned operatories, digital X-ray on site, and follows vacuum autoclaving, cold sterilization, glass bead and ultrasonic cleaning."]
+    ];
+    var FALLBACK = "I don't have that answer here. I'll pass this to the front desk: please send it on WhatsApp to +91 98452 42020 and the clinic will reply.";
+
+    function add(text, who) {
+      var m = document.createElement("div");
+      m.className = "msg msg-" + who;
+      m.textContent = text;
+      log.appendChild(m);
+      log.scrollTop = log.scrollHeight;
+    }
+    function ask(q) {
+      q = q.trim(); if (!q) return;
+      add(q, "user");
+      var a = FALLBACK;
+      for (var i = 0; i < ANSWERS.length; i++) if (ANSWERS[i][0].test(q)) { a = ANSWERS[i][1]; break; }
+      setTimeout(function () { add(a, "bot"); }, reduce ? 0 : 450);
+    }
+    function toggle(open) {
+      panel.hidden = !open;
+      fab.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) input.focus();
+    }
+    fab.addEventListener("click", function () { toggle(panel.hidden); });
+    document.getElementById("chat-x").addEventListener("click", function () { toggle(false); fab.focus(); });
+    formEl.addEventListener("submit", function (e) { e.preventDefault(); ask(input.value); input.value = ""; });
+    panel.querySelectorAll("[data-q]").forEach(function (b) { b.addEventListener("click", function () { ask(b.getAttribute("data-q")); }); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden) { toggle(false); fab.focus(); } });
+  })();
+
+  /* ---------- Specialities carousel (ported from the Aster sample) ----------
+     Base is a CSS scroll-snap row (swipe and scroll work with no JS). JS adds previous/next, dots,
+     Left/Right keys, mouse drag, and slow autoplay with Pause that never starts under reduced motion. */
+  var root = document.querySelector("[data-carousel]");
+  if (root) carousel(root);
+
+  function carousel(root) {
+    var track = root.querySelector(".car-track");
+    var slides = [].slice.call(root.querySelectorAll(".slide"));
+    var dots = [].slice.call(root.querySelectorAll(".car-dot"));
+    var controls = root.querySelector(".car-controls");
+    var toggle = root.querySelector(".car-toggle");
+    var toggleLabel = toggle.querySelector(".car-toggle-label");
+    var toggleIcon = toggle.querySelector("use");
+    var status = root.querySelector(".car-status");
+    var DELAY = 6500;
+    var index = 0, timer = null, locked = false, lockTimer = 0, lockAt = 0, raf = 0;
+    var playing = !reduce;
+    var hovering = false, focused = false, inView = false;
+
+    controls.hidden = false;
+    var name = function (i) { return slides[i].getAttribute("aria-label"); };
+    var padStart = function () { return parseFloat(getComputedStyle(track).scrollPaddingLeft) || parseFloat(getComputedStyle(track).paddingLeft) || 0; };
+    var targetFor = function (i) { return track.scrollLeft + slides[i].getBoundingClientRect().left - track.getBoundingClientRect().left - padStart(); };
+
+    function mark(i) {
+      index = i;
+      dots.forEach(function (d, n) { if (n === i) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); });
+      slides.forEach(function (s, n) { s.classList.toggle("is-active", n === i); });
+    }
+    function announce() { status.textContent = "Showing " + name(index); }
+    function go(i, byUser) {
+      i = (i + slides.length) % slides.length;
+      locked = true;
+      clearTimeout(lockTimer);
+      lockTimer = setTimeout(unlock, reduce ? 120 : 1600);
+      lockAt = Math.max(0, Math.min(targetFor(i), track.scrollWidth - track.clientWidth));
+      track.scrollTo({ left: lockAt, behavior: reduce ? "instant" : "smooth" });
+      mark(i);
+      if (byUser) { stop(); announce(); }
+    }
+    function unlock() {
+      if (!locked) return;
+      locked = false;
+      clearTimeout(lockTimer);
+      track.classList.remove("is-dragging");
+      sync();
+    }
+    track.addEventListener("scrollend", function () { if (Math.abs(track.scrollLeft - lockAt) < 2) unlock(); });
+    function sync() {
+      raf = 0;
+      if (locked) return;
+      var max = track.scrollWidth - track.clientWidth, i = 0;
+      if (track.scrollLeft >= max - 4) i = slides.length - 1;
+      else {
+        var near = Infinity;
+        slides.forEach(function (s, n) { var d = Math.abs(targetFor(n) - track.scrollLeft); if (d < near) { near = d; i = n; } });
+      }
+      if (i !== index) { mark(i); stop(); announce(); }
+    }
+    track.addEventListener("scroll", function () { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
+
+    function tick() { go(index + 1, false); }
+    function update() {
+      var run = playing && !hovering && !focused && inView && !document.hidden;
+      if (run && !timer) timer = setInterval(tick, DELAY);
+      if (!run && timer) { clearInterval(timer); timer = null; }
+      status.setAttribute("aria-live", timer ? "off" : "polite");
+    }
+    function setPlaying(on) {
+      playing = on;
+      toggleLabel.textContent = on ? "Pause" : "Play";
+      toggleIcon.setAttribute("href", on ? "#i-pause" : "#i-play");
+      update();
+    }
+    function stop() { if (playing) setPlaying(false); }
+
+    toggle.addEventListener("click", function () { setPlaying(!playing); });
+    root.querySelector(".car-prev").addEventListener("click", function () { go(index - 1, true); });
+    root.querySelector(".car-next").addEventListener("click", function () { go(index + 1, true); });
+    dots.forEach(function (d, n) { d.addEventListener("click", function () { go(n, true); }); });
+    root.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); go(index + (e.key === "ArrowRight" ? 1 : -1), true); }
+    });
+    root.addEventListener("mouseenter", function () { hovering = true; update(); });
+    root.addEventListener("mouseleave", function () { hovering = false; update(); });
+    root.addEventListener("focusin", function () { focused = true; update(); });
+    root.addEventListener("focusout", function (e) { if (!root.contains(e.relatedTarget)) { focused = false; update(); } });
+    document.addEventListener("visibilitychange", update);
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (en) { inView = en[0].isIntersecting; update(); }, { threshold: 0.35 }).observe(root);
+
+    var drag = null;
+    track.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "touch" || e.button !== 0) return;
+      drag = { x: e.clientX, left: track.scrollLeft, moved: false, id: e.pointerId };
+    });
+    track.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) > 6) { drag.moved = true; track.classList.add("is-dragging"); track.setPointerCapture(e.pointerId); }
+      if (drag.moved) track.scrollLeft = drag.left - dx;
+    });
+    var end = function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x, moved = drag.moved;
+      drag = null;
+      if (!moved) return;
+      go(index + (Math.abs(dx) > 50 ? (dx < 0 ? 1 : -1) : 0), true);
+    };
+    track.addEventListener("pointerup", end);
+    track.addEventListener("pointercancel", end);
+
+    mark(0);
+    setPlaying(playing);
   }
 })();
