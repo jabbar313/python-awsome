@@ -1,318 +1,358 @@
-/* OrthoSquare Dental Clinic, Bejai: concept preview by Tayhami Labs. Vanilla JS, no network calls. */
+// OrthoSquare Dental Clinic, Bejai. Concept preview by Tayhami Labs.
+// Vanilla JS, no network calls: nothing on this page is sent anywhere. WhatsApp links only open wa.me.
 (function () {
-  'use strict';
+  var WA_NUMBER = "919892325392";
+  var CLINIC = "OrthoSquare Dental Clinic, Bejai";
+  var OPEN_H = 10, CLOSE_H = 19; // Monday to Sunday, 10:00 am to 7:00 pm (India time)
+  var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  var reduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
 
-  var PHONE = '919892325392';
-  var PHONE_LABEL = '+91 98923 25392';
-  var OTHER = '+918071820887', OTHER_LABEL = '+91 80718 20887';
-  var EMAIL = 'marketing@orthosquare.com';
-  var NAME = 'OrthoSquare Dental Clinic (Bejai)';
-  var ADDRESS = 'No. 12, Ground Floor, Poojan Palace Building, Kapikad, Kavoor Road, opposite Kottara Cross, Bejai, Mangaluru, Karnataka 575004';
-  var MAPS = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('OrthoSquare Dental Clinic, Poojan Palace Building, Kapikad, Kavoor Road, Bejai, Mangaluru 575004');
-  var HOURS_TEXT = 'Monday to Sunday, 10:00 AM to 7:00 PM (India time).';
-  var OPEN = 600, CLOSE = 1140; /* minutes after midnight, every day */
-  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var EASE = 'cubic-bezier(.16, 1, .3, 1)';
-  var $ = function (s, r) { return (r || document).querySelector(s); };
-  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  function wa(text) { return 'https://wa.me/' + PHONE + '?text=' + encodeURIComponent(text); }
-  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function anim(el, frames, opts) { if (reduced || !el || !el.animate) return null; return el.animate(frames, opts); }
+  function wa(text) { return "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(text); }
 
-  /* ---------- Fixed top offset ---------- */
-  var top = $('#site-top');
-  function setTop() { document.documentElement.style.setProperty('--top-h', top.offsetHeight + 'px'); }
-  setTop();
-  if ('ResizeObserver' in window) new ResizeObserver(setTop).observe(top);
-  window.addEventListener('resize', setTop);
-
-  /* ---------- Header hairline once the page moves (IntersectionObserver, no scroll listener) ---------- */
-  var header = $('#header');
-  var sentinel = document.createElement('div');
-  sentinel.setAttribute('aria-hidden', 'true');
-  sentinel.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:60px;pointer-events:none';
-  document.body.prepend(sentinel);
-  new IntersectionObserver(function (e) { header.classList.toggle('is-condensed', !e[0].isIntersecting); }).observe(sentinel);
-
-  /* ---------- Time in Asia/Kolkata ---------- */
-  function istNow() {
-    var parts = {};
-    new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', weekday: 'short', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' })
-      .formatToParts(new Date()).forEach(function (p) { parts[p.type] = p.value; });
-    var wd = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[parts.weekday];
-    return { day: wd, mins: (+parts.hour % 24) * 60 + (+parts.minute), y: +parts.year, m: +parts.month, d: +parts.day };
+  // Current time in India (the clinic's time zone), whatever the visitor's clock says.
+  function nowIST() {
+    var d = new Date();
+    try {
+      var parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(d);
+      var get = function (t) { var p = parts.filter(function (x) { return x.type === t; })[0]; return p ? p.value : ""; };
+      var wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
+      return { day: wd, h: parseInt(get("hour"), 10), m: parseInt(get("minute"), 10) };
+    } catch (e) {
+      var u = new Date(d.getTime() + (d.getTimezoneOffset() + 330) * 60000);
+      return { day: u.getDay(), h: u.getHours(), m: u.getMinutes() };
+    }
   }
+
+  // Header shadow once scrolled.
+  var header = document.querySelector(".site-header");
+  if (header) {
+    var onScroll = function () { header.classList.toggle("is-scrolled", window.scrollY > 8); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
+
+  // Live open / closed badges + today's row in the hours table.
   function status() {
-    var m = istNow().mins;
-    if (m >= OPEN && m < CLOSE) return { open: true, text: 'Open now, until 7:00 PM', short: 'Open until 7:00 PM' };
-    if (m < OPEN) return { open: false, text: 'Closed now, opens today at 10:00 AM', short: 'Opens 10:00 AM' };
-    return { open: false, text: 'Closed now, opens tomorrow at 10:00 AM', short: 'Opens 10:00 AM' };
-  }
-  function renderStatus() {
-    var s = status(), today = istNow().day;
-    $$('[data-status]').forEach(function (el) {
-      el.classList.toggle('is-open', s.open);
-      el.classList.toggle('is-closed', !s.open);
-      $('.status__text', el).textContent = el.classList.contains('status--sm') ? s.short : s.text;
-    });
-    $$('.hours__table tr').forEach(function (tr) {
-      var on = +tr.getAttribute('data-day') === today;
-      tr.classList.toggle('is-today', on);
-      if (on) tr.setAttribute('aria-current', 'date'); else tr.removeAttribute('aria-current');
-    });
-    $$('.week li').forEach(function (li) { li.classList.toggle('is-today', +li.getAttribute('data-wd') === today); });
-  }
-  renderStatus();
-  setInterval(renderStatus, 60000);
-
-  /* ---------- Hero intro + scroll reveals (nothing is hidden in CSS; animations only fill backwards) ---------- */
-  $$('[data-intro]').forEach(function (el, i) {
-    anim(el, [{ opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'none' }], { duration: 1000, delay: 80 + i * 120, easing: EASE, fill: 'backwards' });
-  });
-  $$('.hero__shapes .blob').forEach(function (el, i) {
-    anim(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 1400, delay: i * 140, easing: EASE, fill: 'backwards' });
-  });
-
-  if (!reduced && 'IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        var el = en.target, sib = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
-        anim(el, [{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: Math.min(sib, 4) * 80, easing: EASE, fill: 'backwards' });
-        io.unobserve(el);
-      });
-    }, { rootMargin: '0px 0px 10% 0px', threshold: 0 });
-    // Only animate what is still below the fold, so nothing already on screen ever blinks.
-    $$('.reveal').forEach(function (el) { if (el.getBoundingClientRect().top > window.innerHeight) io.observe(el); });
-
-    // Tiles rise in one by one as the section scrolls in: slow, 260 ms apart.
-    var queue = 0, queueReset = 0;
-    var tileIo = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        var delay = queue++ * 260;
-        clearTimeout(queueReset); queueReset = setTimeout(function () { queue = 0; }, 400);
-        anim(en.target, [{ opacity: 0, transform: 'translateY(44px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 1200, delay: delay, easing: EASE, fill: 'backwards' });
-        tileIo.unobserve(en.target);
-      });
-    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.12 });
-    $$('.tile').forEach(function (el) { if (el.getBoundingClientRect().top > window.innerHeight) tileIo.observe(el); });
-  }
-
-  /* ---------- Tile filter ---------- */
-  var chips = $$('#tx-chips .chip'), tiles = $$('#tiles .tile'), count = $('#tx-count');
-  chips.forEach(function (chip) {
-    chip.addEventListener('click', function () {
-      var f = chip.getAttribute('data-filter'), shown = 0;
-      chips.forEach(function (c) { var on = c === chip; c.classList.toggle('is-active', on); c.setAttribute('aria-pressed', String(on)); });
-      tiles.forEach(function (t) {
-        var match = f === 'all' || t.getAttribute('data-tags').split(' ').indexOf(f) > -1;
-        t.hidden = !match;
-        if (match) { anim(t, [{ opacity: 0, transform: 'translateY(14px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: shown * 60, easing: EASE, fill: 'backwards' }); shown++; }
-      });
-      count.textContent = f === 'all' ? 'Showing all ' + tiles.length + ' tiles' : 'Showing ' + shown + ' of ' + tiles.length + ' tiles for "' + chip.textContent + '"';
-    });
-  });
-
-  /* ---------- Side sheet (Esc, Close button and backdrop close it at any moment) ---------- */
-  var sheet = $('#sheet'), panel = $('.sheet__panel', sheet), body = $('#sheet-body'), lastFocus = null;
-  var CTAS = {
-    hours: '<button class="btn btn--accent" type="button" data-book>Book a visit</button><a class="btn btn--ghost" href="tel:+' + PHONE + '">Call the clinic</a>',
-    landmark: '<a class="btn btn--accent" href="' + MAPS + '" target="_blank" rel="noopener">Get directions</a><button class="btn btn--ghost" type="button" data-book>Book a visit</button>',
-    floor: '<a class="btn btn--accent" href="' + MAPS + '" target="_blank" rel="noopener">Get directions</a><button class="btn btn--ghost" type="button" data-book>Book a visit</button>',
-    whatsapp: '<a class="btn btn--accent" href="' + wa('Hello ' + NAME + ', I have a question.') + '" target="_blank" rel="noopener">Open WhatsApp</a><button class="btn btn--ghost" type="button" data-book>Book a visit</button>',
-    call: '<a class="btn btn--accent" href="tel:+' + PHONE + '">Call ' + PHONE_LABEL + '</a>',
-    email: '<a class="btn btn--accent" href="mailto:' + EMAIL + '">Write an email</a>',
-    chain: '<button class="btn btn--accent" type="button" data-book>Book a visit</button>',
-    'treatment-list': '<a class="btn btn--accent" href="' + wa('Hello ' + NAME + ', which treatments do you offer at the Bejai clinic?') + '" target="_blank" rel="noopener">Ask on WhatsApp</a>'
-  };
-  function openSheet(tile) {
-    var id = tile.getAttribute('data-id');
-    lastFocus = tile;
-    var icon = $('.tile__icon', tile).outerHTML;
-    body.innerHTML =
-      '<div class="sheet__art" aria-hidden="true">' + icon + '</div>' +
-      '<h2 class="sheet__title" id="sheet-title">' + esc($('.tile__title', tile).textContent) + '</h2>' +
-      '<div class="sheet__text">' + $('.tile__more', tile).innerHTML + '</div>' +
-      (id === 'hours' ? '<p class="status sheet__status" data-status><span class="status__dot" aria-hidden="true"></span><span class="status__text"></span></p>' : '') +
-      '<div class="sheet__ctas">' + (CTAS[id] || '') + '</div>';
-    if (id === 'hours') renderStatus();
-    sheet.hidden = false;
-    document.documentElement.style.overflow = 'hidden';
-    var mobile = window.matchMedia('(max-width: 767px)').matches;
-    anim(panel, [{ opacity: 0, transform: mobile ? 'translateY(48px)' : 'translateX(48px)' }, { opacity: 1, transform: 'none' }], { duration: 900, easing: EASE });
-    anim($('.sheet__scrim', sheet), [{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: EASE });
-    anim($('.sheet__art', panel), [{ transform: 'scale(1.06)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 1100, delay: 120, easing: EASE, fill: 'backwards' });
-    panel.focus({ preventScroll: true });
-  }
-  function closeSheet() {
-    if (sheet.hidden) return;
-    // Cancel the opening animation first, so Close works even while the panel is still sliding in.
-    if (panel.getAnimations) panel.getAnimations({ subtree: true }).forEach(function (x) { x.cancel(); });
-    var closed = false, done = function () {
-      if (closed) return; closed = true;
-      sheet.hidden = true; document.documentElement.style.overflow = '';
-      if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
-    };
-    var a = anim(panel, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(16px)' }], { duration: 200, easing: 'cubic-bezier(.4, 0, 1, 1)' });
-    if (a) { a.onfinish = done; setTimeout(done, 280); } else done();
-  }
-  tiles.forEach(function (t) {
-    t.addEventListener('click', function (e) { if (!e.target.closest('a')) openSheet(t); });
-    t.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSheet(t); } });
-  });
-  sheet.addEventListener('click', function (e) {
-    if (e.target.closest('[data-close]')) { closeSheet(); return; }
-    if (e.target.closest('[data-book]')) { closeSheet(); setTimeout(function () { document.getElementById('book').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); }, 240); }
-  });
-
-  /* ---------- Booking widget (sends nothing; ends in a wa.me link) ---------- */
-  var form = $('#booker'), steps = $$('.step', form), inds = $$('.steps__item', form), cur = 1;
-  var daysWrap = $('#days'), nameIn = $('#b-name'), phoneIn = $('#b-phone'), waGo = $('#wa-go'), summary = $('#summary');
-  var DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  var SESSION_END = [780, 960, 1140];
-
-  function buildDays() {
-    var t = istNow(), html = '';
-    for (var i = 0; i < 14; i++) {
-      var dt = new Date(Date.UTC(t.y, t.m - 1, t.d + i));
-      var wd = dt.getUTCDay(), dd = dt.getUTCDate(), mo = MONTHS[dt.getUTCMonth()];
-      var closed = i === 0 && t.mins >= CLOSE;
-      var label = DAY_NAMES[wd] + ', ' + dd + ' ' + mo + (i === 0 ? ' (today)' : i === 1 ? ' (tomorrow)' : '');
-      html += '<label class="day"><input type="radio" name="day" value="' + label + '" data-today="' + (i === 0) + '"' + (closed ? ' disabled' : '') + ' aria-label="' + label + (closed ? ', closed for today' : '') + '">' +
-        '<span><span class="day__w">' + (i === 0 ? 'Today' : WD[wd]) + '</span><span class="day__d">' + dd + '</span><span class="day__m">' + mo + '</span></span></label>';
-    }
-    daysWrap.innerHTML = html;
-  }
-  buildDays();
-
-  function sessionGuard() {
-    var day = form.querySelector('input[name="day"]:checked'), t = istNow();
-    var isToday = day && day.getAttribute('data-today') === 'true';
-    $$('input[name="session"]', form).forEach(function (s, i) {
-      s.disabled = !!(isToday && t.mins >= SESSION_END[i]);
-      if (s.disabled && s.checked) s.checked = false;
-    });
-  }
-  function val(name) { var el = form.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : ''; }
-  function phoneOk() { var d = phoneIn.value.replace(/\D/g, ''); if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2); if (d.length === 11 && d[0] === '0') d = d.slice(1); return /^[6-9]\d{9}$/.test(d); }
-  function nameOk() { return nameIn.value.trim().length >= 2; }
-  function updateNext() {
-    $('[data-step="1"] [data-next]', form).disabled = !val('visit');
-    $('[data-step="2"] [data-next]', form).disabled = !(val('day') && val('session'));
-  }
-  function message() {
-    return 'Hello ' + NAME + ', I would like to book a visit.\n' +
-      'Visit: ' + val('visit') + '\n' +
-      'Preferred day: ' + val('day') + '\n' +
-      'Preferred time: ' + val('session') + '\n' +
-      'Name: ' + nameIn.value.trim() + '\n' +
-      'Phone: ' + phoneIn.value.trim();
-  }
-  function updateFinal() {
-    waGo.href = wa(message());
-    waGo.setAttribute('aria-disabled', String(!(nameOk() && phoneOk())));
-    summary.innerHTML = '<dl><dt>Visit</dt><dd>' + esc(val('visit')) + '</dd><dt>Day</dt><dd>' + esc(val('day')) + '</dd><dt>Time</dt><dd>' + esc(val('session')) + '</dd>' +
-      (nameIn.value.trim() ? '<dt>Name</dt><dd>' + esc(nameIn.value.trim()) + '</dd>' : '') +
-      (phoneIn.value.trim() ? '<dt>Phone</dt><dd>' + esc(phoneIn.value.trim()) + '</dd>' : '') + '</dl>';
-  }
-  function go(n) {
-    cur = n;
-    steps.forEach(function (s) { s.classList.toggle('is-active', +s.getAttribute('data-step') === n); });
-    inds.forEach(function (li) { var k = +li.getAttribute('data-step-ind'); li.classList.toggle('is-current', k === n); li.classList.toggle('is-done', k < n); });
-    anim($('.step.is-active', form), [{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: EASE });
-    if (n === 3) updateFinal();
-  }
-  function validate(inp) {
-    var ok = inp === nameIn ? nameOk() : phoneOk();
-    var err = document.getElementById(inp.id + '-err');
-    inp.setAttribute('aria-invalid', String(!ok));
-    if (ok) inp.removeAttribute('aria-describedby'); else inp.setAttribute('aria-describedby', err.id);
-    err.hidden = ok;
-    return ok;
-  }
-  form.addEventListener('change', function (e) { if (e.target.name === 'day') sessionGuard(); updateNext(); });
-  form.addEventListener('click', function (e) {
-    if (e.target.closest('[data-next]')) go(Math.min(3, cur + 1));
-    if (e.target.closest('[data-back]')) go(Math.max(1, cur - 1));
-  });
-  form.addEventListener('submit', function (e) { e.preventDefault(); });
-  [nameIn, phoneIn].forEach(function (inp) {
-    inp.addEventListener('input', function () { if (inp.getAttribute('aria-invalid') === 'true') validate(inp); updateFinal(); });
-    inp.addEventListener('blur', function () { if (inp.value) validate(inp); });
-  });
-  waGo.addEventListener('click', function (e) {
-    var a = validate(nameIn), b = validate(phoneIn);
-    if (!(a && b)) { e.preventDefault(); (a ? phoneIn : nameIn).focus(); }
-  });
-  go(1);
-  updateNext();
-
-  /* ---------- AI receptionist demo (scripted, offline, facts only) ---------- */
-  var chatRoot = $('#chat'), chatFab = $('#chat-fab'), chatPanel = $('#chat-panel'), chatX = $('#chat-x'), log = $('#chat-log'), chatForm = $('#chat-form'), chatIn = $('#chat-in');
-  var greeted = false;
-  function setChat(open) {
-    chatPanel.hidden = !open;
-    chatFab.setAttribute('aria-expanded', String(open));
+    var t = nowIST();
+    var mins = t.h * 60 + t.m;
+    var open = mins >= OPEN_H * 60 && mins < CLOSE_H * 60;
+    var text;
     if (open) {
-      anim(chatPanel, [{ opacity: 0, transform: 'translateY(16px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: EASE });
-      if (!greeted) { greeted = true; bot('Hello, I am the OrthoSquare Bejai assistant. Ask me about timings, the address, phone numbers or how to book.', true); }
-      setTimeout(function () { chatIn.focus({ preventScroll: true }); }, 60);
-    } else chatFab.focus({ preventScroll: true });
-  }
-  chatFab.addEventListener('click', function () { setChat(true); });
-  chatX.addEventListener('click', function () { setChat(false); });
-  // On phones, tuck the bubble away while the booking form is on screen so it never covers the form buttons.
-  new IntersectionObserver(function (e) { chatRoot.classList.toggle('is-tucked', e[0].isIntersecting); }, { rootMargin: '-15% 0px -15% 0px' }).observe(form);
-
-  function add(cls, html) {
-    var el = document.createElement('div');
-    el.className = 'msg ' + cls;
-    el.innerHTML = html;
-    log.appendChild(el);
-    log.scrollTop = log.scrollHeight;
-    anim(el, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 360, easing: EASE });
-    return el;
-  }
-  function bot(html, instant) {
-    if (instant || reduced) { add('msg--bot', html); return; }
-    var typing = add('msg--bot msg--typing', '<i></i><i></i><i></i>');
-    typing.setAttribute('aria-label', 'Typing');
-    setTimeout(function () { typing.remove(); add('msg--bot', html); }, 650);
-  }
-  var waLink = function (t, label) { return '<a href="' + wa(t) + '" target="_blank" rel="noopener">' + (label || 'WhatsApp') + '</a>'; };
-  var frontDesk = function (q) { return "I'll pass this to the front desk, or tap " + waLink('Hello ' + NAME + ', ' + q) + ' to ask them directly.'; };
-  var RULES = [
-    { k: /\b(pain|ache|aching|swell|swelling|bleed|bleeding|emergenc|urgent|hurt|hurts|broken|injur)/, a: function () { return 'I cannot advise on symptoms here. Please call the clinic on <a href="tel:+' + PHONE + '">' + PHONE_LABEL + '</a> or ' + waLink('Hello ' + NAME + ', I need help with a dental problem.', 'message on WhatsApp') + ' so the front desk can help you.'; } },
-    { k: /(time|timing|hour|open|close|closing|when|today|sunday|saturday|weekend|morning|evening|holiday)/, a: function () { var s = status(); return 'The clinic is open ' + HOURS_TEXT + '<br><strong>Right now:</strong> ' + s.text + '.'; } },
-    { k: /(where|address|location|locate|direction|map|reach|find you|bejai|kapikad|kottara|kavoor|poojan|floor)/, a: function () { return 'The clinic is at ' + ADDRESS + '. <a href="' + MAPS + '" target="_blank" rel="noopener">Get directions</a>'; } },
-    { k: /(book|appointment|slot|visit|schedule|reserve)/, a: function () { return 'Use the <a href="#book" data-chat-book>three-step booking</a> on this page: choose the visit, a day and a time of day, then continue on WhatsApp with your request written out. You can also call <a href="tel:+' + PHONE + '">' + PHONE_LABEL + '</a>.'; } },
-    { k: /(phone|call|number|contact|email|mail|whatsapp)/, a: function () { return 'Mobile and WhatsApp: <a href="tel:+' + PHONE + '">' + PHONE_LABEL + '</a>. Other phone: <a href="tel:' + OTHER + '">' + OTHER_LABEL + '</a>. Email: <a href="mailto:' + EMAIL + '">' + EMAIL + '</a>.'; } },
-    { k: /^(hi|hello|hey|namaste|good (morning|evening|afternoon))\b/, a: function () { return 'Hello! How can I help? You can ask about timings, the address, phone numbers or booking.'; } },
-    { k: /(thank|thanks)/, a: function () { return 'You are welcome. ' + waLink('Hello ' + NAME + ', I would like to book a visit.', 'Tap here to WhatsApp the clinic') + ' whenever you are ready.'; } }
-  ];
-  function answer(q) {
-    var s = q.toLowerCase();
-    for (var i = 0; i < RULES.length; i++) if (RULES[i].k.test(s)) return RULES[i].a();
-    return frontDesk(q);
-  }
-  function ask(q) {
-    q = q.trim(); if (!q) return;
-    add('msg--user', esc(q));
-    bot(answer(q));
-  }
-  chatForm.addEventListener('submit', function (e) { e.preventDefault(); ask(chatIn.value); chatIn.value = ''; });
-  $$('#chat-quick button').forEach(function (b) { b.addEventListener('click', function () { ask(b.getAttribute('data-q')); }); });
-  log.addEventListener('click', function (e) { if (e.target.closest('[data-chat-book]') && window.matchMedia('(max-width: 767px)').matches) setChat(false); });
-
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { if (!sheet.hidden) closeSheet(); else if (!chatPanel.hidden) setChat(false); }
-    if (e.key === 'Tab' && !sheet.hidden) {
-      var f = $$('button, a[href], input', panel); if (!f.length) return;
-      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
-      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+      var left = CLOSE_H * 60 - mins;
+      text = left <= 60 ? "Open now, closes at 7 pm" : "Open now, until 7 pm";
+    } else {
+      text = mins < OPEN_H * 60 ? "Closed now, opens 10 am today" : "Closed, opens 10 am tomorrow";
     }
+    document.querySelectorAll("[data-status]").forEach(function (el) {
+      el.classList.toggle("is-open", open);
+      el.classList.toggle("is-closed", !open);
+      var s = el.querySelector(".status-text");
+      if (s) s.textContent = text;
+    });
+    document.querySelectorAll("[data-today-name]").forEach(function (el) { el.textContent = DAYS[t.day]; });
+    document.querySelectorAll(".day-table tr[data-day]").forEach(function (tr) {
+      var today = Number(tr.getAttribute("data-day")) === t.day;
+      tr.classList.toggle("is-today", today);
+      if (today) tr.setAttribute("aria-current", "date"); else tr.removeAttribute("aria-current");
+    });
+  }
+  status();
+  setInterval(status, 60000);
+
+  // Scroll reveal. Nothing is hidden in CSS. Each item plays one Web Animation as it enters;
+  // a 2.6 s safety net finishes anything still running.
+  var running = [];
+  var canAnimate = !reduce.matches && "IntersectionObserver" in window && Element.prototype.animate;
+  function reveal(el, delay, dist) {
+    running.push(el.animate(
+      [{ opacity: 0, transform: "translateY(" + (dist || 24) + "px)" }, { opacity: 1, transform: "none" }],
+      { duration: 820, delay: delay || 0, easing: "cubic-bezier(.22,.8,.24,1)", fill: "backwards" }
+    ));
+  }
+  if (canAnimate) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        io.unobserve(e.target);
+        reveal(e.target, parseFloat(e.target.getAttribute("data-reveal")) || 0);
+      });
+    }, { rootMargin: "0px 0px -6% 0px" });
+    document.querySelectorAll("[data-reveal]").forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight && r.bottom > 0) reveal(el, parseFloat(el.getAttribute("data-reveal")) || 0);
+      else io.observe(el);
+    });
+
+    // Treatment tiles rise in one by one (230 ms stagger) when the grid scrolls into view.
+    var grid = document.querySelector("[data-tiles]");
+    if (grid) {
+      var tio = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          tio.unobserve(e.target);
+          var tiles = [].slice.call(grid.querySelectorAll(".tile"));
+          tiles.forEach(function (t, i) { reveal(t, i * 230, 32); });
+          setTimeout(finishAll, 230 * tiles.length + 900);
+        });
+      }, { rootMargin: "0px 0px -10% 0px" });
+      tio.observe(grid);
+    }
+    setTimeout(finishAll, 2600);
+  }
+  function finishAll() {
+    running.forEach(function (a) { if (a.playState === "running" || a.playState === "pending") a.finish(); });
+  }
+
+  // Slow-opening treatment tiles. Without JS every panel is open. With JS they start closed and
+  // open in place over ~540 ms (CSS grid-rows transition). One open at a time; Esc or a second tap closes.
+  var tileEls = [].slice.call(document.querySelectorAll(".tile"));
+  function setTile(tile, open, focus) {
+    var btn = tile.querySelector(".tile-btn");
+    var panel = tile.querySelector(".tile-panel");
+    tile.classList.toggle("is-open", open);
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open) panel.removeAttribute("inert"); else panel.setAttribute("inert", "");
+    if (open && focus) btn.focus({ preventScroll: true });
+  }
+  function openTile(tile, opts) {
+    opts = opts || {};
+    tileEls.forEach(function (t) { if (t !== tile && t.classList.contains("is-open")) setTile(t, false); });
+    setTile(tile, true, opts.focus);
+    if (opts.scroll) tile.scrollIntoView({ behavior: reduce.matches ? "auto" : "smooth", block: "center" });
+  }
+  tileEls.forEach(function (tile) {
+    setTile(tile, false);
+    tile.querySelector(".tile-btn").addEventListener("click", function () {
+      if (tile.classList.contains("is-open")) setTile(tile, false); else openTile(tile);
+    });
   });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    var open = document.querySelector(".tile.is-open");
+    if (open && open.contains(document.activeElement)) { setTile(open, false); open.querySelector(".tile-btn").focus(); }
+  });
+  // Links from the concern slides open the matching tile.
+  document.querySelectorAll("[data-open]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      var tile = document.getElementById(a.getAttribute("data-open"));
+      if (!tile) return;
+      e.preventDefault();
+      openTile(tile, { scroll: true, focus: true });
+    });
+  });
+
+  // Concern carousel (Aster's car-track): scroll-snap base, plus buttons, dots, keys, drag, slow autoplay.
+  var croot = document.querySelector("[data-carousel]");
+  if (croot) carousel(croot);
+  function carousel(root) {
+    var track = root.querySelector(".car-track");
+    var slides = [].slice.call(root.querySelectorAll(".slide"));
+    var dots = [].slice.call(root.querySelectorAll(".car-dot"));
+    var controls = root.querySelector(".car-controls");
+    var toggle = root.querySelector(".car-toggle");
+    var toggleLabel = toggle.querySelector(".car-toggle-label");
+    var toggleIcon = toggle.querySelector("use");
+    var live = root.querySelector(".car-status");
+    var DELAY = 6500;
+    var index = 0, timer = null, locked = false, lockTimer = 0, lockAt = 0, raf = 0;
+    var playing = !reduce.matches, hovering = false, focused = false, inView = false;
+
+    controls.hidden = false;
+    root.classList.add("is-enhanced");
+    var name = function (i) { return slides[i].getAttribute("aria-label"); };
+    var padStart = function () { return parseFloat(getComputedStyle(track).paddingLeft) || 0; };
+    var targetFor = function (i) { return track.scrollLeft + slides[i].getBoundingClientRect().left - track.getBoundingClientRect().left - padStart(); };
+
+    function mark(i) {
+      index = i;
+      dots.forEach(function (d, n) { if (n === i) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); });
+      slides.forEach(function (s, n) { s.classList.toggle("is-active", n === i); });
+    }
+    function announce() { live.textContent = "Showing " + name(index) + ", " + (index + 1) + " of " + slides.length; }
+    function go(i, byUser) {
+      i = (i + slides.length) % slides.length;
+      var instant = reduce.matches;
+      locked = true;
+      clearTimeout(lockTimer);
+      lockTimer = setTimeout(unlock, instant ? 120 : 1600);
+      lockAt = Math.max(0, Math.min(targetFor(i), track.scrollWidth - track.clientWidth));
+      track.scrollTo({ left: lockAt, behavior: instant ? "instant" : "smooth" });
+      mark(i);
+      if (byUser) { stop(); announce(); }
+    }
+    function unlock() { if (!locked) return; locked = false; clearTimeout(lockTimer); track.classList.remove("is-dragging"); sync(); }
+    track.addEventListener("scrollend", function () { if (Math.abs(track.scrollLeft - lockAt) < 2) unlock(); });
+    function sync() {
+      raf = 0;
+      if (locked) return;
+      var max = track.scrollWidth - track.clientWidth, i = 0;
+      if (track.scrollLeft >= max - 4) i = slides.length - 1;
+      else {
+        var near = Infinity;
+        slides.forEach(function (s, n) { var d = Math.abs(targetFor(n) - track.scrollLeft); if (d < near) { near = d; i = n; } });
+      }
+      if (i !== index) { mark(i); stop(); announce(); }
+    }
+    track.addEventListener("scroll", function () { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
+
+    function tick() { go(index + 1, false); }
+    function update() {
+      var run = playing && !hovering && !focused && inView && !document.hidden;
+      if (run && !timer) timer = setInterval(tick, DELAY);
+      if (!run && timer) { clearInterval(timer); timer = null; }
+      live.setAttribute("aria-live", timer ? "off" : "polite");
+    }
+    function setPlaying(on) {
+      playing = on;
+      toggleLabel.textContent = on ? "Pause" : "Play";
+      toggle.setAttribute("aria-label", on ? "Pause the slides" : "Play the slides");
+      toggleIcon.setAttribute("href", on ? "#i-pause" : "#i-play");
+      update();
+    }
+    function stop() { if (playing) setPlaying(false); }
+    toggle.addEventListener("click", function () { setPlaying(!playing); });
+    root.querySelector(".car-prev").addEventListener("click", function () { go(index - 1, true); });
+    root.querySelector(".car-next").addEventListener("click", function () { go(index + 1, true); });
+    dots.forEach(function (d, n) { d.addEventListener("click", function () { go(n, true); }); });
+    root.addEventListener("keydown", function (e) {
+      if (e.target.closest && e.target.closest("a")) return;
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); go(index + (e.key === "ArrowRight" ? 1 : -1), true); }
+    });
+    root.addEventListener("mouseenter", function () { hovering = true; update(); });
+    root.addEventListener("mouseleave", function () { hovering = false; update(); });
+    root.addEventListener("focusin", function () { focused = true; update(); });
+    root.addEventListener("focusout", function (e) { if (!root.contains(e.relatedTarget)) { focused = false; update(); } });
+    document.addEventListener("visibilitychange", update);
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (en) { inView = en[0].isIntersecting; update(); }, { threshold: 0.35 }).observe(root);
+    else inView = true;
+
+    var drag = null;
+    track.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "touch" || e.button !== 0 || (e.target.closest && e.target.closest("a"))) return;
+      drag = { x: e.clientX, left: track.scrollLeft, moved: false, id: e.pointerId };
+    });
+    track.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) > 6) { drag.moved = true; track.classList.add("is-dragging"); track.setPointerCapture(e.pointerId); }
+      if (drag.moved) track.scrollLeft = drag.left - dx;
+    });
+    var end = function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x, moved = drag.moved;
+      drag = null;
+      if (!moved) return;
+      go(index + (Math.abs(dx) > 50 ? (dx < 0 ? 1 : -1) : 0), true);
+    };
+    track.addEventListener("pointerup", end);
+    track.addEventListener("pointercancel", end);
+    mark(0);
+    setPlaying(playing);
+  }
+
+  // Booking widget: 3 steps, builds a WhatsApp message. Sends nothing itself.
+  var booker = document.querySelector("[data-booker]");
+  if (booker) {
+    var steps = [].slice.call(booker.querySelectorAll(".bk-step"));
+    var bars = [].slice.call(booker.querySelectorAll(".bk-progress li"));
+    var daysBox = booker.querySelector("[data-days]");
+    var send = booker.querySelector("[data-send]");
+    var summary = booker.querySelector("[data-summary]");
+    var nameIn = booker.querySelector('input[name="name"]');
+    var step = 0, chosenDay = "";
+    var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+    // Next 7 days in India time; the clinic is open every day. Today is offered only before 6 pm.
+    daysBox.innerHTML = "";
+    var t = nowIST();
+    var base = new Date(Date.now() + (new Date().getTimezoneOffset() + 330) * 60000);
+    var first = t.h >= CLOSE_H - 1 ? 1 : 0;
+    for (var i = first; i < first + 7; i++) {
+      var d = new Date(base.getFullYear(), base.getMonth(), base.getDate() + i);
+      var label = (i === 0 ? "Today" : i === 1 ? "Tomorrow" : DAYS[d.getDay()]) + ", " + d.getDate() + " " + MONTHS[d.getMonth()];
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "bk-day"; b.setAttribute("aria-pressed", "false"); b.setAttribute("data-value", label);
+      b.setAttribute("aria-label", label);
+      b.innerHTML = "<small>" + (i === 0 ? "Today" : DAYS[d.getDay()].slice(0, 3)) + "</small><b>" + d.getDate() + "</b><small>" + MONTHS[d.getMonth()] + "</small>";
+      daysBox.appendChild(b);
+    }
+    var dayBtns = [].slice.call(daysBox.querySelectorAll(".bk-day"));
+    function pickDay(btn) {
+      dayBtns.forEach(function (x) { x.setAttribute("aria-pressed", x === btn ? "true" : "false"); });
+      chosenDay = btn.getAttribute("data-value");
+      build();
+    }
+    dayBtns.forEach(function (x) { x.addEventListener("click", function () { pickDay(x); }); });
+    pickDay(dayBtns[0]);
+
+    function val(n) { var el = booker.querySelector('input[name="' + n + '"]:checked'); return el ? el.value : ""; }
+    function build() {
+      var who = nameIn.value.trim();
+      var msg = "Hello, I'd like to book a visit at " + CLINIC + ".\nAbout: " + val("tx") + "\nDay: " + chosenDay + "\nTime: " + val("slot") + (who ? "\nName: " + who : "");
+      send.href = wa(msg);
+      summary.textContent = val("tx") + " · " + chosenDay + " · " + val("slot").split(",")[0] + (who ? " · " + who : "");
+    }
+    function show(n) {
+      step = Math.max(0, Math.min(steps.length - 1, n));
+      steps.forEach(function (s, k) { s.classList.toggle("is-active", k === step); });
+      bars.forEach(function (b, k) { b.classList.toggle("is-on", k <= step); });
+      build();
+    }
+    booker.addEventListener("click", function (e) {
+      var nx = e.target.closest("[data-next]"), bk = e.target.closest("[data-back]");
+      if (nx) { show(step + 1); var f = steps[step].querySelector("input:checked, .bk-day[aria-pressed=true], input[type=text]"); if (f) f.focus({ preventScroll: true }); }
+      if (bk) show(step - 1);
+    });
+    booker.addEventListener("change", build);
+    nameIn.addEventListener("input", build);
+    show(0);
+  }
+
+  // AI receptionist demo: scripted and offline. Answers only from the clinic's known facts.
+  var chat = document.querySelector("[data-chat]");
+  if (chat) {
+    var fab = chat.querySelector(".chat-fab"), panel = chat.querySelector(".chat-panel"), log = chat.querySelector(".chat-log");
+    var form = chat.querySelector(".chat-form"), input = chat.querySelector("#chat-in");
+    var greeted = false;
+    var A = {
+      hours: "We are open Monday to Sunday, 10:00 am to 7:00 pm. Sunday too.",
+      where: "No. 12, Ground Floor, Poojan Palace Building, Kapikad, Kavoor Road, opposite Kottara Cross, Bejai, Mangaluru 575004.",
+      tx: "The OrthoSquare treatments are braces, clear aligners, dental implants, root canal treatment, crowns and bridges, cleaning and scaling, smile makeover, teeth whitening, kids dentistry, tooth extraction, dentures and full mouth rehabilitation. The team can tell you which suit you.",
+      book: "Use the booking form on this page, or WhatsApp or call +91 98923 25392. The clinic replies to confirm your time.",
+      phone: "Mobile and WhatsApp: +91 98923 25392. Other phone: +91 80718 20887. Email: marketing@orthosquare.com.",
+      fallback: "I am not sure about that one, so I will pass this to the front desk. You can also WhatsApp them on +91 98923 25392."
+    };
+    function add(text, who) {
+      var m = document.createElement("p");
+      m.className = "msg " + (who === "me" ? "msg-me" : "msg-bot");
+      m.textContent = text;
+      log.appendChild(m);
+      log.scrollTop = log.scrollHeight;
+    }
+    function answer(q) {
+      var s = q.toLowerCase();
+      if (/(time|timing|hour|open|close|sunday|today|when)/.test(s)) return A.hours;
+      if (/(where|address|location|map|direction|reach|kottara|bejai|kapikad)/.test(s)) return A.where;
+      if (/(book|appoint|slot|visit|schedule)/.test(s)) return A.book;
+      if (/(phone|call|number|contact|whatsapp|email|mail)/.test(s)) return A.phone;
+      if (/(treat|braces|aligner|implant|root|canal|crown|bridge|clean|scal|whiten|smile|kid|child|extract|denture|service)/.test(s)) return A.tx;
+      return A.fallback;
+    }
+    function ask(q) {
+      if (!q) return;
+      add(q, "me");
+      setTimeout(function () { add(answer(q), "bot"); }, reduce.matches ? 0 : 420);
+    }
+    function setOpen(on) {
+      panel.hidden = !on;
+      fab.setAttribute("aria-expanded", on ? "true" : "false");
+      if (on && !greeted) { greeted = true; add("Hello! Ask me about timings, the address, treatments or booking.", "bot"); }
+      if (on) input.focus({ preventScroll: true }); else fab.focus({ preventScroll: true });
+    }
+    fab.addEventListener("click", function () { setOpen(panel.hidden); });
+    chat.querySelector(".chat-x").addEventListener("click", function () { setOpen(false); });
+    chat.querySelectorAll("[data-q]").forEach(function (b) { b.addEventListener("click", function () { ask(b.getAttribute("data-q")); }); });
+    form.addEventListener("submit", function (e) { e.preventDefault(); var q = input.value.trim(); input.value = ""; ask(q); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !panel.hidden && chat.contains(document.activeElement)) setOpen(false); });
+  }
 })();
