@@ -1,275 +1,361 @@
-/* Grace Dental Clinic, concept preview by Tayhami Labs. Vanilla JS, no network calls. */
+// Grace Dental Clinic, concept preview by Tayhami Labs. Vanilla JS, no network calls: nothing is sent from this page.
 (function () {
-  'use strict';
-  var $ = function (s, r) { return (r || document).querySelector(s); };
-  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var WA = 'https://wa.me/919343351611';
-  var TEL = '+91 93433 51611';
-  function anim(el, frames, opts) { if (reduced || !el.animate) return null; return el.animate(frames, opts); }
+  var WA = "919343351611";
+  var PHONE = "+91 93433 51611";
+  var reduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+  var DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  var SESSIONS = [[570, 810], [960, 1170]]; // 9:30 am to 1:30 pm, 4:00 pm to 7:30 pm, Monday to Saturday
+  var waLink = function (text) { return "https://wa.me/" + WA + "?text=" + encodeURIComponent(text); };
 
-  /* ---------- banner height -> CSS var (banner wraps on small screens) ---------- */
-  var bar = $('.preview-bar');
-  function setBar() { document.documentElement.style.setProperty('--bar-h', bar.offsetHeight + 'px'); }
-  setBar();
-  if ('ResizeObserver' in window) new ResizeObserver(setBar).observe(bar); else window.addEventListener('resize', setBar);
-
-  /* ---------- sticky header state ---------- */
-  var header = $('.site-header');
-  function onScroll() { header.classList.toggle('is-scrolled', window.scrollY > 8); }
-  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
-
-  /* ---------- hours + live status (Asia/Kolkata) ---------- */
-  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  var SESSIONS = [[9 * 60 + 30, 13 * 60 + 30], [16 * 60, 19 * 60 + 30]]; // Mon to Sat
-  function fmt(min) { var h = Math.floor(min / 60), m = min % 60, ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ':' + (m < 10 ? '0' : '') + m + ' ' + ap; }
-  function istNow() {
-    var parts = {};
-    try {
-      new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit' })
-        .formatToParts(new Date()).forEach(function (p) { parts[p.type] = p.value; });
-      var wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday);
-      return { day: wd, min: parseInt(parts.hour, 10) * 60 + parseInt(parts.minute, 10), y: +parts.year, m: +parts.month, d: +parts.day };
-    } catch (e) { var n = new Date(); return { day: n.getDay(), min: n.getHours() * 60 + n.getMinutes(), y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() }; }
+  // Header shadow once the page has scrolled (IntersectionObserver on a sentinel, no scroll listener).
+  var header = document.querySelector(".site-header");
+  var hero = document.querySelector(".hero");
+  if (header && hero && "IntersectionObserver" in window) {
+    var sentinel = document.createElement("div");
+    sentinel.style.cssText = "position:absolute;top:0;left:0;width:1px;height:12px;";
+    hero.prepend(sentinel);
+    new IntersectionObserver(function (e) { header.classList.toggle("is-scrolled", !e[0].isIntersecting); }).observe(sentinel);
   }
+
+  // Scroll reveal. Nothing is hidden in CSS: content renders without JS. Each item plays one Web Animation
+  // as it enters the viewport; a 2.6 s safety net finishes any still running.
+  if (!reduce.matches && "IntersectionObserver" in window && Element.prototype.animate) {
+    var running = [];
+    var play = function (el) {
+      var delay = parseFloat(el.getAttribute("data-reveal")) || 0;
+      running.push(el.animate(
+        [{ opacity: 0, transform: "translateY(28px)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "blur(0)" }],
+        { duration: 900, delay: delay, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }
+      ));
+    };
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); play(e.target); } });
+    }, { rootMargin: "0px 0px -6% 0px" });
+    document.querySelectorAll("[data-reveal]").forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.top < window.innerHeight && r.bottom > 0) play(el); else io.observe(el);
+    });
+    setTimeout(function () {
+      running.forEach(function (a) { if (a.playState === "running" || a.playState === "pending") a.finish(); });
+    }, 2600);
+  }
+
+  // Hero strip: clone the set once so it can drift in a seamless loop (after a 2.5 s hold, set in CSS); pauses on hover;
+  // static under reduced motion.
+  var drift = document.querySelector("[data-drift]");
+  if (drift && !reduce.matches) {
+    var set = drift.querySelector(".drift-set");
+    var copy = set.cloneNode(true);
+    copy.setAttribute("aria-hidden", "true");
+    copy.querySelectorAll("img").forEach(function (im) { im.alt = ""; im.removeAttribute("fetchpriority"); im.loading = "lazy"; });
+    set.parentNode.appendChild(copy);
+    var setW = function () {
+      var w = set.getBoundingClientRect().width;
+      drift.style.setProperty("--drift-dist", -w + "px");
+      drift.style.setProperty("--drift-dur", Math.round(w / 34) + "s"); // about 34 px per second: slow
+    };
+    setW();
+    window.addEventListener("resize", setW);
+    drift.classList.add("is-drifting");
+    drift.addEventListener("focusin", function () { drift.classList.add("is-paused"); });
+    drift.addEventListener("focusout", function () { drift.classList.remove("is-paused"); });
+  }
+
+  // Open now / Closed, in clinic time (Asia/Kolkata), plus today's row in the hours table.
+  function clinicNow() {
+    try {
+      var parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date());
+      var get = function (t) { return parts.filter(function (p) { return p.type === t; })[0].value; };
+      var wd = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
+      return { day: wd, min: parseInt(get("hour"), 10) * 60 + parseInt(get("minute"), 10) };
+    } catch (e) { var d = new Date(); return { day: d.getDay(), min: d.getHours() * 60 + d.getMinutes() }; }
+  }
+  var fmt = function (m) { var h = Math.floor(m / 60), mm = m % 60, ap = h >= 12 ? "pm" : "am"; h = h % 12 || 12; return h + ":" + (mm < 10 ? "0" : "") + mm + " " + ap; };
   function status() {
-    var t = istNow();
-    if (t.day !== 0) {
+    var n = clinicNow();
+    if (n.day !== 0) {
       for (var i = 0; i < SESSIONS.length; i++) {
-        if (t.min >= SESSIONS[i][0] && t.min < SESSIONS[i][1]) return { open: true, text: 'Open now, until ' + fmt(SESSIONS[i][1]) };
-        if (t.min < SESSIONS[i][0]) return { open: false, text: 'Closed now, opens ' + fmt(SESSIONS[i][0]) + ' today' };
+        if (n.min >= SESSIONS[i][0] && n.min < SESSIONS[i][1]) return { open: true, text: "Open now, until " + fmt(SESSIONS[i][1]) };
+        if (n.min < SESSIONS[i][0]) return { open: false, text: "Closed now, opens at " + fmt(SESSIONS[i][0]) };
       }
     }
-    var next = (t.day + 1) % 7; if (next === 0) next = 1;
-    var label = next === (t.day + 1) % 7 ? 'tomorrow' : DAYS[next];
-    return { open: false, text: 'Closed now, opens ' + label + ' at ' + fmt(SESSIONS[0][0]) };
+    var next = (n.day + 1) % 7; if (next === 0) next = 1;
+    return { open: false, text: "Closed now, opens " + (next === (n.day + 1) % 7 ? "tomorrow" : DAYS[next]) + " at 9:30 am" };
   }
   function paintStatus() {
-    var s = status();
-    $$('[data-status]').forEach(function (el) { el.textContent = s.text; el.classList.toggle('is-open', s.open); el.classList.toggle('is-closed', !s.open); });
-    var today = istNow().day;
-    $$('.hours__table tr').forEach(function (tr) { tr.classList.toggle('is-today', +tr.getAttribute('data-day') === today); });
-  }
-  paintStatus(); setInterval(paintStatus, 60000);
-
-  /* ---------- reveals (Web Animations API; nothing is hidden in CSS) ---------- */
-  var pending = [];
-  function rise(el, delay, dur, dist) {
-    var a = anim(el, [{ opacity: 0, transform: 'translateY(' + (dist || 26) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: dur || 900, delay: delay || 0, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
-    if (a) { pending.push(a); setTimeout(function () { try { a.finish(); } catch (e) { /* already done */ } }, 2600 + (delay || 0)); }
-  }
-  if (!reduced && 'IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (entries) {
-      var batch = entries.filter(function (e) { return e.isIntersecting; });
-      batch.forEach(function (e, i) { io.unobserve(e.target); rise(e.target, i * 90); });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
-    $$('.reveal').forEach(function (el) {
-      var r = el.getBoundingClientRect();
-      if (r.top < window.innerHeight && r.bottom > 0) return; // already on screen at load: leave it alone
-      io.observe(el);
+    var s = status(), n = clinicNow();
+    document.querySelectorAll("[data-open-status]").forEach(function (el) { el.textContent = s.text; });
+    document.querySelectorAll(".status-pill, [data-open-badge]").forEach(function (el) {
+      el.classList.toggle("is-open", s.open); el.classList.toggle("is-closed", !s.open);
     });
+    document.querySelectorAll(".hours-table tr[data-day]").forEach(function (tr) {
+      tr.classList.toggle("is-today", +tr.getAttribute("data-day") === n.day);
+    });
+    return s;
+  }
+  paintStatus();
+  setInterval(paintStatus, 60000);
 
-    /* treatment tiles rise one by one, slowly (260 ms stagger) */
-    var grid = $('#tx-grid');
-    var gio = new IntersectionObserver(function (entries) {
-      if (!entries[0].isIntersecting) return;
-      gio.disconnect();
-      $$('.tx:not([hidden])', grid).forEach(function (t, i) { rise(t, i * 260, 1000, 40); });
-    }, { rootMargin: '0px 0px -12% 0px', threshold: 0.02 });
-    if (grid.getBoundingClientRect().top > window.innerHeight) gio.observe(grid);
-
-    /* hero: copy settles in on load */
-    $$('.hero__copy > *').forEach(function (el, i) { rise(el, 120 + i * 110, 1000, 18); });
-    var hp = $('.hero__pic img');
-    anim(hp, [{ transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 2400, easing: 'cubic-bezier(.22,1,.36,1)' });
+  // Treatments carousel. Base is a CSS scroll-snap row (swipe and scroll work without JS).
+  // JS adds previous/next, dots, Left/Right keys, mouse drag and a slow autoplay with Pause (never under reduced motion).
+  var carRoot = document.querySelector("[data-carousel]");
+  if (carRoot) carousel(carRoot);
+  function carousel(root) {
+    var track = root.querySelector(".car-track");
+    var slides = [].slice.call(root.querySelectorAll(".slide"));
+    var dots = [].slice.call(root.querySelectorAll(".car-dot"));
+    var toggle = root.querySelector(".car-toggle");
+    var toggleLabel = toggle.querySelector(".car-toggle-label");
+    var toggleIcon = toggle.querySelector("use");
+    var statusEl = root.querySelector(".car-status");
+    var DELAY = 6500;
+    var index = 0, timer = null, locked = false, lockTimer = 0, lockAt = 0, raf = 0;
+    var playing = !reduce.matches, hovering = false, focused = false, inView = false;
+    root.querySelector(".car-controls").hidden = false;
+    root.classList.add("is-enhanced");
+    var padStart = function () { return parseFloat(getComputedStyle(track).paddingLeft) || 0; };
+    var targetFor = function (i) { return track.scrollLeft + slides[i].getBoundingClientRect().left - track.getBoundingClientRect().left - padStart(); };
+    function mark(i) {
+      index = i;
+      dots.forEach(function (d, n) { if (n === i) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); });
+      slides.forEach(function (s, n) { s.classList.toggle("is-active", n === i); });
+    }
+    function announce() { statusEl.textContent = "Showing " + slides[index].getAttribute("aria-label"); }
+    function go(i, byUser) {
+      i = (i + slides.length) % slides.length;
+      locked = true; clearTimeout(lockTimer);
+      lockTimer = setTimeout(unlock, reduce.matches ? 120 : 1600);
+      lockAt = Math.max(0, Math.min(targetFor(i), track.scrollWidth - track.clientWidth));
+      track.scrollTo({ left: lockAt, behavior: reduce.matches ? "instant" : "smooth" });
+      mark(i);
+      if (byUser) { stop(); announce(); }
+    }
+    function unlock() { if (!locked) return; locked = false; clearTimeout(lockTimer); track.classList.remove("is-dragging"); sync(); }
+    track.addEventListener("scrollend", function () { if (Math.abs(track.scrollLeft - lockAt) < 2) unlock(); });
+    function sync() {
+      raf = 0; if (locked) return;
+      var max = track.scrollWidth - track.clientWidth, i = 0;
+      if (track.scrollLeft >= max - 4) i = slides.length - 1;
+      else { var near = Infinity; slides.forEach(function (s, n) { var d = Math.abs(targetFor(n) - track.scrollLeft); if (d < near) { near = d; i = n; } }); }
+      if (i !== index) { mark(i); stop(); announce(); }
+    }
+    track.addEventListener("scroll", function () { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
+    function update() {
+      var run = playing && !hovering && !focused && inView && !document.hidden;
+      if (run && !timer) timer = setInterval(function () { go(index + 1, false); }, DELAY);
+      if (!run && timer) { clearInterval(timer); timer = null; }
+    }
+    function setPlaying(on) {
+      playing = on;
+      toggleLabel.textContent = on ? "Pause" : "Play";
+      toggleIcon.setAttribute("href", on ? "#i-pause" : "#i-play");
+      update();
+    }
+    function stop() { if (playing) setPlaying(false); }
+    toggle.addEventListener("click", function () { setPlaying(!playing); });
+    root.querySelector(".car-prev").addEventListener("click", function () { go(index - 1, true); });
+    root.querySelector(".car-next").addEventListener("click", function () { go(index + 1, true); });
+    dots.forEach(function (d, n) { d.addEventListener("click", function () { go(n, true); }); });
+    root.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); go(index + (e.key === "ArrowRight" ? 1 : -1), true); }
+    });
+    root.addEventListener("mouseenter", function () { hovering = true; update(); });
+    root.addEventListener("mouseleave", function () { hovering = false; update(); });
+    root.addEventListener("focusin", function () { focused = true; update(); });
+    root.addEventListener("focusout", function (e) { if (!root.contains(e.relatedTarget)) { focused = false; update(); } });
+    document.addEventListener("visibilitychange", update);
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (en) { inView = en[0].isIntersecting; update(); }, { threshold: 0.35 }).observe(root);
+    // Slide pictures are lazy (below the fold). Native lazy loading skips slides far to the right of the row,
+    // so once the carousel is near the viewport, load them all, ready for the next swipe.
+    if ("IntersectionObserver" in window) {
+      var preload = new IntersectionObserver(function (en) {
+        if (!en[0].isIntersecting) return;
+        preload.disconnect();
+        track.querySelectorAll('img[loading="lazy"]').forEach(function (im) { im.loading = "eager"; });
+      }, { rootMargin: "600px 0px" });
+      preload.observe(root);
+    }
+    var drag = null;
+    track.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "touch" || e.button !== 0) return;
+      drag = { x: e.clientX, left: track.scrollLeft, moved: false, id: e.pointerId };
+    });
+    track.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) > 6) { drag.moved = true; track.classList.add("is-dragging"); track.setPointerCapture(e.pointerId); }
+      if (drag.moved) track.scrollLeft = drag.left - dx;
+    });
+    var end = function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x, moved = drag.moved; drag = null;
+      if (!moved) return;
+      go(index + (Math.abs(dx) > 50 ? (dx < 0 ? 1 : -1) : 0), true);
+    };
+    track.addEventListener("pointerup", end);
+    track.addEventListener("pointercancel", end);
+    mark(0);
+    setPlaying(playing);
   }
 
-  /* ---------- treatment filter ---------- */
-  var chips = $$('.chip');
-  chips.forEach(function (c) {
-    c.addEventListener('click', function () {
-      var f = c.getAttribute('data-filter');
-      chips.forEach(function (x) { var on = x === c; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-      var shown = 0;
-      $$('.tx').forEach(function (t) {
-        var show = f === 'all' || t.getAttribute('data-cat') === f;
-        t.hidden = !show;
-        if (show) { pending.forEach(function (a) { try { a.finish(); } catch (e) { /* noop */ } }); anim(t, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: shown * 60, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' }); shown++; }
+  // Slow-opening treatment tiles: each opens over 600 ms (CSS grid rows, about 30% open at 200 ms); the words inside
+  // fade in from 120 ms. One open at a time. On phones (one column) the panel opens in place. With two or more columns
+  // the panel unfolds over the tiles below (CSS), so the row never grows; there a click outside, or moving focus to
+  // something outside, also closes it, and the page scrolls just enough to show the whole panel.
+  // The button (its + turns into an x) or Esc closes it anywhere. Tiles rise in one by one (230 ms stagger) on scroll.
+  var tiles = [].slice.call(document.querySelectorAll("[data-tile]"));
+  var overlay = window.matchMedia ? window.matchMedia("(min-width: 641px)") : { matches: false };
+  function setTile(t, open) {
+    var was = t.classList.contains("is-open");
+    t.classList.toggle("is-open", open);
+    t.querySelector(".tile-btn").setAttribute("aria-expanded", open ? "true" : "false");
+    // While its panel folds away, a closing tile stays raised (under any newly opened tile).
+    clearTimeout(t._closing);
+    t.classList.toggle("is-closing", !open && was && overlay.matches && !reduce.matches);
+    if (!open && was) t._closing = setTimeout(function () { t.classList.remove("is-closing"); }, 650);
+    // Fade is a Web Animation, so nothing is ever hidden in CSS; it only runs while the panel opens.
+    if (open && !was && !reduce.matches && Element.prototype.animate) {
+      [].forEach.call(t.querySelectorAll(".tile-panel-in > *"), function (el, i) {
+        el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 120 + i * 50, easing: "ease-out", fill: "backwards" });
       });
+    }
+    if (open && !was && overlay.matches) keepInView(t);
+  }
+  // Scroll only as far as needed for the opened panel to end inside the window, never past the tile's own top.
+  function keepInView(t) {
+    var r = t.getBoundingClientRect();
+    var end = r.bottom + t.querySelector(".tile-panel-in").scrollHeight;
+    var by = Math.min(end - (window.innerHeight - 16), r.top - (header ? header.getBoundingClientRect().bottom : 0) - 12);
+    if (by > 0) window.scrollBy({ top: by, behavior: reduce.matches ? "auto" : "smooth" });
+  }
+  var openTile = function () { return tiles.filter(function (t) { return t.classList.contains("is-open"); })[0]; };
+  tiles.forEach(function (t) {
+    t.querySelector(".tile-btn").addEventListener("click", function () {
+      var open = !t.classList.contains("is-open");
+      tiles.forEach(function (o) { if (o !== t) setTile(o, false); });
+      setTile(t, open);
     });
   });
-
-  /* ---------- side sheet ---------- */
-  var DOCS = {
-    'bennet-anchan': ['Dr. Bennet Anchan', 'BDS, General and Family Dentist'],
-    'umesh-pai': ['Dr. Umesh Pai', 'MDS, Prosthodontist'],
-    'saidath-k': ['Dr. Saidath K', 'MDS, Orthodontist'],
-    'santhosh-shenoy': ['Dr. Santhosh Shenoy', 'MDS, Periodontist'],
-    'arvind-karikal': ['Dr. Arvind Karikal', 'MDS, Oral and Maxillofacial Surgeon'],
-    'ashwini-verghese': ['Dr. Ashwini Verghese', 'MDS, Endodontist'],
-    'ann-sales': ['Dr. Ann Sales', 'MDS, Prosthodontist']
-  };
-  var CATS = { smile: 'Smile and alignment', restore: 'Repair and replace', gums: 'Gums and surgery', prevent: 'Prevention' };
-  var sheet = $('#sheet'), panel = $('.sheet__panel', sheet), lastFocus = null, current = null, closeTimer = null;
-  function openSheet(tile) {
-    clearTimeout(closeTimer);
-    current = tile;
-    var title = $('.tx__open', tile).textContent;
-    $('#sheet-title').textContent = title;
-    $('#sheet-kicker').textContent = CATS[tile.getAttribute('data-cat')] || 'Treatment';
-    $('#sheet-body').innerHTML = $('.tx__more', tile).innerHTML;
-    var docsEl = $('#sheet-docs'), d = $('.tx__docs', tile);
-    docsEl.innerHTML = '';
-    if (d) {
-      var h = document.createElement('h4'); h.textContent = 'Who looks after it'; docsEl.appendChild(h);
-      d.getAttribute('data-docs').split(',').forEach(function (k) {
-        var info = DOCS[k]; if (!info) return;
-        var row = document.createElement('div'); row.className = 'sheet-doc';
-        row.innerHTML = '<picture><source type="image/webp" srcset="assets/team/' + k + '.webp"><img src="assets/team/' + k + '.jpg" width="56" height="56" alt="" loading="lazy" decoding="async"></picture><div><b></b><span></span></div>';
-        row.querySelector('b').textContent = info[0]; row.querySelector('span').textContent = info[1];
-        docsEl.appendChild(row);
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    var t = openTile();
+    if (t) { setTile(t, false); t.querySelector(".tile-btn").focus(); }
+  });
+  document.addEventListener("click", function (e) {
+    var t = openTile();
+    if (t && overlay.matches && !t.contains(e.target)) setTile(t, false);
+  });
+  document.addEventListener("focusout", function (e) {
+    var t = openTile();
+    if (t && overlay.matches && t.contains(e.target) && e.relatedTarget && !t.contains(e.relatedTarget)) setTile(t, false);
+  });
+  var grid = document.querySelector(".tiles");
+  if (grid && !reduce.matches && "IntersectionObserver" in window && Element.prototype.animate) {
+    var rise = function () {
+      var anims = tiles.map(function (t, i) {
+        return t.animate([{ opacity: 0, transform: "translateY(34px) scale(.97)" }, { opacity: 1, transform: "none" }],
+          { duration: 800, delay: i * 230, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" });
       });
-    }
-    $('#sheet-wa').href = WA + '?text=' + encodeURIComponent('Hello Grace Dental Clinic, I have a question about ' + title + '.');
-    $('#sheet-book').setAttribute('data-book', title);
-    lastFocus = document.activeElement;
-    sheet.hidden = false;
-    document.body.style.overflow = 'hidden';
-    var mobile = window.matchMedia('(max-width: 640px)').matches;
-    anim($('.sheet__backdrop', sheet), [{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
-    anim(panel, [{ transform: mobile ? 'translateY(100%)' : 'translateX(100%)' }, { transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.22,1,.36,1)' });
-    panel.scrollTop = 0;
-    $('.sheet__close', sheet).focus();
+      setTimeout(function () { anims.forEach(function (a) { if (a.playState !== "finished") a.finish(); }); }, 2600 + tiles.length * 230);
+    };
+    var gio = new IntersectionObserver(function (e) { if (e[0].isIntersecting) { gio.disconnect(); rise(); } }, { rootMargin: "0px 0px -10% 0px" });
+    gio.observe(grid);
   }
-  function closeSheet() {
-    if (sheet.hidden) return;
-    $$('.sheet__panel, .sheet__backdrop', sheet).forEach(function (el) { if (el.getAnimations) el.getAnimations().forEach(function (a) { a.cancel(); }); });
-    sheet.hidden = true;
-    document.body.style.overflow = '';
-    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
-  }
-  $$('.tx').forEach(function (t) { $('.tx__open', t).addEventListener('click', function () { openSheet(t); }); });
-  $$('[data-close]', sheet).forEach(function (b) { b.addEventListener('click', closeSheet); });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { closeSheet(); closeChat(); }
-    if (e.key === 'Tab' && !sheet.hidden) {
-      var f = $$('button, a[href], input', panel).filter(function (x) { return x.offsetParent !== null; });
-      if (!f.length) return;
-      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
-      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
-    }
-  });
-  $('#sheet-book').addEventListener('click', function () {
-    var v = this.getAttribute('data-book');
-    var r = $$('input[name="treatment"]').filter(function (i) { return i.value === v; })[0];
-    if (r) r.checked = true;
-    closeSheet();
-    goStep(2);
-    $('#book').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-  });
 
-  /* ---------- booking widget (sends nothing; builds a wa.me link) ---------- */
-  var form = $('#booker'), stepIdx = 1;
-  var daysEl = $('#days');
-  (function buildDays() {
-    var t = istNow(), base = new Date(Date.UTC(t.y, t.m - 1, t.d)), html = '', firstSet = false;
-    var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    for (var i = 0; i < 14; i++) {
-      var dt = new Date(base.getTime() + i * 864e5), wd = dt.getUTCDay();
-      var closed = wd === 0 || (i === 0 && t.min >= SESSIONS[1][1]);
-      var val = DAYS[wd] + ', ' + dt.getUTCDate() + ' ' + MON[dt.getUTCMonth()];
-      var lbl = i === 0 ? 'Today' : i === 1 ? 'Tmrw' : DAYS[wd].slice(0, 3);
-      var chk = !closed && !firstSet; if (chk) firstSet = true;
-      html += '<label class="day"><input type="radio" name="day" value="' + val + '"' + (closed ? ' disabled' : '') + (chk ? ' checked' : '') + '><span>' + lbl + '<b>' + dt.getUTCDate() + '</b>' + MON[dt.getUTCMonth()] + '</span></label>';
+  // Booking widget: 3 steps, builds a WhatsApp message. Sends nothing; the link opens WhatsApp and you press send.
+  var bw = document.getElementById("bw");
+  if (bw) {
+    bw.hidden = false;
+    var step = 1;
+    var steps = [].slice.call(bw.querySelectorAll(".bw-step"));
+    var dotsS = [].slice.call(bw.querySelectorAll("[data-stepdot]"));
+    var next = bw.querySelector(".bw-next"), back = bw.querySelector(".bw-back"), send = document.getElementById("bw-send");
+    var textEl = document.getElementById("bw-text"), nameEl = document.getElementById("bw-name");
+    var daysBox = bw.querySelector(".bw-days");
+    // Next six open days (Monday to Saturday) in clinic time.
+    var now = clinicNow(), base = new Date(), added = 0, offset = 0;
+    var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    while (added < 6 && offset < 10) {
+      var d = new Date(base.getTime() + offset * 864e5);
+      var wd = (now.day + offset) % 7;
+      offset++;
+      if (wd === 0) continue;
+      var label = (offset === 1 ? "Today" : offset === 2 ? "Tomorrow" : DAYS[wd].slice(0, 3)) + " " + d.getDate() + " " + months[d.getMonth()];
+      var value = DAYS[wd] + " " + d.getDate() + " " + months[d.getMonth()];
+      var lab = document.createElement("label"); lab.className = "chip";
+      lab.innerHTML = '<input type="radio" name="day"><span></span>';
+      lab.querySelector("input").value = value; lab.querySelector("span").textContent = label;
+      daysBox.appendChild(lab); added++;
     }
-    daysEl.innerHTML = html;
-  })();
-  function goStep(n) {
-    stepIdx = n;
-    $$('.step', form).forEach(function (s) { s.classList.toggle('is-active', +s.getAttribute('data-step') === n); });
-    $$('.booker__steps li', form).forEach(function (li) { li.classList.toggle('is-on', +li.getAttribute('data-dot') <= n); });
-    var act = $('.step.is-active', form);
-    anim(act, [{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' });
-    updateWa();
+    var val = function (n) { var c = bw.querySelector('input[name="' + n + '"]:checked'); return c ? c.value : ""; };
+    function message() {
+      var name = nameEl.value.trim();
+      return "Hello Grace Dental Clinic, I'd like to book an appointment.\nTreatment: " + val("tx") + "\nDay: " + val("day") + "\nSession: " + val("session") + (name ? "\nName: " + name : "");
+    }
+    function ready() { return step === 1 ? !!val("tx") : step === 2 ? !!(val("day") && val("session")) : true; }
+    function render() {
+      steps.forEach(function (s) { s.hidden = +s.getAttribute("data-step") !== step; });
+      dotsS.forEach(function (d) { var n = +d.getAttribute("data-stepdot"); d.classList.toggle("is-on", n === step); d.classList.toggle("is-done", n < step); });
+      back.hidden = step === 1;
+      next.hidden = step === 3;
+      send.hidden = step !== 3;
+      next.disabled = !ready();
+      if (step === 3) { textEl.textContent = message(); send.href = waLink(message()); }
+    }
+    bw.addEventListener("change", render);
+    nameEl.addEventListener("input", render);
+    next.addEventListener("click", function () { if (ready() && step < 3) { step++; render(); var f = steps[step - 1].querySelector("input"); if (f) f.focus(); } });
+    back.addEventListener("click", function () { if (step > 1) { step--; render(); } });
+    bw.addEventListener("submit", function (e) { e.preventDefault(); });
+    render();
   }
-  $$('[data-next]', form).forEach(function (b) { b.addEventListener('click', function () { goStep(Math.min(3, stepIdx + 1)); var l = $('.step.is-active legend', form); if (l) l.setAttribute('tabindex', '-1'), l.focus({ preventScroll: true }); }); });
-  $$('[data-back]', form).forEach(function (b) { b.addEventListener('click', function () { goStep(Math.max(1, stepIdx - 1)); }); });
-  function val(name) { var i = $('input[name="' + name + '"]:checked', form); return i ? i.value : ''; }
-  function updateWa() {
-    var name = $('#b-name').value.trim(), phone = $('#b-phone').value.trim();
-    var digits = phone.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, '');
-    var okPhone = /^[6-9]\d{9}$/.test(digits);
-    var lines = ['Hello Grace Dental Clinic, I would like to book an appointment.', 'Treatment: ' + val('treatment'), 'Day: ' + val('day'), 'Session: ' + val('session')];
-    if (name) lines.push('Name: ' + name);
-    if (phone) lines.push('Phone: ' + phone);
-    $('#wa-go').href = WA + '?text=' + encodeURIComponent(lines.join('\n'));
-    var sum = $('#b-summary');
-    sum.textContent = val('treatment') + '\n' + val('day') + ', ' + val('session') + (phone && !okPhone ? '\nPlease check the mobile number: 10 digits, starting with 6, 7, 8 or 9.' : '');
-    sum.classList.toggle('is-warn', !!phone && !okPhone);
-  }
-  form.addEventListener('change', updateWa);
-  form.addEventListener('input', updateWa);
-  form.addEventListener('submit', function (e) { e.preventDefault(); });
-  updateWa();
 
-  /* ---------- AI receptionist demo (scripted, offline) ---------- */
-  var fab = $('#chat-fab'), cpanel = $('#chat-panel'), log = $('#chat-log'), input = $('#chat-in');
-  fab.hidden = false;
-  /* on phones the bubble waits until the visitor has scrolled past the hero, so it never covers the hero buttons */
-  var chatBox = $('#chat'), heroEl = $('.hero'), phone = window.matchMedia('(max-width: 640px)');
-  function chatAway() { chatBox.classList.toggle('is-away', phone.matches && cpanel.hidden && window.scrollY < heroEl.offsetHeight * 0.6); }
-  window.addEventListener('scroll', chatAway, { passive: true }); window.addEventListener('resize', chatAway); chatAway();
-  var HOURS = 'We are open <b>Monday to Saturday</b>, 9:30 AM to 1:30 PM and 4:00 PM to 7:30 PM. Sunday closed.';
-  var ADDR = 'We are on the 1st Floor of the Nethravathi Building, Balmatta Road, Bendoor, Mangaluru 575001, right across from Juice Junction. <a href="https://www.google.com/maps/search/?api=1&query=Grace%20Dental%20Clinic%2C%20Nethravathi%20Building%2C%20Balmatta%20Road%2C%20Mangaluru" target="_blank" rel="noopener">Open in Google Maps</a>';
-  var FALLBACK = 'I\'ll pass this to the front desk, or tap <a href="' + WA + '" target="_blank" rel="noopener">WhatsApp</a> to message them now.';
-  var RULES = [
-    [/price|cost|fee|charge|rate|how much|expens/i, 'Costs depend on what you need, so I\'ll pass this to the front desk, or tap <a href="' + WA + '" target="_blank" rel="noopener">WhatsApp</a> to ask them directly.'],
-    [/hour|timing|time|open|close|when|sunday|today/i, function () { return HOURS + ' Right now: ' + status().text + '.'; }],
-    [/where|address|locat|direction|map|reach|landmark|balmatta/i, ADDR],
-    [/book|appoint|slot|visit|schedule/i, 'You can use the <a href="#book">booking form</a> on this page (it opens WhatsApp with your details filled in), or call ' + TEL + '.'],
-    [/brace|align|crooked|orthodon/i, 'Braces are looked after by <b>Dr. Saidath K</b>, Orthodontist. He works with clear aligners, invisible braces and implant-supported orthodontics.'],
-    [/root canal|rct|endodon/i, 'Root canal treatment is looked after by <b>Dr. Ashwini Verghese</b>, Endodontist.'],
-    [/implant|crown|bridge|denture|missing|replace|prosthod/i, 'Teeth replacement (implants, crowns and bridges, cast partial dentures) is looked after by <b>Dr. Umesh Pai</b> and <b>Dr. Ann Sales</b>, Prosthodontists.'],
-    [/gum|bleed|periodon|scaling/i, 'Gum treatment is looked after by <b>Dr. Santhosh Shenoy</b>, Periodontist.'],
-    [/wisdom|extract|surgery|remov|surgeon/i, 'Wisdom teeth removal and other minor surgeries are looked after by <b>Dr. Arvind Karikal</b>, Oral and Maxillofacial Surgeon.'],
-    [/whiten|bleach|yellow|stain/i, 'The clinic offers in-office tooth bleaching, done within 60 minutes.'],
-    [/scan|impression/i, 'The clinic uses digital scans instead of regular impressions for crowns, bridges and implants.'],
-    [/aesthetic|cosmetic|chip|broken|smile/i, 'Aesthetic dentistry covers chipped, discoloured or unsightly teeth, with direct and indirect restorations. Dr. Bennet Anchan has a special interest in aesthetic dentistry.'],
-    [/fluoride|sealant|check|clean|prevent|diet/i, 'Preventive care includes fluoride treatments, dental sealants, diet counselling and regular check-ups.'],
-    [/\b(child|children|kid|kids|family|age|ages|senior)\b/i, 'Grace Dental Clinic cares for people of all ages, young to young at heart. Dr. Bennet Anchan is a General and Family Dentist.'],
-    [/doctor|dentist|team|specialist|who/i, 'Our team: <b>Dr. Bennet Anchan</b> (founder, General and Family Dentist), Dr. Umesh Pai and Dr. Ann Sales (Prosthodontists), Dr. Saidath K (Orthodontist), Dr. Santhosh Shenoy (Periodontist), Dr. Arvind Karikal (Oral and Maxillofacial Surgeon) and Dr. Ashwini Verghese (Endodontist).'],
-    [/since|year|old is|history|found|establish/i, 'Dr. Bennet Anchan established Grace Dental Clinic in Mangalore in 2004.'],
-    [/phone|call|number|contact|whatsapp|mobile/i, 'Call or WhatsApp us on <a href="tel:+919343351611">' + TEL + '</a>.'],
-    [/mail|email/i, 'Email: <a href="mailto:appointments@gracedentalclinicmangalore.com">appointments@gracedentalclinicmangalore.com</a>'],
-    [/treat|service|offer/i, 'We offer Aesthetic Dentistry, Braces, Teeth Whitening, Root Canal Treatment, Teeth Replacement, Digital Scans, Gum Treatment, Oral Surgery and Preventive Dentistry.'],
-    [/^(hi|hello|hey|namaste)\b/i, 'Hello! Ask me about timings, the address, our doctors or a treatment.']
-  ];
-  function answer(q) {
-    for (var i = 0; i < RULES.length; i++) if (RULES[i][0].test(q)) return typeof RULES[i][1] === 'function' ? RULES[i][1]() : RULES[i][1];
-    return FALLBACK;
+  // AI receptionist demo: scripted and offline. Answers only from the clinic's own details.
+  var log = document.getElementById("chat-log");
+  if (log) {
+    var A = {
+      open: function () { var s = status(); return s.text + ". The clinic is open Monday to Saturday, 9:30 am to 1:30 pm and 4:00 pm to 7:30 pm. Sunday closed."; },
+      timings: function () { return "Monday to Saturday: 9:30 am to 1:30 pm, and 4:00 pm to 7:30 pm.\nSunday closed."; },
+      where: function () { return "1st Floor, Nethravathi Building, Balmatta Road, Bendoor, Mangaluru 575001. Right across from Juice Junction."; },
+      braces: function () { return "Yes. Dr. Saidath K (MDS, Orthodontist) offers regular braces, invisible braces and clear aligners."; },
+      rootcanal: function () { return "Root canal treatment is done by Dr. Ashwini Verghese (MDS, Endodontist)."; },
+      book: function () { return "Send a WhatsApp message or call " + PHONE + ". You can also use the booking steps on this page to get a ready message."; },
+      implant: function () { return "Teeth replacement, including implants, crowns, bridges and cast partial dentures, is handled by Dr. Umesh Pai and Dr. Ann Sales, both prosthodontists."; },
+      gum: function () { return "Gum treatment is done by Dr. Santhosh Shenoy (MDS, PGDHM, Periodontist)."; },
+      wisdom: function () { return "Wisdom tooth removal and minor oral surgery are done by Dr. Arvind Karikal (MDS, Oral and Maxillofacial Surgeon)."; },
+      whitening: function () { return "Yes, in-office tooth bleaching is done at the clinic, in a visit of about 60 minutes."; },
+      fees: function () { return "Fees are not listed here. Please ask the front desk on WhatsApp or call " + PHONE + "."; },
+      pain: function () { return "The dentist will explain what to expect before any treatment. Please ask the front desk on WhatsApp or call " + PHONE + "."; },
+      ages: function () { return "Yes. Grace Dental Clinic cares for patients of all ages, young to young at heart."; },
+      sunday: function () { return "No, the clinic is closed on Sundays. It is open Monday to Saturday, 9:30 am to 1:30 pm and 4:00 pm to 7:30 pm."; },
+      fallback: function () { return "I'll pass this to the front desk. For a quick answer, WhatsApp the clinic on " + PHONE + "."; }
+    };
+    var Q = { open: "Are you open now?", timings: "What are your timings?", where: "Where is the clinic?", braces: "Do you do braces?", rootcanal: "Who does root canals?", book: "How do I book?" };
+    var match = function (q) {
+      q = q.toLowerCase();
+      // Fees and Sundays first, so "how much does an implant cost" or "open on Sunday?" get a straight answer.
+      if (/\b(cost|costs|price|prices|pricing|fee|fees|charge|charges|how much|rate|rates)\b/.test(q)) return "fees";
+      if (/sunday/.test(q)) return "sunday";
+      // Pain or worry before the treatment answers, so "is root canal painful?" is not answered with who does it.
+      if (/\b(pain|painful|hurt|hurts|scared|afraid|nervous)\b/.test(q)) return "pain";
+      if (/open now|open today|are you open/.test(q)) return "open";
+      if (/time|timing|hour|when|saturday/.test(q)) return "timings";
+      if (/where|address|location|direction|map|reach/.test(q)) return "where";
+      if (/brace|aligner|ortho|crooked/.test(q)) return "braces";
+      if (/root|canal|rct/.test(q)) return "rootcanal";
+      if (/implant|crown|bridge|denture|missing/.test(q)) return "implant";
+      if (/gum|bleed|scaling/.test(q)) return "gum";
+      if (/wisdom|extract|surgery|removal/.test(q)) return "wisdom";
+      if (/whit|bleach|yellow/.test(q)) return "whitening";
+      if (/\b(kid|kids|child|children|age|ages|elderly|senior|seniors)\b/.test(q)) return "ages";
+      if (/book|appointment|whatsapp|call|phone|number/.test(q)) return "book";
+      return "fallback";
+    };
+    var add = function (cls, text) { var p = document.createElement("p"); p.className = "msg " + cls; p.textContent = text; log.appendChild(p); log.scrollTop = log.scrollHeight; };
+    var ask = function (text, key) { add("msg-user", text); setTimeout(function () { add("msg-bot", A[key || match(text)]()); }, reduce.matches ? 0 : 450); };
+    document.querySelectorAll(".qchip").forEach(function (b) { b.addEventListener("click", function () { ask(Q[b.getAttribute("data-q")], b.getAttribute("data-q")); }); });
+    document.getElementById("chat-form").addEventListener("submit", function (e) {
+      e.preventDefault(); var inp = document.getElementById("chat-in"); var t = inp.value.trim(); if (!t) return; inp.value = ""; ask(t);
+    });
   }
-  function add(cls, html, isText) {
-    var m = document.createElement('div'); m.className = 'msg ' + cls;
-    var p = document.createElement('p'); if (isText) p.textContent = html; else p.innerHTML = html;
-    m.appendChild(p); log.appendChild(m); log.scrollTop = log.scrollHeight; return m;
-  }
-  var greeted = false;
-  function openChat() {
-    cpanel.hidden = false; fab.hidden = true; fab.setAttribute('aria-expanded', 'true');
-    anim(cpanel, [{ opacity: 0, transform: 'translateY(16px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,1,.36,1)' });
-    if (!greeted) { greeted = true; add('msg--bot', 'Hello, I am the Grace Dental Clinic assistant. Ask me about timings, the address, our doctors or a treatment.'); }
-    setTimeout(function () { input.focus({ preventScroll: true }); }, 50);
-  }
-  function closeChat() { if (cpanel.hidden) return; cpanel.hidden = true; fab.hidden = false; fab.setAttribute('aria-expanded', 'false'); }
-  function ask(q) {
-    q = q.trim(); if (!q) return;
-    add('msg--me', q, true);
-    var t = add('msg--bot msg--typing', 'Typing...');
-    setTimeout(function () { t.classList.remove('msg--typing'); t.firstChild.innerHTML = answer(q); log.scrollTop = log.scrollHeight; }, reduced ? 0 : 550);
-  }
-  fab.addEventListener('click', openChat);
-  $('#chat-x').addEventListener('click', closeChat);
-  $('#chat-form').addEventListener('submit', function (e) { e.preventDefault(); ask(input.value); input.value = ''; });
-  $$('#chat-quick button').forEach(function (b) { b.addEventListener('click', function () { ask(b.getAttribute('data-q')); }); });
-  log.addEventListener('click', function (e) { var a = e.target.closest('a[href="#book"]'); if (a) closeChat(); });
 })();
