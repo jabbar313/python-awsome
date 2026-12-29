@@ -25,6 +25,9 @@
     <defs>
       <linearGradient id="g-tooth" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#F4FAFF"/><stop offset="1" stop-color="#CFE7F7"/></linearGradient>
       <linearGradient id="g-sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F1F9FF"/><stop offset="1" stop-color="#BFE2F7"/></linearGradient>
+      <radialGradient id="g-gloss" cx=".34" cy=".24" r=".78"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#F1F8FE"/><stop offset=".82" stop-color="#CFE6F6"/><stop offset="1" stop-color="#A9D2EE"/></radialGradient>
+      <filter id="f-lift" x="-30%" y="-30%" width="160%" height="175%"><feDropShadow dx="0" dy="18" stdDeviation="14" flood-color="#0A2440" flood-opacity=".22"/></filter>
+      <filter id="f-chip" x="-40%" y="-40%" width="180%" height="190%"><feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#0A2440" flood-opacity=".16"/></filter>
       <symbol id="tooth" viewBox="0 0 32 32"><path d="M10.5 4.5c-3.3 0-5.5 2.6-5.5 6.2 0 2.9 1 4.8 1.9 6.8 1.2 2.7 1.4 9.6 3.8 9.6 2.2 0 2.1-6.4 5.3-6.4s3.1 6.4 5.3 6.4c2.4 0 2.6-6.9 3.8-9.6.9-2 1.9-3.9 1.9-6.8 0-3.6-2.2-6.2-5.5-6.2-2.4 0-3.4 1.3-5.5 1.3s-3.1-1.3-5.5-1.3Z"/></symbol>
       <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.2a9.7 9.7 0 0 0-8.4 14.6L2.3 21.7l5-1.3A9.7 9.7 0 1 0 12 2.2Zm0 17.7c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9Zm4.4-6c-.2-.1-1.4-.7-1.700-.8-.2-.1-.4-.1-.5.1l-.8.9c-.1.2-.3.2-.5.1-.2-.1-1-.4-2-1.200-.7-.6-1.200-1.4-1.300-1.7-.1-.2 0-.4.1-.5l.4-.4.2-.4v-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5c-.2 0-.4.1-.7.3-.2.2-.9.9-.9 2.2s.9 2.6 1.1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1l-.4-.3Z"/></symbol>
       <symbol id="i-phone" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M5.2 3.5h3l1.5 4-2 1.3a11 11 0 0 0 7.5 7.5l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 3.2 5.7a2 2 0 0 1 2-2.2Z"/></symbol>
@@ -33,6 +36,7 @@
       <symbol id="i-cal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g></symbol>
       <symbol id="i-mail" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 7 8 6 8-6"/></g></symbol>
       <symbol id="i-arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M13 6l6 6-6 6"/></symbol>
+      <symbol id="i-360" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 15.4c3.300-.5 5.500-1.800 5.500-3.400 0-2-4-3.600-9-3.600S3 10 3 12c0 1.700 2.900 3.100 6.900 3.500"/><path d="m8 13.300 2.200 2.200L8 17.700"/><path d="M12 4v3M12 17.500V20"/></g></symbol>
       <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
       <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></symbol>
       <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.2v13.6L18.6 12z"/></symbol>
@@ -74,7 +78,7 @@
         </nav>
         <div class="header-actions">
           <a class="btn btn-line btn-sm" href="tel:+919020160160"><svg class="ico" aria-hidden="true"><use href="#i-phone"/></svg>90201 60160</a>
-          <a class="btn btn-blue btn-sm" href="https://wa.me/919020160160?text=Hello%20Facets%20Dental%2C%20I%27d%20like%20to%20book%20an%20appointment%20at%20Kadavanthra." target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Book on WhatsApp</a>
+          <a class="btn btn-blue btn-sm btn-wa" href="https://wa.me/919020160160?text=Hello%20Facets%20Dental%2C%20I%27d%20like%20to%20book%20an%20appointment%20at%20Kadavanthra." target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg><span class="btn-wa-label">Book on WhatsApp</span></a>
         </div>
       </div>
     </header>
@@ -98,7 +102,7 @@
           <p class="hero-sub" data-reveal="160">Cosmetic dentistry and smile design, implants, clear aligners and family dental care, founded by Dr.&nbsp;Seby&nbsp;Varghese.</p>
           <div class="hero-ctas" data-reveal="240">
             <a class="btn btn-cyan btn-lg" href="https://wa.me/919020160160?text=Hello%20Facets%20Dental%2C%20I%27d%20like%20to%20book%20an%20appointment%20at%20Kadavanthra." target="_blank" rel="noopener"><span class="ico-ring" aria-hidden="true"><svg class="ico"><use href="#i-wa"/></svg></span>Book on WhatsApp</a>
-            <a class="btn btn-glass btn-lg" href="tel:+918606229997"><svg class="ico" aria-hidden="true"><use href="#i-phone"/></svg>Call 86062 29997</a>
+            <a class="btn btn-glass btn-lg hero-call" href="tel:+918606229997"><svg class="ico" aria-hidden="true"><use href="#i-phone"/></svg>Call 86062 29997</a>
           </div>
         </div>
         <aside class="hero-card" aria-label="Clinic at a glance" data-reveal="320">
@@ -109,6 +113,7 @@
             <li><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg><span>Also in Fort Kochi, Angamaly and Panampilly Nagar</span></li>
           </ul>
           <a class="hc-link" href="#book">Pick a day in 3 taps <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          <a class="hc-link hc-link-360" href="https://thefacets.com/360-degree-view" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-360"/></svg>Look inside: 360° view of the clinic</a>
         </aside>
       </div>
     </section>
@@ -131,13 +136,13 @@
     </section>
 
     <!-- 1. HORIZONTAL SLIDES -->
-    <section class="section treatments" id="treatments" role="region" aria-roledescription="carousel" aria-label="Treatment clinics" data-carousel data-autoplay>
+    <section class="section treatments" id="treatments" role="region" aria-roledescription="carousel" aria-label="Areas of care" data-carousel data-autoplay>
       <div class="wrap section-head-row">
         <div>
           <p class="eyebrow" data-reveal>Treatments</p>
-          <h2 data-reveal="70">Six clinics under one roof</h2>
+          <h2 data-reveal="70">Six areas of care at Facets</h2>
         </div>
-        <p class="section-lead" data-reveal="140">Swipe through the care Facets offers in Kadavanthra. Each slide links to a short, plain explanation below.</p>
+        <p class="section-lead" data-reveal="140">Swipe through the care Facets offers. Each slide links to a short, plain explanation below.</p>
       </div>
 
       <div class="car-track" tabindex="0" role="group" aria-label="Treatment slides">
@@ -152,7 +157,7 @@
             <div class="slide-cap">
               <p class="slide-num">01 / 06</p>
               <h3>Implants and mouth reconstruction</h3>
-              <p>Implants, crowns, bridges, inlays, onlays and dentures, planned with an implantologist.</p>
+              <p>Implants, crowns, bridges, inlays, onlays and dentures.</p>
               <a class="slide-link" href="#t-implant" data-open="t-implant">Read about implants <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
             </div>
           </div>
@@ -163,13 +168,17 @@
             <div class="slide-pic">
               <svg viewBox="0 0 600 450" role="img" aria-label="Illustration: a tooth on a smile design grid">
                 <rect width="600" height="450" fill="url(#g-sky)"/>
-                <g stroke="#0072BC" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="3 8"><path d="M120 60v330M480 60v330M300 40v370M60 150h480M60 300h480"/></g>
-                <circle cx="300" cy="215" r="150" fill="#FFFFFF" fill-opacity=".55"/>
-                <ellipse cx="300" cy="372" rx="92" ry="12" fill="#0A2440" fill-opacity=".12"/>
-                <use href="#tooth" x="190" y="95" width="220" height="250" fill="url(#g-tooth)" stroke="#0072BC" stroke-width=".35"/>
-                <path d="M248 160c4-16 16-24 30-25" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
-                <g fill="none" stroke="#00ADEF" stroke-width="3" stroke-linecap="round"><path d="M150 120h40M150 110v20M410 120h40M450 110v20"/><path d="M140 338c60 30 260 30 320 0"/></g>
-                <g fill="#00ADEF"><circle cx="300" cy="40" r="6"/><circle cx="120" cy="300" r="5"/><circle cx="480" cy="150" r="5"/></g>
+                <g stroke="#0072BC" stroke-opacity=".3" stroke-width="1.5" stroke-dasharray="3 8"><path d="M120 50v350M480 50v350M300 34v382M60 150h480M60 300h480"/></g>
+                <circle cx="300" cy="218" r="158" fill="#FFFFFF" fill-opacity=".6"/>
+                <circle cx="300" cy="218" r="158" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+                <ellipse cx="300" cy="380" rx="100" ry="13" fill="#0A2440" fill-opacity=".14"/>
+                <use href="#tooth" x="182" y="86" width="236" height="270" fill="url(#g-gloss)" stroke="#0072BC" stroke-width=".32" filter="url(#f-lift)"/>
+                <path d="M243 156c4-17 17-26 33-27" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+                <path d="M356 290c6-10 9-22 9-34" fill="none" stroke="#0072BC" stroke-opacity=".22" stroke-width="7" stroke-linecap="round"/>
+                <g fill="none" stroke="#00ADEF" stroke-width="3" stroke-linecap="round"><path d="M142 118h40M142 108v20M418 118h40M458 108v20"/><path d="M136 344c64 32 264 32 328 0"/></g>
+                <g fill="#00ADEF"><circle cx="300" cy="34" r="6"/><circle cx="120" cy="300" r="5"/><circle cx="480" cy="150" r="5"/></g>
+                <g filter="url(#f-chip)"><rect x="436" y="318" width="112" height="76" rx="22" fill="#FFFFFF"/></g>
+                <use href="#x-design" x="468" y="332" width="48" height="48" color="#0072BC"/>
               </svg>
             </div>
             <div class="slide-cap">
@@ -201,16 +210,10 @@
         <div class="slide" role="group" aria-roledescription="slide" aria-label="Kids and teen clinic">
           <div class="slide-card">
             <div class="slide-pic">
-              <svg viewBox="0 0 600 450" role="img" aria-label="Illustration: a small tooth with a star and a toothbrush">
-                <rect width="600" height="450" fill="url(#g-sky)"/>
-                <circle cx="300" cy="225" r="140" fill="#FFFFFF" fill-opacity=".55"/>
-                <ellipse cx="300" cy="358" rx="76" ry="11" fill="#0A2440" fill-opacity=".12"/>
-                <use href="#tooth" x="215" y="135" width="170" height="200" fill="url(#g-tooth)" stroke="#0072BC" stroke-width=".4"/>
-                <path d="M258 185c3-12 12-18 22-19" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
-                <g transform="rotate(-28 430 250)"><rect x="380" y="240" width="150" height="16" rx="8" fill="#0072BC"/><rect x="380" y="214" width="46" height="26" rx="6" fill="#FFFFFF" stroke="#00ADEF" stroke-width="3"/></g>
-                <path d="m170 110 10 20 22 3-16 15 4 22-20-11-20 11 4-22-16-15 22-3Z" fill="#00ADEF"/>
-                <g fill="#FF253A"><circle cx="445" cy="118" r="7"/></g><circle cx="140" cy="320" r="9" fill="#FFFFFF"/>
-              </svg>
+              <picture>
+                <source srcset="assets/photos/render-face.webp" type="image/webp">
+                <img class="render render-face" src="assets/photos/render-face.png" width="295" height="440" loading="lazy" decoding="async" alt="Facets Dental's own graphic of a child's profile drawn as a blue facial-growth mesh">
+              </picture>
             </div>
             <div class="slide-cap">
               <p class="slide-num">04 / 06</p>
@@ -226,12 +229,16 @@
             <div class="slide-pic">
               <svg viewBox="0 0 600 450" role="img" aria-label="Illustration: a bright tooth with small sparkles around it">
                 <rect width="600" height="450" fill="url(#g-sky)"/>
-                <g stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" opacity=".8"><path d="M300 40v40M300 400v-30M130 225h40M470 225h-40M180 105l26 26M420 105l-26 26"/></g>
-                <circle cx="300" cy="225" r="130" fill="#FFFFFF" fill-opacity=".7"/>
-                <ellipse cx="300" cy="372" rx="88" ry="12" fill="#0A2440" fill-opacity=".12"/>
-                <use href="#tooth" x="200" y="110" width="200" height="240" fill="url(#g-tooth)" stroke="#0072BC" stroke-width=".35"/>
-                <path d="M252 172c4-15 15-22 28-23" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round"/>
-                <g fill="#00ADEF"><path d="M430 280l7 18 18 7-18 7-7 18-7-18-18-7 18-7Z"/><path d="M165 290l5 12 12 5-12 5-5 12-5-12-12-5 12-5Z"/><path d="M405 150l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/></g>
+                <g stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" opacity=".85"><path d="M300 30v40M300 410v-26M118 225h40M482 225h-40M172 97l26 26M428 97l-26 26"/></g>
+                <circle cx="300" cy="225" r="140" fill="#FFFFFF" fill-opacity=".72"/>
+                <circle cx="300" cy="225" r="140" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+                <ellipse cx="300" cy="380" rx="96" ry="13" fill="#0A2440" fill-opacity=".14"/>
+                <use href="#tooth" x="190" y="96" width="220" height="256" fill="url(#g-gloss)" stroke="#0072BC" stroke-width=".32" filter="url(#f-lift)"/>
+                <path d="M247 163c4-16 16-24 31-25" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+                <path d="M352 288c6-10 9-21 9-33" fill="none" stroke="#0072BC" stroke-opacity=".22" stroke-width="7" stroke-linecap="round"/>
+                <g fill="#00ADEF"><path d="M436 276l7 18 18 7-18 7-7 18-7-18-18-7 18-7Z"/><path d="M160 288l5 12 12 5-12 5-5 12-5-12-12-5 12-5Z"/><path d="M410 146l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/></g>
+                <g filter="url(#f-chip)"><rect x="52" y="44" width="112" height="76" rx="22" fill="#FFFFFF"/></g>
+                <use href="#x-white" x="84" y="58" width="48" height="48" color="#0072BC"/>
               </svg>
             </div>
             <div class="slide-cap">
@@ -246,13 +253,19 @@
         <div class="slide" role="group" aria-roledescription="slide" aria-label="TM joint and sleep clinic">
           <div class="slide-card">
             <div class="slide-pic">
-              <svg viewBox="0 0 600 450" role="img" aria-label="Illustration: a crescent moon over a jaw line">
-                <rect width="600" height="450" fill="#0A2440"/>
-                <circle cx="300" cy="215" r="150" fill="#0F3A63"/>
-                <path d="M330 110a110 110 0 1 0 90 165 120 120 0 0 1-90-165Z" fill="#CDEFFF"/>
-                <g fill="#00ADEF" font-family="Raleway, sans-serif" font-weight="700"><text x="400" y="130" font-size="44">z</text><text x="440" y="96" font-size="32">z</text><text x="470" y="70" font-size="22">z</text></g>
-                <path d="M120 300c30 70 120 100 210 80" fill="none" stroke="#00ADEF" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 14"/>
-                <g fill="#FFFFFF"><circle cx="140" cy="110" r="3"/><circle cx="200" cy="70" r="2"/><circle cx="500" cy="300" r="3"/><circle cx="90" cy="220" r="2"/></g>
+              <svg viewBox="0 0 600 450" role="img" aria-label="Illustration: a crescent moon over a jaw joint outline">
+                <rect width="600" height="450" fill="url(#g-sky)"/>
+                <g stroke="#0072BC" stroke-opacity=".3" stroke-width="1.5" stroke-dasharray="3 8" fill="none"><circle cx="300" cy="218" r="196"/></g>
+                <circle cx="300" cy="218" r="150" fill="#FFFFFF" fill-opacity=".62"/>
+                <circle cx="300" cy="218" r="150" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+                <ellipse cx="300" cy="380" rx="96" ry="13" fill="#0A2440" fill-opacity=".14"/>
+                <path d="M318 98a122 122 0 1 0 104 186 132 132 0 0 1-104-186Z" fill="url(#g-gloss)" stroke="#0072BC" stroke-width="2.6" stroke-linejoin="round" filter="url(#f-lift)"/>
+                <path d="M262 142c-26 14-44 42-46 74" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+                <g fill="none" stroke="#0072BC" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M396 132h26l-26 30h26"/><path d="M444 92h18l-18 21h18"/><path d="M478 62h12l-12 14h12"/></g>
+                <path d="M128 296c30 70 124 102 214 82" fill="none" stroke="#00ADEF" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 14"/>
+                <g fill="#00ADEF"><circle cx="150" cy="118" r="5"/><circle cx="486" cy="300" r="5"/><path d="M196 66l4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/></g>
+                <g filter="url(#f-chip)"><rect x="436" y="318" width="112" height="76" rx="22" fill="#FFFFFF"/></g>
+                <use href="#x-tmj" x="468" y="332" width="48" height="48" color="#0072BC"/>
               </svg>
             </div>
             <div class="slide-cap">
@@ -280,7 +293,7 @@
           <button type="button" class="car-btn car-next" aria-label="Next slide"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button>
         </div>
       </div>
-      <p class="wrap car-note">The implant and aligner pictures are Facets Dental's own 3D images. The other four are illustrations, not photos of patients.</p>
+      <p class="wrap car-note">The implant, aligner and facial-growth pictures are Facets Dental's own images. The other three are illustrations, not photos of patients.</p>
       <p class="sr-only car-status" aria-live="polite" aria-atomic="true"></p>
     </section>
 
@@ -292,7 +305,7 @@
             <p class="eyebrow" data-reveal>Treatments, explained</p>
             <h2 id="explained-title" data-reveal="70">Tap a treatment to see what it involves</h2>
           </div>
-          <p class="section-lead" data-reveal="140">Plain answers in a few lines, who on the team does it, and a WhatsApp button to ask the clinic directly.</p>
+          <p class="section-lead" data-reveal="140">Plain answers in a few lines, the dentist who does it where Facets names one, and a WhatsApp button to ask the clinic directly.</p>
         </div>
 
         <div class="tiles" data-tiles>
@@ -326,7 +339,7 @@
           <article class="tile" id="t-veneer">
             <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="false" aria-controls="tp-veneer"><span class="tile-ico"><svg class="ico" aria-hidden="true"><use href="#x-veneer"/></svg></span><span class="tile-name">Veneers and laminates</span><span class="tile-line">For damaged or uneven front teeth</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
             <div class="tile-panel" id="tp-veneer"><div class="tile-inner">
-              <p>Veneers are thin shells fixed to the front of teeth to correct damaged, stained or uneven teeth. Facets also offers the Hollywood smile, a full set of veneers planned through smile design.</p>
+              <p>Veneers are thin shells fixed to the front of teeth to correct damaged, stained or uneven teeth. Facets also offers the Hollywood smile, planned through smile design.</p>
               <p class="tile-who"><b>On the team:</b> Dr. Seby Varghese, Aesthetic Dentist.</p>
               <div class="tile-actions"><a class="btn btn-blue btn-sm" href="https://wa.me/919020160160?text=Hello%20Facets%20Dental%2C%20I%27d%20like%20to%20ask%20about%20veneers." target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Ask about this on WhatsApp</a><button type="button" class="tile-close">Close</button></div>
             </div></div>
@@ -345,7 +358,7 @@
             <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="false" aria-controls="tp-white"><span class="tile-ico"><svg class="ico" aria-hidden="true"><use href="#x-white"/></svg></span><span class="tile-name">Whitening and smile brightening</span><span class="tile-line">For yellowed or stained teeth</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
             <div class="tile-panel" id="tp-white"><div class="tile-inner">
               <p>Teeth become yellowed or discoloured for many reasons. The dentist first checks what is causing it, then talks you through whitening or smile brightening. Tooth jewellery is also available.</p>
-              <p class="tile-who"><b>At the clinic:</b> done by the Facets dental surgeons.</p>
+              <p class="tile-who"><b>At the clinic:</b> the Facets dental team. Ask the front desk which dentist will see you.</p>
               <div class="tile-actions"><a class="btn btn-blue btn-sm" href="https://wa.me/919020160160?text=Hello%20Facets%20Dental%2C%20I%27d%20like%20to%20ask%20about%20teeth%20whitening." target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Ask about this on WhatsApp</a><button type="button" class="tile-close">Close</button></div>
             </div></div>
           </article>
@@ -354,7 +367,7 @@
             <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="false" aria-controls="tp-bond"><span class="tile-ico"><svg class="ico" aria-hidden="true"><use href="#x-bond"/></svg></span><span class="tile-name">Composite bonding</span><span class="tile-line">For stains, chips and small gaps</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
             <div class="tile-panel" id="tp-bond"><div class="tile-inner">
               <p>Tooth-coloured composite is shaped onto a tooth and hardened in place. It is used to correct specific problems like stained teeth, small chips or gaps between front teeth.</p>
-              <p class="tile-who"><b>At the clinic:</b> done by the Facets dental surgeons.</p>
+              <p class="tile-who"><b>At the clinic:</b> the Facets dental team. Ask the front desk which dentist will see you.</p>
               <div class="tile-actions"><a class="btn btn-blue btn-sm" href="https://wa.me/919020160160?text=Hello%20Facets%20Dental%2C%20I%27d%20like%20to%20ask%20about%20composite%20bonding." target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Ask about this on WhatsApp</a><button type="button" class="tile-close">Close</button></div>
             </div></div>
           </article>
@@ -363,7 +376,7 @@
             <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="false" aria-controls="tp-inlay"><span class="tile-ico"><svg class="ico" aria-hidden="true"><use href="#x-inlay"/></svg></span><span class="tile-name">Inlays and onlays</span><span class="tile-line">After damage or decay</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
             <div class="tile-panel" id="tp-inlay"><div class="tile-inner">
               <p>Inlays and onlays are two ways of restoring tooth structure after damage or decay. A piece is made to fit the tooth and then fixed in place.</p>
-              <p class="tile-who"><b>On the team:</b> Dr Sreeja Aravind MDS and the Facets dental surgeons.</p>
+              <p class="tile-who"><b>At the clinic:</b> the Facets dental team. Ask the front desk which dentist will see you.</p>
               <div class="tile-actions"><a class="btn btn-blue btn-sm" href="https://wa.me/919020160160?text=Hello%20Facets%20Dental%2C%20I%27d%20like%20to%20ask%20about%20inlays%20and%20onlays." target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Ask about this on WhatsApp</a><button type="button" class="tile-close">Close</button></div>
             </div></div>
           </article>
@@ -372,7 +385,7 @@
             <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="false" aria-controls="tp-denture"><span class="tile-ico"><svg class="ico" aria-hidden="true"><use href="#x-denture"/></svg></span><span class="tile-name">Dentures</span><span class="tile-line">Custom-made replacement teeth</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
             <div class="tile-panel" id="tp-denture"><div class="tile-inner">
               <p>Dentures are artificial replacements for missing teeth, custom made to fit your mouth. They can replace a few teeth or a full set.</p>
-              <p class="tile-who"><b>At the clinic:</b> done by the Facets dental team.</p>
+              <p class="tile-who"><b>At the clinic:</b> the Facets dental team. Ask the front desk which dentist will see you.</p>
               <div class="tile-actions"><a class="btn btn-blue btn-sm" href="https://wa.me/919020160160?text=Hello%20Facets%20Dental%2C%20I%27d%20like%20to%20ask%20about%20dentures." target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Ask about this on WhatsApp</a><button type="button" class="tile-close">Close</button></div>
             </div></div>
           </article>
@@ -381,7 +394,7 @@
             <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="false" aria-controls="tp-kids"><span class="tile-ico"><svg class="ico" aria-hidden="true"><use href="#x-kids"/></svg></span><span class="tile-name">Kids clinic and facial growth correction</span><span class="tile-line">For children and teens</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
             <div class="tile-panel" id="tp-kids"><div class="tile-inner">
               <p>Facets suggests bringing your child to the dentist along with the rest of the family. For growing children, facial growth correction and facial orthopaedics look at how the face and jaws develop.</p>
-              <p class="tile-who"><b>On the team:</b> Dr. Glodwin Antony, Orthodontist, with the Facets dental surgeons.</p>
+              <p class="tile-who"><b>At the clinic:</b> the Facets dental team. Ask the front desk which dentist will see you.</p>
               <div class="tile-actions"><a class="btn btn-blue btn-sm" href="https://wa.me/919020160160?text=Hello%20Facets%20Dental%2C%20I%27d%20like%20to%20ask%20about%20the%20kids%20clinic." target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Ask about this on WhatsApp</a><button type="button" class="tile-close">Close</button></div>
             </div></div>
           </article>
@@ -390,7 +403,7 @@
             <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="false" aria-controls="tp-tmj"><span class="tile-ico"><svg class="ico" aria-hidden="true"><use href="#x-tmj"/></svg></span><span class="tile-name">TM joint and pain</span><span class="tile-line">For jaw joint discomfort</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
             <div class="tile-panel" id="tp-tmj"><div class="tile-inner">
               <p>Temporomandibular joint disorder (TMJ) is a condition that causes pain and discomfort in the jaw joint. The dentist examines the joint and your bite, then talks through the options with you.</p>
-              <p class="tile-who"><b>On the team:</b> Dr. Hisham Ibrahim, Oral &amp; Maxillofacial Surgeon.</p>
+              <p class="tile-who"><b>At the clinic:</b> the Facets dental team. Ask the front desk which dentist will see you.</p>
               <div class="tile-actions"><a class="btn btn-blue btn-sm" href="https://wa.me/919020160160?text=Hello%20Facets%20Dental%2C%20I%27d%20like%20to%20ask%20about%20jaw%20joint%20pain." target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Ask about this on WhatsApp</a><button type="button" class="tile-close">Close</button></div>
             </div></div>
           </article>
@@ -399,7 +412,7 @@
             <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="false" aria-controls="tp-sleep"><span class="tile-ico"><svg class="ico" aria-hidden="true"><use href="#x-sleep"/></svg></span><span class="tile-name">Sleep clinic</span><span class="tile-line">For obstructive sleep apnoea</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
             <div class="tile-panel" id="tp-sleep"><div class="tile-inner">
               <p>Obstructive sleep apnoea (OSA) breaks the natural rhythm of sleep. It affects 2 to 4 percent of people, mainly men between 40 and 60. Ask about the dental side of its care.</p>
-              <p class="tile-who"><b>At the clinic:</b> the Facets sleep clinic team.</p>
+              <p class="tile-who"><b>At the clinic:</b> the Facets dental team. Ask the front desk which dentist will see you.</p>
               <div class="tile-actions"><a class="btn btn-blue btn-sm" href="https://wa.me/919020160160?text=Hello%20Facets%20Dental%2C%20I%27d%20like%20to%20ask%20about%20the%20sleep%20clinic." target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Ask about this on WhatsApp</a><button type="button" class="tile-close">Close</button></div>
             </div></div>
           </article>
@@ -408,29 +421,26 @@
       </div>
     </section>
 
-    <!-- Smile design approach + first visit -->
+    <!-- Smile design approach + first visit: their tagline as a pull-quote, four steps full width -->
     <section class="section" id="smile-design" aria-labelledby="sd-title">
-      <div class="wrap sd-grid">
-        <div class="sd-art" data-reveal>
-          <div class="shell">
-            <picture>
-              <source srcset="assets/photos/facets-team.webp" type="image/webp">
-              <img src="assets/photos/facets-team.jpg" width="720" height="900" loading="lazy" decoding="async" alt="A dentist from the Facets Dental team in blue scrubs, smiling">
-            </picture>
+      <div class="wrap">
+        <div class="sd-head">
+          <div class="sd-intro">
+            <p class="eyebrow" data-reveal>Ultimate Smile Design</p>
+            <h2 id="sd-title" data-reveal="70">A partnership in four steps</h2>
+            <p class="section-lead" data-reveal="140">Facets plans each smile around facial aesthetics, digital treatment planning, dental function and what you want. Your first visit is mainly a conversation.</p>
           </div>
-          <p class="sd-quote">"Every face is unique. Every smile deserves an individual approach."</p>
+          <figure class="sd-quote" data-reveal="120">
+            <blockquote><p>Advanced Dentistry. <em>Personalised Smile Design.</em></p></blockquote>
+            <figcaption>From the Facets Dental homepage</figcaption>
+          </figure>
         </div>
-        <div class="sd-copy">
-          <p class="eyebrow" data-reveal>Ultimate Smile Design</p>
-          <h2 id="sd-title" data-reveal="70">A partnership in four steps</h2>
-          <p class="section-lead" data-reveal="140">Facets plans each smile around facial aesthetics, digital treatment planning, dental function and what you want. Your first visit is mainly a conversation.</p>
-          <ol class="steps">
-            <li data-reveal="60"><span class="step-n">1</span><div><h3>Listening and understanding you</h3><p>The dentist hears what you want and examines you. X-rays or blood tests are suggested only if needed.</p></div></li>
-            <li data-reveal="120"><span class="step-n">2</span><div><h3>Options and recommendations</h3><p>You see the treatment options with what each involves, and an estimate is prepared.</p></div></li>
-            <li data-reveal="180"><span class="step-n">3</span><div><h3>Treatment planning and execution</h3><p>You get time to think it over. Treatment starts only once you consent.</p></div></li>
-            <li data-reveal="240"><span class="step-n">4</span><div><h3>Regular check-ups and recall</h3><p>Facets suggests a visit every 6 months, with email or text reminders.</p></div></li>
-          </ol>
-        </div>
+        <ol class="steps">
+          <li data-reveal="60"><span class="step-n">1</span><div><h3>Listening and understanding you</h3><p>The dentist hears what you want and examines you. X-rays or blood tests are suggested only if needed.</p></div></li>
+          <li data-reveal="120"><span class="step-n">2</span><div><h3>Options and recommendations</h3><p>You see the treatment options with what each involves, and an estimate is prepared.</p></div></li>
+          <li data-reveal="180"><span class="step-n">3</span><div><h3>Treatment planning and execution</h3><p>You get time to think it over. Treatment starts only once you consent.</p></div></li>
+          <li data-reveal="240"><span class="step-n">4</span><div><h3>Regular check-ups and recall</h3><p>Facets suggests a visit every 6 months, with email or text reminders.</p></div></li>
+        </ol>
       </div>
     </section>
 
@@ -463,23 +473,30 @@
 
         <div class="doc-grid">
           <article class="doc-card" data-reveal="60">
+            <div class="doc-mini"><picture><source srcset="assets/photos/dr-sreeja-aravind.webp" type="image/webp"><img src="assets/photos/dr-sreeja-aravind.jpg" width="720" height="900" loading="lazy" decoding="async" alt="Dr Sreeja Aravind MDS"></picture></div>
+            <h3>Dr Sreeja Aravind MDS</h3><p>Head of Clinical Services, Periodontics &amp; Implantology, Crown &amp; Bridges</p>
+          </article>
+          <article class="doc-card" data-reveal="120">
             <div class="doc-mini"><picture><source srcset="assets/photos/dr-ann-mary-mathew.webp" type="image/webp"><img src="assets/photos/dr-ann-mary-mathew.jpg" width="720" height="900" loading="lazy" decoding="async" alt="Dr. Ann Mary Mathew"></picture></div>
             <h3>Dr. Ann Mary Mathew</h3><p>Dental Surgeon</p>
           </article>
-          <article class="doc-card" data-reveal="120">
-            <div class="doc-mini doc-mono" aria-hidden="true"><span>SA</span></div>
-            <h3>Dr Sreeja Aravind MDS</h3><p>Head of Clinical Services, Periodontics &amp; Implantology, Crown &amp; Bridges</p>
-          </article>
-          <article class="doc-card" data-reveal="180">
-            <div class="doc-mini doc-mono" aria-hidden="true"><span>HI</span></div>
-            <h3>Dr. Hisham Ibrahim</h3><p>Oral &amp; Maxillofacial Surgeon / Implantologist</p>
-          </article>
-          <article class="doc-card" data-reveal="240">
-            <div class="doc-mini doc-mono" aria-hidden="true"><span>GA</span></div>
-            <h3>Dr. Glodwin Antony</h3><p>Orthodontist</p>
-          </article>
+          <div class="doc-spec" data-reveal="180">
+            <p class="doc-spec-h">Specialists on the team</p>
+            <ul class="spec-list">
+              <li class="spec"><span class="spec-mono" aria-hidden="true">HI</span><div><h3>Dr. Hisham Ibrahim</h3><p>Oral &amp; Maxillofacial Surgeon / Implantologist</p></div></li>
+              <li class="spec"><span class="spec-mono" aria-hidden="true">GA</span><div><h3>Dr. Glodwin Antony</h3><p>Orthodontist</p></div></li>
+            </ul>
+            <div class="doc-also">
+              <p class="doc-spec-h">Dental surgeons on the team</p>
+              <ul class="also-list">
+                <li>Dr. Resmi Jimmy</li>
+                <li>Dr. Erica Edwards</li>
+                <li>Dr. Alina Thomas</li>
+                <li>Dr. Arya <span>(Aluva)</span></li>
+              </ul>
+            </div>
+          </div>
         </div>
-        <p class="doc-also" data-reveal>Also on the Facets team: Dr. Resmi Jimmy, Dr. Erica Edwards and Dr. Alina Thomas, Dental Surgeons, and Dr. Arya, Dental Surgeon at Aluva.</p>
       </div>
     </section>
 
@@ -607,6 +624,8 @@
             </div>
             <div class="chat-log" id="chat-log" aria-live="polite">
               <p class="msg msg-bot">Hello! Ask me about timings, location, doctors or treatments at Facets Dental, Kadavanthra.</p>
+              <p class="msg msg-me">Are you open on Saturday?</p>
+              <p class="msg msg-bot">Kadavanthra is open Monday to Saturday, 10 am to 6 pm. For Sundays or evenings in Kochi City, please call first to confirm a session.</p>
             </div>
             <div class="chat-quick">
               <button type="button" data-q="What are your timings?">Timings</button>
@@ -614,6 +633,7 @@
               <button type="button" data-q="Do you do dental implants?">Implants</button>
               <button type="button" data-q="Who is the orthodontist?">Orthodontist</button>
               <button type="button" data-q="How do I book?">Booking</button>
+              <button type="button" data-q="How much does an implant cost?">Fees</button>
             </div>
             <form class="chat-form" id="chat-form">
               <label class="sr-only" for="chat-in">Type a question</label>
@@ -702,6 +722,7 @@
           </ul>
           <div class="visit-ctas" data-reveal="260">
             <a class="btn btn-blue" href="https://www.google.com/maps/search/?api=1&amp;query=Facets%20Dental%20Ponneth%20Temple%20Road%20Kadavanthra%20Kochi" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg>Open in Google Maps</a>
+            <a class="btn btn-line btn-360" href="https://thefacets.com/360-degree-view" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-360"/></svg>Look inside: 360° view of the clinic</a>
             <a class="btn btn-line" href="https://wa.me/919020160160?text=Hello%20Facets%20Dental%2C%20please%20share%20directions%20to%20the%20Kadavanthra%20clinic." target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Ask for directions</a>
           </div>
         </div>

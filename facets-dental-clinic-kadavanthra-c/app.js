@@ -122,6 +122,16 @@
     var hovering = false, focused = false, visible = true;
     controls.hidden = false;
     root.classList.add("is-enhanced");
+    // Slides sit off to the side, where native lazy loading waits until a swipe reaches them: load them once the strip is near.
+    var lazy = $$('img[loading="lazy"]', track);
+    if (lazy.length && "IntersectionObserver" in window) {
+      var lio = new IntersectionObserver(function (en) {
+        if (!en[0].isIntersecting) return;
+        lazy.forEach(function (img) { img.loading = "eager"; });
+        lio.disconnect();
+      }, { rootMargin: "600px 0px" });
+      lio.observe(root);
+    }
     if (toggle && !auto) toggle.hidden = true;
 
     var pad = function () { return parseFloat(getComputedStyle(track).paddingLeft) || 0; };
@@ -262,18 +272,23 @@
 
   // ---------- AI receptionist demo: scripted, offline, answers only from the clinic's facts ----------
   var log = $("#chat-log"), chatForm = $("#chat-form"), input = $("#chat-in");
+  // Order matters: the first rule that matches answers. Fee questions come first so "How much does an implant cost?"
+  // never gets a treatment "Yes". Facets' clinical policy: an estimate follows the first examination; no prices online.
+  var FALLBACK = "I don't have that detail. I'll pass this to the front desk: please WhatsApp +91 90201 60160 and the team will reply.";
   var ANSWERS = [
+    [/\b(cost|costs|costing|price|prices|pricing|fee|fees|charge|charges|charged|how much|rate|rates|emi|expense|expensive|afford|affordable)\b/i, "Fees depend on your treatment plan. After the first examination, Facets prepares an estimate for you to think over. For questions about payment options, please call 90201 60160."],
     [/time|timing|hour|open|close|when|sunday/i, "Kadavanthra is open Monday to Saturday, 10 am to 6 pm. For Sundays or evenings in Kochi City, please call first to confirm a session."],
     [/where|location|address|map|direction|reach|find/i, "Facets Dental is on Ponneth Temple Rd, opposite Ponneth Temple, near Giridhar Eye Care, Elamkulam, Kadavanthra, Kochi 682020. The Visit section has a Google Maps button."],
     [/implant|missing|crown|bridge|denture/i, "Yes. Facets offers dental implants, crowns, bridges and dentures. Dr. Hisham Ibrahim (Oral & Maxillofacial Surgeon / Implantologist) and Dr Sreeja Aravind MDS (Periodontics & Implantology) are on the team."],
     [/ortho|brace|align|straight/i, "Dr. Glodwin Antony is the orthodontist. Facets offers braces and clear aligners, including its own D4K Smile Aligner centre in Panampilly Nagar."],
     [/book|appoint|whatsapp|call|phone|number|contact/i, "You can WhatsApp +91 90201 60160 or call the Kadavanthra clinic on 86062 29997. The booking steps on this page write the message for you."],
+    // Root canal is not on their treatment list, so it goes to the front desk instead of the team list.
+    [/root canal|endodont/i, FALLBACK],
     [/doctor|dentist|seby|founder|team/i, "Facets was founded in 2010 by Dr. Seby Varghese, BDS, Aesthetic Dentist. The team includes Dr Sreeja Aravind MDS, Dr. Ann Mary Mathew, Dr. Hisham Ibrahim and Dr. Glodwin Antony."],
-    [/smile|veneer|white|design|laminate|bond/i, "Facets offers smile analysis and digital smile design, veneers and laminates, composite bonding, whitening and smile brightening, planned with Dr. Seby Varghese."],
+    [/smile|veneer|white|design|laminate|bond/i, "Facets offers smile analysis and digital smile design, veneers and laminates, composite bonding, whitening and smile brightening. The founder, Dr. Seby Varghese, is an Aesthetic Dentist."],
     [/kid|child|son|daughter/i, "Yes, there is a kids and teen clinic, including braces and facial growth correction. Facets suggests bringing children along with the rest of the family."],
-    [/park|wifi|wi-fi|card|emi|financ|pay/i, "The clinic lists ample car parking, Wi-Fi, easy financial options and all major credit cards. For details on payment options, please call 90201 60160."]
+    [/park|wifi|wi-fi|\bcards?\b|financ|\bpay/i, "The clinic lists ample car parking, Wi-Fi, easy financial options and all major credit cards. For details on payment options, please call 90201 60160."]
   ];
-  var FALLBACK = "I don't have that detail. I'll pass this to the front desk: please WhatsApp +91 90201 60160 and the team will reply.";
   function add(text, who) {
     var p = document.createElement("p");
     p.className = "msg " + (who === "me" ? "msg-me" : "msg-bot");
