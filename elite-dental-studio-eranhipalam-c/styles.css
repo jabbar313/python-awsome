@@ -589,3 +589,8 @@ html:not(.js) .step__nav [data-next], html:not(.js) .step__nav [data-back], html
   .band__pic img { transform: none !important; }
   .tx-card.is-opening .tx-card__media::after, .tx-card.is-opening .tx-card__media img, .tx-card.is-opening .tx-card__name, .tx-card.is-opening .tx-card__sum { animation: none; }
 }
+
+/* Their own logo (King, 30 Dec): it carries the name, so only our place line stays beside it */
+.brand__logo{height:54px;width:auto;flex:none;display:block}
+@media (max-width:600px){.brand__logo{height:44px}}
+.site-foot__logo{height:76px;width:auto;display:block;margin-bottom:16px}
