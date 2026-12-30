@@ -471,3 +471,9 @@ html:not(.js) .step + .step { margin-top: 26px; padding-top: 22px; border-top: 1
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* Their own logo (King, 30 Dec): their transparent logo file; it carries the name, so our text name beside it is dropped */
+.brand__logo{height:54px;width:auto;flex:none;display:block}
+@media (max-width:600px){.brand__logo{height:44px}}
+.foot-logo-tile{display:inline-block;background:#FFFFFF;border-radius:12px;padding:8px 12px;margin-bottom:16px}
+.site-foot__logo{height:64px;width:auto;display:block}
