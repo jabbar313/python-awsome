@@ -497,3 +497,9 @@ h1, h2, h3, p { margin: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) { .tx__veil { display: none; } .tx__media img, .spec__media img, .tx__arrow { transition: none; } }
+
+/* Their own logo (King, 30 Dec): their logo file on its white ground, shown as a neat tile */
+.brand__logo{height:54px;width:auto;flex:none;display:block;box-sizing:border-box;padding:4px 6px;background:#fff;border-radius:10px;box-shadow:0 0 0 1px rgba(11,27,51,.07)}
+@media (max-width:600px){.brand__logo{height:46px;padding:3px 5px}}
+.foot-logo-tile{display:inline-block;background:#FFFFFF;border-radius:12px;padding:8px 10px;margin-bottom:16px}
+.site-foot__logo{height:84px;width:auto;display:block}
