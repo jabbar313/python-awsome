@@ -87,19 +87,38 @@
     }, { rootMargin: '0px 0px -6% 0px' });
     $$('.reveal, .sec-head > .eyebrow, .chips').forEach(function (el) { io.observe(el); });
 
-    /* Treatment tiles rise one by one (~260 ms apart) as they scroll in */
-    var nextAt = 0;
+    /* Treatment tiles: slow opener (STD-29DEC). One after another (~150 ms apart), each tile rises gently, then its
+       3D picture is unveiled by a soft curtain (CSS, .is-opening), then the title and one-line explanation fade in.
+       Runs once per tile, only for tiles still below the fold at load. Those tiles wait hidden (inline style, set
+       here, so the page still shows everything with JS off) until they reach the viewport. */
+    var OPEN = 'cubic-bezier(.22, 1, .36, 1)', STAGGER = 150, nextAt = 0;
+    var openTile = function (el, delay) {
+      el.style.removeProperty('opacity');
+      el.style.setProperty('--tile-delay', (delay + 160) + 'ms');
+      el.classList.add('is-opening');
+      var opened = function () { el.classList.remove('is-opening'); }, img = $('.tx__media img', el);
+      if (img) img.addEventListener('animationend', opened, { once: true });
+      setTimeout(opened, delay + 160 + 1100 + 2600);
+      anim(el, [{ opacity: 0, transform: 'translateY(44px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 950, delay: delay, easing: OPEN, fill: 'backwards' });
+      $$('h3, .tx__short, .tx__tag, .tx__no', el).forEach(function (t, k) {
+        anim(t, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: delay + 560 + k * 70, easing: OPEN, fill: 'backwards' });
+      });
+    };
     var txIo = new IntersectionObserver(function (entries) {
       entries.filter(function (e) { return e.isIntersecting; })
         .sort(function (a, b) { return a.target.compareDocumentPosition(b.target) & 2 ? 1 : -1; })
         .forEach(function (en) {
           txIo.unobserve(en.target);
           var now = performance.now(), start = Math.max(now, nextAt);
-          nextAt = start + 260;
-          anim(en.target, [{ opacity: 0, transform: 'translateY(34px)' }, { opacity: 1, transform: 'none' }], { duration: 760, delay: start - now, easing: EASE, fill: 'backwards' });
+          nextAt = start + STAGGER;
+          openTile(en.target, start - now);
         });
-    }, { rootMargin: '0px 0px -4% 0px' });
-    $$('.tx').forEach(function (el) { txIo.observe(el); });
+    }, { rootMargin: '0px 0px -2% 0px' });
+    $$('.tx').forEach(function (el) {
+      if (!el.animate || el.getBoundingClientRect().top < window.innerHeight) return;
+      el.style.opacity = '0';
+      txIo.observe(el);
+    });
   }
 
   /* ---------- Treatment filter ---------- */
@@ -115,6 +134,112 @@
         if (show && !was) anim(t, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: (i % 6) * 40, easing: EASE, fill: 'backwards' });
       });
     });
+  });
+
+  /* ---------- Scroll-linked strip (STD-29DEC): the "From abroad" steps ----------
+     With motion allowed, the rail pins and page scroll slides the track sideways (scrolling up slides it back), then
+     releases. One passive, rAF-throttled scroll listener maps progress 0..1 across the pin to a translate3d on the
+     track; the wheel is never intercepted. Drag or swipe sideways, the arrows and the arrow keys all move the page to
+     the matching point, so they stay in sync. Reduced motion (or no JS): a plain swipeable snap row. */
+  $$('[data-strip]').forEach(function (rail) {
+    var pin = $('.rail__pin', rail), view = $('.rail__view', rail), track = $('.rail__track', rail);
+    var cards = Array.prototype.slice.call(track.children), now = $('[data-strip-now]', rail), barEl = $('[data-strip-bar]', rail);
+    var prevB = $('[data-strip-prev]', rail), nextB = $('[data-strip-next]', rail), head = $('.rail__head', rail);
+    var pinned = !reduced && typeof requestAnimationFrame === 'function' && !!(window.CSS && CSS.supports && CSS.supports('position', 'sticky'));
+    var travel = 0, curX = 0, pinTop = 0, raf = 0;
+    var padL = function () { return cards[0].offsetLeft; };
+    var posX = function () { return pinned ? curX : view.scrollLeft; };
+    var maxX = function () { return pinned ? travel : view.scrollWidth - view.clientWidth; };
+    // Pinned, the steps sit at even stops across the travel (a short strip can be shorter than one card's width).
+    var cardX = function (i) { return pinned ? travel * i / (cards.length - 1) : Math.max(0, Math.min(maxX(), cards[i].offsetLeft - padL())); };
+    var railY = function () { return window.pageYOffset + rail.getBoundingClientRect().top - pinTop; };
+    function current() {
+      if (pinned) return travel ? Math.round(curX / travel * (cards.length - 1)) : 0;
+      if (posX() >= maxX() - 4) return cards.length - 1;
+      var i = 0; cards.forEach(function (c, k) { if (cardX(k) <= posX() + 8) i = k; });
+      return i;
+    }
+    function paintUi() {
+      var seen = pinned ? (curX + view.clientWidth) / track.offsetWidth : (view.scrollLeft + view.clientWidth) / view.scrollWidth;
+      now.textContent = ('0' + (current() + 1)).slice(-2);
+      barEl.style.transform = 'scaleX(' + Math.min(1, seen).toFixed(4) + ')';
+      prevB.disabled = posX() <= 4;
+      nextB.disabled = posX() >= maxX() - 4;
+    }
+    function goCard(i) {
+      i = Math.max(0, Math.min(cards.length - 1, i));
+      if (pinned) window.scrollTo({ top: railY() + cardX(i), behavior: 'smooth' });
+      else view.scrollTo({ left: cardX(i), behavior: reduced ? 'auto' : 'smooth' });
+    }
+    prevB.addEventListener('click', function () { goCard(current() - 1); });
+    nextB.addEventListener('click', function () { goCard(current() + 1); });
+    view.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); goCard(current() + (e.key === 'ArrowRight' ? 1 : -1)); }
+    });
+
+    if (!pinned) {
+      view.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; paintUi(); }); }, { passive: true });
+      window.addEventListener('resize', paintUi);
+      paintUi();
+      return;
+    }
+    rail.classList.add('is-pinned');
+    // Progress comes from the rail's live position, so a change in height above it never knocks the strip out of step.
+    var paint = function () {
+      var p = travel ? Math.min(1, Math.max(0, (pinTop - rail.getBoundingClientRect().top) / travel)) : 0;
+      curX = p * travel;
+      track.style.transform = 'translate3d(' + (-curX).toFixed(1) + 'px, 0, 0)';
+      paintUi();
+    };
+    var bottomBar = $('.bottombar');
+    var measure = function () {
+      var bh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bh')) || 0;
+      var top = Math.max(header.getBoundingClientRect().bottom, bh) + 16;
+      var bar = bottomBar && getComputedStyle(bottomBar).display !== 'none' ? bottomBar.offsetHeight + 8 : 0;
+      var room = window.innerHeight - bar - 12;
+      // The heading rides in the pin when heading + strip fit on one screen; on short or narrow screens it sits above.
+      if (head) {
+        if (head.parentNode !== pin) pin.insertBefore(head, pin.firstChild);
+        if (pin.offsetHeight > room - top) rail.parentNode.insertBefore(head, rail);
+      }
+      pinTop = Math.round(Math.max(top, (room - pin.offsetHeight) / 2));
+      rail.style.setProperty('--pin-top', pinTop + 'px');
+      travel = Math.max(0, track.offsetWidth - view.clientWidth);
+      rail.style.height = (pin.offsetHeight + travel) + 'px';
+      paint();
+    };
+    window.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; paint(); }); }, { passive: true });
+    window.addEventListener('resize', function () { requestAnimationFrame(measure); });
+    window.addEventListener('load', measure);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+    measure();
+
+    // Drag with a mouse, or swipe sideways with a finger (touch-action: pan-y leaves vertical scrolling to the
+    // browser): the page scrolls by the same distance inside the pin, so the strip follows the pointer.
+    var drag = null, swallowClick = false;
+    view.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      drag = { id: e.pointerId, x: e.clientX, y0: window.pageYOffset, moved: false };
+    });
+    view.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      if (!drag.moved) {
+        if (Math.abs(dx) < 6) return;
+        drag.moved = true; view.classList.add('is-dragging');
+        try { view.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      }
+      var top = railY();
+      window.scrollTo({ top: Math.max(top, Math.min(top + travel, drag.y0 - dx)), behavior: 'instant' });
+    });
+    var endDrag = function (e) {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      swallowClick = drag.moved; drag = null; view.classList.remove('is-dragging');
+      if (swallowClick) setTimeout(function () { swallowClick = false; }, 0);
+    };
+    view.addEventListener('pointerup', endDrag);
+    view.addEventListener('pointercancel', endDrag);
+    view.addEventListener('click', function (e) { if (swallowClick) { e.preventDefault(); e.stopPropagation(); } }, true);
   });
 
   /* ---------- Side sheet ---------- */
@@ -134,7 +259,8 @@
     $('#sheet-tag').textContent = d.tag;
     $('#sheet-title').textContent = d.title;
     $('#sheet-text').textContent = d.text;
-    $('#sheet-glyph').setAttribute('href', '#g-' + id);
+    var pic = $('.tx[data-id="' + id + '"] .tx__media img');
+    if (pic) $('#sheet-pic').src = pic.currentSrc || pic.src;
     var slot = $('#sheet-slot'); slot.textContent = d.slot; slot.hidden = !d.slot;
     $('#sheet-wa').href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent('Hello SMO Smile Makeover, I would like to know more about ' + d.title + '.');
     stopRunning();

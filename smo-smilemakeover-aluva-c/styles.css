@@ -215,17 +215,20 @@ html:not(.js) .t-open__hours { display: none; }
 
 .tx-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .tx {
-  position: relative; display: flex; flex-direction: column; min-height: 248px; padding: 24px 24px 22px; border-radius: var(--r-lg);
+  position: relative; display: flex; flex-direction: column; padding: 8px 8px 22px; border-radius: var(--r-lg);
   background: var(--card); box-shadow: inset 0 0 0 1px var(--line), 0 18px 40px -32px rgba(29, 14, 3, .35);
   transition: transform .6s var(--ease), box-shadow .6s var(--ease);
 }
 .tx[hidden] { display: none; }
 .tx:hover { transform: translateY(-4px); box-shadow: inset 0 0 0 1px rgba(17, 109, 255, .3), 0 26px 50px -30px rgba(17, 109, 255, .45); }
 .tx--feature { grid-column: span 2; background: linear-gradient(150deg, var(--tint), #F7F2EC); }
-.tx__no { position: absolute; top: 22px; right: 24px; font: 500 .8rem/1 var(--sans); letter-spacing: .1em; color: var(--ink-2); }
-.tx__glyph { width: 58px; height: 58px; padding: 10px; border-radius: 18px; background: var(--tint); fill: none; stroke: var(--blue-ink); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; margin-bottom: auto; }
-.tx--feature .tx__glyph { background: #fff; width: 72px; height: 72px; }
-.tx h3 { font-size: 1.34rem; line-height: 1.2; margin: 22px 0 8px; }
+.tx__no { position: absolute; z-index: 2; top: 18px; right: 18px; padding: 6px 9px; border-radius: 999px; background: rgba(255, 255, 255, .9); font: 500 .8rem/1 var(--sans); letter-spacing: .1em; color: var(--ink-2); }
+/* STD-29DEC: every tile shows a soft 3D picture (assets/3d/), in place of the old thin-line glyph */
+.tx__media { position: relative; display: block; aspect-ratio: 3 / 2; border-radius: calc(var(--r-lg) - 6px); overflow: hidden; background: linear-gradient(160deg, #FFFFFF 0%, var(--tint) 100%); }
+.tx__media img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 1.1s var(--ease); }
+.tx:hover .tx__media img { transform: scale(1.04); }
+.tx > h3, .tx__short, .tx__more, .tx__slot, .tx__tag { margin-inline: 16px; }
+.tx h3 { font-size: 1.34rem; line-height: 1.2; margin-top: 18px; margin-bottom: 8px; padding-right: 30px; }
 .tx--feature h3 { font-size: clamp(1.6rem, 1.2rem + 1vw, 2rem); }
 .tx__open { all: unset; cursor: pointer; }
 .tx__open::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
@@ -234,7 +237,7 @@ html:not(.js) .t-open__hours { display: none; }
 .tx__more, .tx__slot { font-size: .92rem; color: var(--ink-2); margin: 0 0 12px; }
 .tx__slot { font-weight: 500; color: var(--blue-deep); }
 .js .tx__more, .js .tx__slot { display: none; }
-.tx__tag { align-self: flex-start; font: 600 .7rem/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); padding: 7px 10px; border-radius: 999px; background: rgba(29, 14, 3, .05); }
+.tx__tag { align-self: flex-start; margin-top: auto; font: 600 .7rem/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); padding: 7px 10px; border-radius: 999px; background: rgba(29, 14, 3, .05); }
 .js .tx h3::after {
   content: '+'; position: absolute; right: 18px; bottom: 16px; width: 36px; height: 36px; border-radius: 50%;
   display: grid; place-items: center; font: 400 1.3rem/1 var(--sans); color: var(--blue-ink); background: var(--tint);
@@ -242,6 +245,24 @@ html:not(.js) .t-open__hours { display: none; }
 }
 .js .tx:hover h3::after { transform: rotate(90deg); background: var(--blue); color: #fff; }
 .js .tx--feature h3::after { background: #fff; }
+@media (min-width: 641px) {
+  .tx--feature { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto auto auto auto minmax(0, 1fr); column-gap: 8px; }
+  .tx--feature .tx__media { grid-column: 1; grid-row: 1 / -1; aspect-ratio: auto; min-height: 250px; }
+  .tx--feature > h3, .tx--feature > p { grid-column: 2; }
+  .tx--feature > h3 { margin-top: 58px; }
+  .tx--feature .tx__tag { grid-column: 2; grid-row: 5; align-self: end; justify-self: start; }
+}
+
+/* ---------- STD-29DEC: slow opener for treatment tiles ----------
+   app.js adds .is-opening as a tile comes into view: the tile rises (WAAPI), then this soft curtain lifts off the
+   3D picture while the picture settles, then the title and the one-line explanation fade in (WAAPI).
+   Fill mode is backwards only, so nothing here can leave a tile covered once its opening has run; app.js then drops
+   .is-opening, so hiding and showing a tile with the filter chips never replays it. Transforms only (no blur). */
+.tx__media::after { content: ''; position: absolute; inset: 0; background: linear-gradient(170deg, #F6F8FC 0%, #D9E4F7 100%); transform: scaleY(0); transform-origin: 50% 0%; pointer-events: none; }
+.tx.is-opening .tx__media::after { animation: tx-curtain 1s cubic-bezier(.65, 0, .15, 1) backwards; animation-delay: var(--tile-delay, 0ms); }
+.tx.is-opening .tx__media img { animation: tx-settle 1.1s cubic-bezier(.22, 1, .36, 1) backwards; animation-delay: var(--tile-delay, 0ms); }
+@keyframes tx-curtain { from { transform: scaleY(1); } to { transform: scaleY(0); } }
+@keyframes tx-settle { from { transform: scale(1.12) translateY(12px); } to { transform: none; } }
 
 /* ---------- Side sheet ---------- */
 html.sheet-open { overflow: hidden; }
@@ -258,7 +279,7 @@ html.sheet-open { overflow: hidden; }
 .sheet__close { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px 8px 12px; border: 0; border-radius: 999px; background: var(--tint); color: var(--ink); font: 600 .9rem/1 var(--sans); cursor: pointer; transition: background-color .4s var(--ease); }
 .sheet__close:hover { background: #DCE4F2; }
 .sheet__body { padding: 10px 26px 32px; }
-.sheet__glyph { width: 96px; height: 96px; padding: 16px; border-radius: 28px; background: var(--tint); fill: none; stroke: var(--blue-ink); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; margin: 8px 0 22px; }
+.sheet__pic { display: block; width: 100%; max-width: 340px; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 24px; background: linear-gradient(160deg, #FFFFFF 0%, var(--tint) 100%); margin: 8px 0 22px; }
 .sheet h3 { font-size: clamp(1.8rem, 1.4rem + 1vw, 2.3rem); line-height: 1.1; margin-bottom: 14px; }
 .sheet__body > p { color: var(--ink-2); font-size: 1.02rem; }
 .sheet__slot { display: inline-block; padding: 8px 12px; border-radius: 12px; background: var(--warm-soft); color: var(--esp) !important; font-size: .9rem !important; font-weight: 500; }
@@ -280,7 +301,7 @@ html.sheet-open { overflow: hidden; }
 .facts__note { font-size: .82rem !important; }
 
 /* ---------- From abroad ---------- */
-.abroad { background: var(--esp); color: var(--cream); border-radius: clamp(28px, 4vw, 48px); margin-inline: clamp(8px, 1.6vw, 24px); position: relative; overflow: hidden; }
+.abroad { background: var(--esp); color: var(--cream); border-radius: clamp(28px, 4vw, 48px); margin-inline: clamp(8px, 1.6vw, 24px); position: relative; overflow: hidden; overflow: clip; }
 .abroad::before { content: ''; position: absolute; width: 900px; height: 900px; right: -320px; top: -420px; border-radius: 50%; border: 1px solid rgba(17, 109, 255, .5); box-shadow: 0 0 0 70px rgba(255, 246, 239, .018), 0 0 0 140px rgba(255, 246, 239, .014); pointer-events: none; }
 .abroad h2 em { color: var(--warm); }
 .sec-head--dark .sec-head__lede { color: var(--cream-2); }
@@ -292,6 +313,32 @@ html.sheet-open { overflow: hidden; }
 .journey ul { margin: 0; padding: 0; list-style: none; }
 .journey ul li { position: relative; padding-left: 20px; margin-bottom: 10px; color: var(--cream-2); font-size: .97rem; line-height: 1.5; }
 .journey ul li::before { content: ''; position: absolute; left: 0; top: .62em; width: 8px; height: 1.5px; background: var(--warm); }
+/* ---------- STD-29DEC: scroll-linked strip (the three "From abroad" steps) ----------
+   Base (no JS / reduced motion): a plain swipeable snap row. With motion, app.js adds .is-pinned and gives the rail the
+   pin's height plus the strip's overflow; the pin sticks for that distance while page scroll slides the track sideways
+   with translate3d (scrolling up slides it back), then releases. Drag/swipe and the arrows move the page to match. */
+.rail { position: relative; }
+.rail__view { --pad: max(clamp(16px, 3.2vw, 40px), calc((100% - 1360px) / 2 + clamp(16px, 3.2vw, 40px)));
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--pad); scrollbar-width: none; outline-offset: -4px; }
+.rail__view::-webkit-scrollbar { display: none; }
+.journey.rail__track { display: flex; align-items: stretch; gap: 16px; width: max-content; padding: 4px var(--pad) 6px; }
+.rail__track .journey__step { flex: none; width: clamp(300px, 40vw, 580px); scroll-snap-align: start; }
+.rail__pin > .rail__head .sec-head { margin-bottom: clamp(26px, 2.6vw, 34px); }
+.rail__ctrl { display: flex; align-items: center; gap: 12px; margin-top: 22px; }
+.rail__count { margin: 0 6px 0 0; font: 600 .9rem/1 var(--sans); color: var(--cream-2); font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+.rail__count span { color: var(--warm); }
+.rail__bar { flex: 1; height: 2px; border-radius: 2px; background: rgba(255, 246, 239, .16); overflow: hidden; }
+.rail__bar span { display: block; height: 100%; background: var(--warm); transform-origin: 0 50%; transform: scaleX(.33); }
+.rail__btn { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(255, 246, 239, .24); background: transparent; color: var(--cream); cursor: pointer; transition: background-color .4s var(--ease), color .4s var(--ease); }
+.rail__btn:hover { background: var(--cream); color: var(--esp); }
+.rail__btn:disabled { opacity: .4; cursor: default; background: transparent; color: var(--cream); }
+.rail__btn .ic { width: 20px; height: 20px; }
+.rail__btn[data-strip-prev] .ic { transform: rotate(180deg); }
+.rail.is-pinned .rail__pin { position: sticky; top: var(--pin-top, 140px); }
+.rail.is-pinned .rail__view { overflow: hidden; overflow: clip; scroll-snap-type: none; touch-action: pan-y; cursor: grab; }
+.rail.is-pinned .rail__view.is-dragging { cursor: grabbing; }
+.rail.is-pinned .rail__view.is-dragging * { -webkit-user-select: none; user-select: none; }
+.rail.is-pinned .rail__track { will-change: transform; }
 .abroad__foot { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 24px; margin-top: 34px; }
 .abroad__foot p { margin: 0; font-size: .88rem; color: var(--cream-2); }
 
@@ -449,6 +496,7 @@ html:not(.js) .chat { display: none; }
   .doctor__photo { justify-self: start; max-width: 380px; transform: none; }
   .book__intro { position: static; }
   .journey { grid-template-columns: minmax(0, 1fr); }
+  .rail__track .journey__step { width: min(84vw, 520px); min-height: 0; }
   .footer__grid { grid-template-columns: 1fr 1fr; }
   .footer__grid > div:first-child { grid-column: 1 / -1; }
   .bottombar {
@@ -493,6 +541,9 @@ html:not(.js) .chat { display: none; }
   .tx-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .tx--feature { grid-column: auto; }
   .tx { min-height: 0; }
+  .journey.rail__track { gap: 12px; }
+  .rail__btn { width: 44px; height: 44px; }
+  .sheet__pic { max-width: 220px; margin: 0 0 16px; }
   .opts { grid-template-columns: 1fr 1fr; }
   .opts--session { grid-template-columns: 1fr; }
   .fields { grid-template-columns: 1fr; }
@@ -516,4 +567,5 @@ html:not(.js) .chat { display: none; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
   .doctor__photo { transform: none; }
+  .tx.is-opening .tx__media::after, .tx.is-opening .tx__media img { animation: none; }
 }
