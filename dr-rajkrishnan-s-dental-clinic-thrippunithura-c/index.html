@@ -32,6 +32,8 @@
     <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="m4.5 7.5 7.5 5.5 7.5-5.5"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V16h0A2.5 2.5 0 0 1 5 13.5Z"/><path d="M9 9.5h6M9 12.5h3.5"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
     <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z"/><circle cx="12" cy="12.5" r="3.4"/></symbol>
     <symbol id="i-fb" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M15 8.5h-1.5A1.5 1.5 0 0 0 12 10v10M10 13h4.5"/></symbol>
@@ -113,37 +115,55 @@
     </div>
   </section>
 
-  <!-- TREATMENTS: asymmetric trio -->
+  <!-- TREATMENTS: scroll-linked strip of 3D tiles (STD-29DEC) -->
   <section class="section tx" id="treatments" aria-labelledby="tx-title">
     <div class="wrap">
       <div class="tx__head reveal">
         <h2 class="h2" id="tx-title">Built around one speciality.</h2>
         <p class="lede">Dr. Rajkrishnan's postgraduate degree is in Conservative Dentistry and Endodontics: the branch of dentistry that repairs teeth and treats the inside of the tooth. Tap a card to read more.</p>
       </div>
-      <div class="tx__grid" id="tx-grid">
-        <button class="tile tile--endo" type="button" data-id="endo" aria-haspopup="dialog">
-          <span class="tile__rings" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-          <span class="tile__kicker">Speciality</span>
-          <span class="tile__title">Endodontics</span>
-          <span class="tile__text">Care for the inside of the tooth: the pulp and the root canals.</span>
-          <span class="tile__more">Read more <svg aria-hidden="true"><use href="#i-arrow"/></svg></span>
-        </button>
-        <button class="tile tile--cons" type="button" data-id="cons" aria-haspopup="dialog">
-          <span class="tile__blocks" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="tile__kicker">Speciality</span>
-          <span class="tile__title">Conservative dentistry</span>
-          <span class="tile__text">Repairing decayed or damaged teeth while keeping as much of the natural tooth as possible.</span>
-          <span class="tile__more">Read more <svg aria-hidden="true"><use href="#i-arrow"/></svg></span>
-        </button>
-        <button class="tile tile--visit" type="button" data-id="visit" aria-haspopup="dialog">
-          <span class="tile__glyph" aria-hidden="true">?</span>
-          <span class="tile__kicker">First visit</span>
-          <span class="tile__title">Not sure what you need?</span>
-          <span class="tile__text">Book a visit, describe what you are noticing, and the doctor will examine and explain.</span>
-          <span class="tile__more">Read more <svg aria-hidden="true"><use href="#i-arrow"/></svg></span>
-        </button>
+    </div>
+    <div class="strip strip--tx" data-strip>
+      <div class="strip__pin">
+        <div class="strip__track tx__grid" id="tx-grid">
+          <button class="tile tile--endo" type="button" data-id="endo" aria-haspopup="dialog">
+            <span class="tile__media"><picture><source srcset="assets/3d/endodontics.webp" type="image/webp"><img src="assets/3d/endodontics.jpg" width="800" height="533" alt="A 3D model of a tooth cut in half, showing the pulp and root canals inside" decoding="async"></picture><span class="tile__veil" aria-hidden="true"></span></span>
+            <span class="tile__body">
+              <span class="tile__kicker">Speciality</span>
+              <span class="tile__title">Endodontics</span>
+              <span class="tile__text">Care for the inside of the tooth: the pulp and the root canals.</span>
+              <span class="tile__more">Read more <svg aria-hidden="true"><use href="#i-arrow"/></svg></span>
+            </span>
+          </button>
+          <button class="tile tile--cons" type="button" data-id="cons" aria-haspopup="dialog">
+            <span class="tile__media"><picture><source srcset="assets/3d/conservative.webp" type="image/webp"><img src="assets/3d/conservative.jpg" width="800" height="533" alt="A 3D model of a white tooth with a small repaired area on top" decoding="async"></picture><span class="tile__veil" aria-hidden="true"></span></span>
+            <span class="tile__body">
+              <span class="tile__kicker">Speciality</span>
+              <span class="tile__title">Conservative dentistry</span>
+              <span class="tile__text">Repairing decayed or damaged teeth while keeping as much of the natural tooth as possible.</span>
+              <span class="tile__more">Read more <svg aria-hidden="true"><use href="#i-arrow"/></svg></span>
+            </span>
+          </button>
+          <button class="tile tile--visit" type="button" data-id="visit" aria-haspopup="dialog">
+            <span class="tile__media"><picture><source srcset="assets/3d/first-visit.webp" type="image/webp"><img src="assets/3d/first-visit.jpg" width="800" height="533" alt="A 3D model of a healthy white tooth on a ruby stand" decoding="async"></picture><span class="tile__veil" aria-hidden="true"></span></span>
+            <span class="tile__body">
+              <span class="tile__kicker">First visit</span>
+              <span class="tile__title">Not sure what you need?</span>
+              <span class="tile__text">Book a visit, describe what you are noticing, and the doctor will examine and explain.</span>
+              <span class="tile__more">Read more <svg aria-hidden="true"><use href="#i-arrow"/></svg></span>
+            </span>
+          </button>
+        </div>
+        <div class="wrap strip__foot">
+          <p class="strip__count" aria-live="polite"><span class="sr-only">Treatment </span><span data-strip-now>01</span> / 03</p>
+          <div class="strip__bar" aria-hidden="true"><span data-strip-bar></span></div>
+          <div class="strip__btns">
+            <button class="strip__btn" type="button" data-strip-prev aria-label="Previous treatment"><svg aria-hidden="true"><use href="#i-prev"/></svg></button>
+            <button class="strip__btn" type="button" data-strip-next aria-label="Next treatment"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+          </div>
+        </div>
+        <p class="wrap tx__note">The cards describe each speciality in general terms. Please call the clinic to confirm which procedures are offered.</p>
       </div>
-      <p class="tx__note">The cards describe each speciality in general terms. Please call the clinic to confirm which procedures are offered.</p>
     </div>
   </section>
 
@@ -169,26 +189,38 @@
     </div>
   </section>
 
-  <!-- CLINIC: photo placeholders -->
+  <!-- CLINIC: photo placeholders in a scroll-linked strip (STD-29DEC) -->
   <section class="section clinic" id="clinic" aria-labelledby="clinic-title">
     <div class="wrap">
       <div class="clinic__head reveal">
         <h2 class="h2" id="clinic-title">Inside the clinic</h2>
         <p class="lede">These frames are placeholders. In the finished site they would hold the clinic's own photos: reception, the treatment room and the entrance on SH15.</p>
       </div>
-      <div class="clinic__grid">
-        <figure class="frame frame--wide reveal">
-          <div class="frame__box"><span class="frame__inner"><svg class="frame__ic" aria-hidden="true"><use href="#i-camera"/></svg><strong>Your clinic photos here</strong><span>Placeholder in this concept</span></span></div>
-          <figcaption>Reception and waiting area</figcaption>
-        </figure>
-        <figure class="frame reveal">
-          <div class="frame__box"><span class="frame__inner"><svg class="frame__ic" aria-hidden="true"><use href="#i-camera"/></svg><strong>Your clinic photos here</strong><span>Placeholder in this concept</span></span></div>
-          <figcaption>Treatment room</figcaption>
-        </figure>
-        <figure class="frame reveal">
-          <div class="frame__box"><span class="frame__inner"><svg class="frame__ic" aria-hidden="true"><use href="#i-camera"/></svg><strong>Your clinic photos here</strong><span>Placeholder in this concept</span></span></div>
-          <figcaption>The entrance, Vadakkekotta</figcaption>
-        </figure>
+    </div>
+    <div class="strip strip--clinic" data-strip>
+      <div class="strip__pin">
+        <div class="strip__track clinic__grid">
+          <figure class="frame frame--wide">
+            <div class="frame__box"><span class="frame__inner"><svg class="frame__ic" aria-hidden="true"><use href="#i-camera"/></svg><strong>Your clinic photos here</strong><span>Placeholder in this concept</span></span></div>
+            <figcaption>Reception and waiting area</figcaption>
+          </figure>
+          <figure class="frame">
+            <div class="frame__box"><span class="frame__inner"><svg class="frame__ic" aria-hidden="true"><use href="#i-camera"/></svg><strong>Your clinic photos here</strong><span>Placeholder in this concept</span></span></div>
+            <figcaption>Treatment room</figcaption>
+          </figure>
+          <figure class="frame">
+            <div class="frame__box"><span class="frame__inner"><svg class="frame__ic" aria-hidden="true"><use href="#i-camera"/></svg><strong>Your clinic photos here</strong><span>Placeholder in this concept</span></span></div>
+            <figcaption>The entrance, Vadakkekotta</figcaption>
+          </figure>
+        </div>
+        <div class="wrap strip__foot">
+          <p class="strip__count" aria-live="polite"><span class="sr-only">Photo </span><span data-strip-now>01</span> / 03</p>
+          <div class="strip__bar" aria-hidden="true"><span data-strip-bar></span></div>
+          <div class="strip__btns">
+            <button class="strip__btn" type="button" data-strip-prev aria-label="Previous photo"><svg aria-hidden="true"><use href="#i-prev"/></svg></button>
+            <button class="strip__btn" type="button" data-strip-next aria-label="Next photo"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+          </div>
+        </div>
       </div>
     </div>
   </section>
