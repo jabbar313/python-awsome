@@ -566,3 +566,9 @@ body:not(.past-hero) .concierge:not(.is-open) { transform: translateY(160px); vi
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Their own logo (King, 30 Dec): their header logo file (white ground) as a neat tile; it carries the name */
+.brand__logo{height:52px;width:auto;flex:none;display:block;box-sizing:border-box;padding:3px 8px;background:#fff;border-radius:10px;box-shadow:0 0 0 1px rgba(12,34,49,.07)}
+@media (max-width:600px){.brand__logo{height:44px;padding:3px 6px}}
+.foot-logo-tile{display:inline-block;background:#FFFFFF;border-radius:12px;padding:8px 12px;margin-bottom:16px}
+.site-foot__logo{height:60px;width:auto;display:block}
