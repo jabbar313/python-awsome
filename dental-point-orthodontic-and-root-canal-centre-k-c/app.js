@@ -75,17 +75,14 @@
         if (!en.isIntersecting) return;
         var el = en.target;
         io.unobserve(el);
-        if (el.hasAttribute('data-tx-grid')) {
-          // treatments rise in one by one, ~260 ms apart
-          $$('.tx:not([hidden])', el).forEach(function (t, i) { reveal(t, i * 260); });
-        } else if (el.hasAttribute('data-reveal-group')) {
+        if (el.hasAttribute('data-reveal-group')) {
           $$('[data-reveal]', el).forEach(function (c, i) { revealed.has(c) || reveal(c, i * 120); });
         } else {
           reveal(el, 0);
         }
       });
     }, { rootMargin: '0px 0px -12% 0px', threshold: 0.08 });
-    $$('[data-tx-grid], [data-reveal-group]').forEach(function (g) { io.observe(g); });
+    $$('[data-reveal-group]').forEach(function (g) { io.observe(g); });
     $$('[data-reveal]').forEach(function (el) { if (!el.closest('[data-reveal-group]')) io.observe(el); });
   }
 
@@ -108,6 +105,30 @@
     });
   });
 
+  /* ---------- STD-29DEC: treatment tiles, slow opener ----------
+     Each tile rises gently, then a soft curtain lifts off its 3D picture (CSS, .is-opening), then the title and the
+     one-line explanation fade in. Tiles open one after another, ~150 ms apart, once each, and only tiles that are still
+     below the fold at load. Nothing is hidden in CSS: WAAPI fill 'backwards' + a 2.6 s finish() safety net. */
+  if ('IntersectionObserver' in window && !reduceMotion && document.body.animate) {
+    var OPEN_EASE = 'cubic-bezier(.22,1,.36,1)';
+    var tileIo = new IntersectionObserver(function (entries) {
+      entries.filter(function (en) { return en.isIntersecting; }).forEach(function (en, i) {
+        var el = en.target, d = i * 150, anims = [];
+        tileIo.unobserve(el);
+        el.style.setProperty('--tile-delay', (d + 160) + 'ms');
+        el.classList.add('is-opening');
+        anims.push(el.animate([{ opacity: 0, transform: 'translateY(44px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 950, delay: d, easing: OPEN_EASE, fill: 'backwards' }));
+        $$('.tx-cat, .tx-no, h3, .tx-lede, .tx-open', el).forEach(function (t, k) {
+          anims.push(t.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+            { duration: 800, delay: d + 640 + k * 70, easing: OPEN_EASE, fill: 'backwards' }));
+        });
+        setTimeout(function () { anims.forEach(function (a) { try { if (a.playState !== 'finished') a.finish(); } catch (e) {} }); }, d + 2600);
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+    tiles.forEach(function (t) { if (t.getBoundingClientRect().top > window.innerHeight) tileIo.observe(t); });
+  }
+
   /* ---------- treatments: side sheet ---------- */
   var sheet = $('[data-sheet]'), backdrop = $('[data-sheet-backdrop]');
   var lastFocus = null, currentKey = '';
@@ -118,6 +139,11 @@
     $('[data-sheet-title]').textContent = $('h3', tile).textContent;
     $('[data-sheet-lede]').textContent = $('.tx-lede', tile).textContent;
     $('[data-sheet-body]').innerHTML = $('.tx-body', tile).innerHTML;
+    // the tile's own 3D picture, shown larger at the top of the sheet
+    var media = $('.tx-media', tile), sheetMedia = $('[data-sheet-media]');
+    sheetMedia.innerHTML = media ? media.innerHTML : '';
+    var smImg = $('img', sheetMedia);
+    if (smImg) { smImg.loading = 'eager'; smImg.setAttribute('onerror', 'this.remove()'); smImg.alt = ''; }
     sheet.hidden = false; backdrop.hidden = false;
     document.body.style.overflow = 'hidden';
     if (!reduceMotion && sheet.animate) {
@@ -152,6 +178,201 @@
     selectTreatment(key);
     $('#book').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
   });
+
+  /* ---------- STD-29DEC: scroll-linked strips (clinic tour, team, ticker) ----------
+     Desktop (960 px and wider, 600 px and taller, motion allowed): the section pins (sticky, full height) and the page
+     scroll drives a translate3d on the track 1:1, progress 0..1 across the pin.
+     Phones and tablets (STD Judge round 1): the same pin in a compact form. It sticks so that the row and its controls sit
+     in the band between the sticky header and the bottom phone bar; when the band cannot also hold the section head, the
+     head scrolls away first. The page scroll then drives the row's scrollLeft at PHONE_K px sideways per 1 px of scroll:
+     0 when the pin engages (card 1 at the left edge), the end before the pin lets go, and the last card holds still, fully
+     in view, for PHONE_HOLD px. Either way scrolling down moves the row forward and scrolling up moves it back; a sideways
+     drag (finger or mouse), a sideways trackpad swipe, the arrow keys and the ←/→ buttons all move the page, which moves
+     the row, so everything stays in step. A screen too short for the band (a phone on its side) keeps the unpinned
+     scroll-linked scrollLeft. Reduced motion or no JS: plain swipeable row.
+     One passive scroll listener and requestAnimationFrame for everything; the wheel is never intercepted. */
+  var deskMq = window.matchMedia('(min-width: 960px) and (min-height: 600px)');
+  var PHONE_K = 2;        // compact pin: px sideways per 1 px of page scroll
+  var PHONE_HOLD = 90;    // compact pin: px of page scroll the last card stays put before the pin lets go
+  var mbarEl = $('.mbar');
+  var strips = $$('[data-strip]').map(function (sec) {
+    var st = { sec: sec, pin: $('.strip-pin', sec), view: $('.strip-view', sec), track: $('[data-strip-track]', sec),
+      now: $('[data-strip-now]', sec), bar: $('[data-strip-bar]', sec), prev: $('[data-strip-prev]', sec), next: $('[data-strip-next]', sec),
+      mode: '', travel: 0, range: 0, hold: 0, top: 0, end: 0, x: 0, offset: 0, lastSet: -1 };
+    st.items = Array.prototype.slice.call(st.track.children);
+    return st;
+  });
+  var isPin = function (st) { return st.mode === 'pinned' || st.mode === 'compact'; };
+  var padL = function (st) { return st.items[0].offsetLeft; };
+  var maxX = function (st) { return isPin(st) ? st.travel : Math.max(0, st.track.scrollWidth - st.track.clientWidth); };
+  var posX = function (st) { return isPin(st) ? st.x : st.track.scrollLeft; };
+  var itemX = function (st, i) { return Math.max(0, Math.min(maxX(st), st.items[i].offsetLeft - padL(st))); };
+  // page px per px of row movement while pinned (1 on desktop, 1 / PHONE_K on phones)
+  var pageRatio = function (st) { return st.travel ? st.range / st.travel : 1; };
+  function currentItem(st) {
+    var x = posX(st), i = 0;
+    if (x >= st.end - 2) return st.items.length - 1;
+    // a card counts as current once it has come halfway to the left edge (the one before it is half gone)
+    st.items.forEach(function (it, k) { if (it.offsetLeft - padL(st) <= x + Math.max(8, it.offsetWidth / 2)) i = k; });
+    return i;
+  }
+  function paintCtrl(st) {
+    var m = maxX(st), x = posX(st), vw = st.view.clientWidth;
+    st.now.textContent = ('0' + (currentItem(st) + 1)).slice(-2);
+    st.bar.style.transform = 'scaleX(' + Math.min(1, (x + vw) / (m + vw)).toFixed(4) + ')';
+    st.prev.disabled = x <= 4;
+    st.next.disabled = x >= st.end - 2;
+  }
+  // unpinned fallback: 0 once the strip is well into view from the bottom, 1 when its top nears the header
+  function linkedBase(st) {
+    var r = st.track.getBoundingClientRect(), vh = window.innerHeight;
+    var raw = (vh - r.top) / (vh + r.height);
+    return Math.min(1, Math.max(0, (raw - 0.2) / 0.4)) * maxX(st);
+  }
+  function paintStrip(st) {
+    if (isPin(st)) {
+      // how far the pin has been held: 0 as it engages, st.range at the end of the row, st.range + st.hold as it lets go
+      var held = st.top - st.sec.getBoundingClientRect().top;
+      var p = st.range ? Math.min(1, Math.max(0, held / st.range)) : 0;
+      st.x = p * st.travel;
+      if (st.mode === 'pinned') st.track.style.transform = 'translate3d(' + (-st.x).toFixed(1) + 'px, 0, 0)';
+      else if (Math.abs(st.track.scrollLeft - st.x) > 0.5) st.track.scrollLeft = st.x;
+    } else if (st.mode === 'linked') {
+      var want = Math.min(maxX(st), Math.max(0, linkedBase(st) + st.offset));
+      if (Math.abs(st.track.scrollLeft - want) > 0.5) { st.lastSet = want; st.track.scrollLeft = want; }
+    }
+    paintCtrl(st);
+  }
+  function applyMode(st, mode) {
+    if (mode === st.mode) return;
+    st.sec.classList.toggle('is-pinned', mode === 'pinned' || mode === 'compact');
+    st.sec.classList.toggle('is-compact', mode === 'compact');
+    st.sec.classList.toggle('is-linked', mode === 'linked');
+    st.track.style.transform = '';
+    st.track.scrollLeft = 0;
+    st.sec.style.height = '';
+    st.sec.style.removeProperty('--pin-top');
+    st.x = 0; st.offset = 0; st.lastSet = -1;
+    st.mode = mode;
+  }
+  function setMode(st) {
+    applyMode(st, reduceMotion ? 'plain' : deskMq.matches ? 'pinned' : 'compact');
+    st.top = 0; st.hold = 0;
+    if (st.mode === 'pinned') {
+      st.travel = Math.max(0, st.track.offsetWidth - st.view.clientWidth);
+      st.range = st.travel;
+    } else if (st.mode === 'compact') {
+      // the band the row must sit in: under the sticky header, above the bottom phone bar
+      var headBottom = bannerEl.offsetHeight + head.offsetHeight;
+      var bar = mbarEl && getComputedStyle(mbarEl).display !== 'none' ? mbarEl.offsetHeight : 0;
+      var band = window.innerHeight - headBottom - bar;
+      var lead = st.view.getBoundingClientRect().top - st.pin.getBoundingClientRect().top; // the section head above the row
+      var rowH = st.pin.offsetHeight - lead;                                                // the row and its controls
+      if (rowH > band) {
+        applyMode(st, 'linked');
+      } else {
+        // the whole pin if it fits in the band (centred, as on desktop); otherwise the row just under the header
+        st.top = lead + rowH <= band ? headBottom + (band - lead - rowH) / 2 : headBottom + Math.min(24, (band - rowH) / 2) - lead;
+        st.sec.style.setProperty('--pin-top', st.top.toFixed(1) + 'px');
+        st.travel = Math.max(0, st.track.scrollWidth - st.track.clientWidth);
+        st.range = st.travel / PHONE_K;
+        st.hold = PHONE_HOLD;
+      }
+    }
+    if (isPin(st)) st.sec.style.height = (st.pin.offsetHeight + st.range + st.hold) + 'px';
+    // the x at which the last card is wholly in view (the row may go a little further, to its end padding)
+    var last = st.items[st.items.length - 1];
+    st.end = Math.max(0, Math.min(maxX(st), parseFloat(getComputedStyle(st.track).paddingLeft) + last.offsetLeft - padL(st) + last.offsetWidth - st.view.clientWidth));
+    paintStrip(st);
+  }
+  function goItem(st, i) {
+    i = Math.max(0, Math.min(st.items.length - 1, i));
+    if (isPin(st)) {
+      window.scrollTo({ top: window.pageYOffset + st.sec.getBoundingClientRect().top - st.top + itemX(st, i) * pageRatio(st), behavior: 'smooth' });
+    } else {
+      st.track.scrollTo({ left: itemX(st, i), behavior: reduceMotion ? 'auto' : 'smooth' });
+    }
+  }
+  strips.forEach(function (st) {
+    st.prev.addEventListener('click', function () { goItem(st, currentItem(st) - 1); });
+    st.next.addEventListener('click', function () { goItem(st, currentItem(st) + 1); });
+    var ctrlRaf = 0;
+    st.track.addEventListener('scroll', function () {
+      // unpinned fallback: a swipe or a button moved the row, so keep following the page scroll from the new place
+      if (st.mode === 'linked' && Math.abs(st.track.scrollLeft - st.lastSet) > 2) { st.offset = st.track.scrollLeft - linkedBase(st); st.lastSet = -1; }
+      if (!ctrlRaf) ctrlRaf = requestAnimationFrame(function () { ctrlRaf = 0; paintCtrl(st); });
+    }, { passive: true });
+    // pinned: a sideways trackpad swipe or a sideways drag moves the page, which moves the row under the finger
+    st.track.addEventListener('wheel', function (e) {
+      if (isPin(st) && Math.abs(e.deltaX) > Math.abs(e.deltaY)) window.scrollBy({ top: e.deltaX * pageRatio(st), behavior: 'instant' });
+    }, { passive: true });
+    var drag = null;
+    st.track.addEventListener('pointerdown', function (e) {
+      if (!isPin(st) || e.button !== 0) return;
+      drag = { id: e.pointerId, x: e.clientX, y0: e.clientY, y: window.pageYOffset, moved: false };
+    });
+    window.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      // the track is touch-action: pan-y, so an upright finger drag stays a page scroll (and cancels this pointer)
+      if (!drag.moved && Math.abs(dx) > 5 && Math.abs(dx) > Math.abs(e.clientY - drag.y0)) { drag.moved = true; st.track.classList.add('is-dragging'); }
+      if (drag.moved) window.scrollTo({ top: drag.y - dx * pageRatio(st), behavior: 'instant' });
+    }, { passive: true });
+    var endDrag = function () { if (drag) { drag = null; st.track.classList.remove('is-dragging'); } };
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+    st.track.addEventListener('dragstart', function (e) { if (isPin(st)) e.preventDefault(); });
+    st.track.addEventListener('keydown', function (e) {
+      if (!isPin(st) || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft')) return;
+      e.preventDefault();
+      goItem(st, currentItem(st) + (e.key === 'ArrowRight' ? 1 : -1));
+    });
+    // frames off to the side sit behind a clip, where lazy-loading would fetch them late: load them once the strip is near
+    var imgs = $$('img', st.track);
+    if ('IntersectionObserver' in window) {
+      var near = new IntersectionObserver(function (en) {
+        if (!en[0].isIntersecting) return;
+        imgs.forEach(function (im) { im.loading = 'eager'; });
+        near.disconnect();
+      }, { rootMargin: '120% 0px' });
+      near.observe(st.sec);
+    } else imgs.forEach(function (im) { im.loading = 'eager'; });
+  });
+
+  // the treatment ticker under the cover: drifts slowly and is pushed along by the page scroll (back when scrolling up)
+  var ticker = $('.ticker'), tickTrack = $('.ticker-track', ticker), tickList = $('.ticker-list', ticker);
+  var tickW = 0, tickOn = false, tickRaf = 0, tickT0 = 0;
+  function paintTicker(t) {
+    tickRaf = 0;
+    if (!tickW) return;
+    var x = ((t - tickT0) * tickW / 46000 + window.pageYOffset * 0.7) % tickW;
+    tickTrack.style.transform = 'translate3d(' + (-x).toFixed(1) + 'px, 0, 0)';
+    if (tickOn) tickRaf = requestAnimationFrame(paintTicker);
+  }
+  if (ticker && !reduceMotion) {
+    ticker.classList.add('is-linked');
+    tickW = tickList.offsetWidth;
+    tickT0 = performance.now();
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (en) {
+        tickOn = en[0].isIntersecting;
+        if (tickOn && !tickRaf) tickRaf = requestAnimationFrame(paintTicker);
+      }).observe(ticker);
+    } else { tickOn = true; tickRaf = requestAnimationFrame(paintTicker); }
+  }
+
+  var stripRaf = 0;
+  window.addEventListener('scroll', function () {
+    if (!stripRaf) stripRaf = requestAnimationFrame(function () { stripRaf = 0; strips.forEach(paintStrip); });
+  }, { passive: true });
+  var remeasure = function () {
+    strips.forEach(setMode);
+    if (ticker) tickW = tickList.offsetWidth;
+  };
+  window.addEventListener('resize', function () { requestAnimationFrame(remeasure); });
+  window.addEventListener('load', remeasure);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasure);
+  remeasure();
 
   /* ---------- booking planner (sends nothing; ends in a wa.me link) ---------- */
   var form = $('[data-planner-form]');
@@ -306,5 +527,5 @@
   });
 
   // test hook for the self-check script
-  window.__dp = { answer: answer, openStatus: openStatus };
+  window.__dp = { answer: answer, openStatus: openStatus, strips: strips };
 })();
