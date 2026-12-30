@@ -61,19 +61,45 @@
       rise(e.target, Math.max(0, sibs.indexOf(e.target)) * 90 % 450);
     }), { rootMargin: '0px 0px -8% 0px', threshold: .08 });
     $$('.reveal').forEach(el => io.observe(el));
+  }
 
-    /* treatment tiles: rise one by one, about 260 ms apart, when the grid scrolls in */
-    const tilesIO = new IntersectionObserver(entries => entries.forEach(e => {
-      if (!e.isIntersecting) return;
-      tilesIO.disconnect();
-      $$('.tile:not([hidden])').forEach((t, i) => rise(t, i * 260, 34, 820));
-    }), { threshold: .12 });
-    tilesIO.observe($('#tiles'));
+  /* ---------- STD-29DEC: treatment tiles, slow opener ----------
+     Tiles still below the fold at load are parked on the first frame of a paused WAAPI animation (nothing hidden in CSS).
+     When they scroll in they open one after another, 150 ms apart: the tile rises, its 3D picture is unveiled by a soft
+     curtain, then the number, category, title and one-line explanation fade in. Once per tile; reduced motion: none. */
+  const SOFT = 'cubic-bezier(.22,1,.36,1)';
+  const parked = new Map();
+  const finishAll = list => list.forEach(a => { try { a.finish(); } catch (e) { /* already done */ } });
+  function openTile(t, delay) {
+    const list = parked.get(t);
+    if (!list) return;
+    parked.delete(t);
+    list.forEach(a => { a.effect.updateTiming({ delay: a.effect.getTiming().delay + delay }); a.play(); });
+    setTimeout(() => finishAll(list), delay + 1300 + 2600); // safety net
+  }
+  function flushTiles() { parked.forEach(finishAll); parked.clear(); }
+  if ('IntersectionObserver' in window && !reduce && document.body.animate) {
+    const tileIO = new IntersectionObserver(entries => {
+      entries.filter(e => e.isIntersecting && parked.has(e.target)).forEach((e, i) => { tileIO.unobserve(e.target); openTile(e.target, i * 150); });
+    }, { rootMargin: '0px 0px -6% 0px', threshold: .2 });
+    $$('.tile').forEach(t => {
+      if (t.getBoundingClientRect().top < innerHeight) return; // already on screen at load: leave it alone
+      const img = $('.tile__media img', t);
+      const list = [
+        t.animate([{ opacity: 0, transform: 'translateY(46px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 950, easing: SOFT, fill: 'backwards' }),
+        img.animate([{ clipPath: 'inset(100% 0 0 0)', transform: 'scale(1.14)' }, { clipPath: 'inset(0% 0 0 0)', transform: 'none' }], { duration: 1000, delay: 160, easing: SOFT, fill: 'backwards' }),
+        ...$$('.tile__n, .tile__cat, .tile__name, .tile__sum', t).map((el, j) => el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: 420 + j * 70, easing: SOFT, fill: 'backwards' }))
+      ];
+      list.forEach(a => { a.pause(); a.currentTime = 0; });
+      parked.set(t, list);
+      tileIO.observe(t);
+    });
   }
 
   /* ---------- treatment filter ---------- */
   const chips = $$('.chip');
   chips.forEach(c => c.addEventListener('click', () => {
+    flushTiles();
     const f = c.dataset.filter;
     chips.forEach(x => { const on = x === c; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on); });
     let i = 0;
@@ -83,6 +109,106 @@
       if (show) rise(t, (i++) * 60, 14, 520);
     });
   }));
+
+  /* ---------- STD-29DEC: scroll-linked strips (specialist team, clinic tour) ----------
+     With motion allowed, each strip's pin sticks and the page scroll moves its track sideways (translate3d, progress 0..1
+     across the pin); scrolling up moves it back. Page scroll is the single source of truth: a horizontal drag or swipe
+     scrolls the page by the same amount and prev/next scroll the page to a card, so all three stay in sync.
+     One passive, rAF-throttled scroll listener per strip; the wheel is never intercepted.
+     Reduced motion (or no JS): a plain swipeable snap row, prev/next scroll the row itself. */
+  function strip(root) {
+    const pin = $('.hs__pin', root), view = $('.hs__view', root), track = $('.hs__track', root);
+    const items = [...track.children], now = $('[data-strip-now]', root), bar = $('[data-strip-bar]', root);
+    const prevB = $('[data-strip-prev]', root), nextB = $('[data-strip-next]', root);
+    const pinned = !reduce && 'requestAnimationFrame' in window;
+    let travel = 0, k = 1, top = 0, curX = 0, raf = 0;
+    const padL = () => items[0].offsetLeft;
+    const posX = () => pinned ? curX : view.scrollLeft;
+    const maxX = () => pinned ? travel : view.scrollWidth - view.clientWidth;
+    const itemX = i => Math.max(0, Math.min(maxX(), items[i].offsetLeft - padL()));
+    function current() {
+      if (posX() >= maxX() - 4) return items.length - 1;
+      let i = 0;
+      items.forEach((it, j) => { if (itemX(j) <= posX() + it.offsetWidth / 2) i = j; }); // the card at least half in view
+      return i;
+    }
+    function paint() {
+      const m = maxX();
+      now.textContent = String(current() + 1).padStart(2, '0');
+      bar.style.transform = `scaleX(${(m > 0 ? Math.max(.06, posX() / m) : 1).toFixed(4)})`;
+      prevB.disabled = posX() <= 4;
+      nextB.disabled = posX() >= m - 4;
+    }
+    // step to the nearest card position on either side (positions near the end clamp to the same value)
+    const stepX = dir => {
+      const xs = items.map((it, j) => itemX(j)), x = posX();
+      return dir > 0 ? (xs.find(v => v > x + 4) ?? maxX()) : xs.filter(v => v < x - 4).pop() ?? 0;
+    };
+    function go(dir) {
+      const x = stepX(dir);
+      if (pinned) scrollTo({ top: scrollY + root.getBoundingClientRect().top - top + x * k + 1, behavior: 'smooth' });
+      else view.scrollTo({ left: x, behavior: reduce ? 'auto' : 'smooth' });
+    }
+    prevB.addEventListener('click', () => go(-1));
+    nextB.addEventListener('click', () => go(1));
+    view.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      go(e.key === 'ArrowRight' ? 1 : -1);
+    });
+    if (!pinned) {
+      view.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(); }); }, { passive: true });
+      addEventListener('resize', paint, { passive: true });
+      paint();
+      return;
+    }
+    root.classList.add('is-pinned');
+    const paintPin = () => {
+      const len = travel * k;
+      const p = len ? Math.min(1, Math.max(0, (top - root.getBoundingClientRect().top) / len)) : 0;
+      curX = p * travel;
+      track.style.transform = `translate3d(${(-curX).toFixed(1)}px, 0, 0)`;
+      paint();
+    };
+    const measure = () => {
+      k = innerWidth < 768 ? .6 : 1; // phones: a shorter pin (the strip moves a little faster than the page)
+      travel = Math.max(0, track.offsetWidth - view.clientWidth);
+      const stackH = stack.getBoundingClientRect().height, bottomBar = innerWidth < 768 ? 64 : 0;
+      top = Math.round(Math.max(stackH + 12, (innerHeight - bottomBar + stackH - pin.offsetHeight) / 2));
+      pin.style.top = top + 'px';
+      root.style.height = Math.round(pin.offsetHeight + travel * k) + 'px';
+      paintPin();
+    };
+    addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paintPin(); }); }, { passive: true });
+    addEventListener('resize', () => requestAnimationFrame(measure), { passive: true });
+    addEventListener('load', measure);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+    measure();
+    // Drag (mouse) or a sideways swipe (touch-action: pan-y leaves vertical swipes to the browser) scrolls the page.
+    let drag = null;
+    view.addEventListener('pointerdown', e => { if (e.button === 0) drag = { id: e.pointerId, x: e.clientX, y: scrollY, on: false }; }, { passive: true });
+    view.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const dx = e.clientX - drag.x;
+      if (!drag.on) {
+        if (Math.abs(dx) < 6) return;
+        drag.on = true;
+        view.classList.add('is-dragging');
+        try { view.setPointerCapture(e.pointerId); } catch (err) { /* pointer gone */ }
+      }
+      scrollTo({ top: drag.y - dx * k, behavior: 'instant' });
+    }, { passive: true });
+    const endDrag = () => { if (drag) { view.classList.remove('is-dragging'); drag = null; } };
+    view.addEventListener('pointerup', endDrag, { passive: true });
+    view.addEventListener('pointercancel', endDrag, { passive: true });
+    // Frames waiting off to the side sit behind the pin's clip, where lazy-loading would fetch them late. Load them early.
+    const imgs = $$('img', track);
+    if (imgs.length && 'IntersectionObserver' in window) {
+      const near = new IntersectionObserver(en => { if (en[0].isIntersecting) { imgs.forEach(im => { im.loading = 'eager'; }); near.disconnect(); } }, { rootMargin: '150% 0px' });
+      near.observe(root);
+    }
+  }
+  $$('[data-strip]').forEach(strip);
 
   /* ---------- treatment side sheet ---------- */
   const TX_VALUE = { rct: 'Root canal treatment', veneers: 'Veneers', gums: 'Gum care', whitening: 'Teeth whitening', implants: 'Dental implants', children: 'Children dentistry and preventive care',
