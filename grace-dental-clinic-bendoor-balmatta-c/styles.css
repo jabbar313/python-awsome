@@ -592,3 +592,7 @@ address { font-style: normal; }
   .drift { overflow-x: auto !important; }
   .btn:hover .btn-nest, .slide:hover .slide-card, .dcard:hover .dcard-pic img { transform: none !important; }
 }
+
+/* Their own logo (King, 30 Dec): header size to the logo standard */
+.site-header .brand-logo{width:48px;height:48px}
+@media (max-width:600px){.site-header .brand-logo{width:42px;height:42px}}
