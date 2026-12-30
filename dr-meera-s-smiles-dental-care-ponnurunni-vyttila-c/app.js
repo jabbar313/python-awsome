@@ -101,15 +101,41 @@
     }, { rootMargin: '0px 0px 10% 0px', threshold: 0 });
     $$('.reveal').forEach(function (el) { if (el.getBoundingClientRect().top > window.innerHeight) io.observe(el); });
 
-    // Treatment tiles rise in one by one, slowly, about 260 ms apart.
-    var tileIo = new IntersectionObserver(function (entries) {
-      var shown = entries.filter(function (en) { return en.isIntersecting; });
-      shown.forEach(function (en, i) {
-        anim(en.target, [{ opacity: 0, transform: 'translateY(46px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 1400, delay: i * 260, easing: EASE, fill: 'backwards' });
-        tileIo.unobserve(en.target);
+    // Treatment tiles: slow opener (STD-29DEC). A tile still below the fold is held at its first frame by a paused
+    // animation (JS only, so with JS off or reduced motion every tile simply shows). In view, tiles open one after
+    // another, 150 ms apart: the tile rises (850 ms), a soft curtain lifts off its 3D picture (CSS, 950 ms), then the
+    // title, speciality, line and "seen by" fade in (700 ms each). Once per tile.
+    var OPEN_EASE = 'cubic-bezier(.22, 1, .36, 1)', tileQueue = 0, tileQueueAt = 0;
+    var openTile = function (el) {
+      var hold = el._hold; if (!hold) return;
+      el._hold = null;
+      var now = performance.now();
+      if (now - tileQueueAt > 400) tileQueue = 0; // a new batch starts its stagger from zero
+      tileQueueAt = now;
+      var d = tileQueue++ * 150;
+      hold.effect.updateTiming({ delay: d });
+      hold.currentTime = 0;
+      hold.onfinish = function () { hold.cancel(); };
+      hold.play();
+      el.style.setProperty('--tile-delay', (d + 160) + 'ms');
+      el.classList.add('is-opening');
+      $$('.tx__name, .tx__spec, .tx__desc, .tx__docs', el).forEach(function (t, k) {
+        anim(t, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: d + 480 + k * 70, easing: OPEN_EASE, fill: 'backwards' });
       });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
-    $$('.tx').forEach(function (el) { if (el.getBoundingClientRect().top > window.innerHeight) tileIo.observe(el); });
+    };
+    var tileIo = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { openTile(en.target); tileIo.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.12 });
+    $$('.tx').forEach(function (el) {
+      if (el.getBoundingClientRect().top <= window.innerHeight || !el.animate) return;
+      var hold = el.animate([{ opacity: 0, transform: 'translateY(48px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 850, easing: OPEN_EASE, fill: 'backwards' });
+      hold.pause(); hold.currentTime = 0;
+      el._hold = hold;
+      tileIo.observe(el);
+    });
+    // Using the filter opens any tile still waiting, so a tile can never stay held.
+    $$('#tx-chips .chip').forEach(function (c) { c.addEventListener('click', function () { $$('.tx').forEach(function (el) { if (el._hold) { tileIo.unobserve(el); el._hold.cancel(); el._hold = null; } }); }); });
+    window.addEventListener('beforeprint', function () { $$('.tx').forEach(function (el) { if (el._hold) { el._hold.cancel(); el._hold = null; } }); });
   }
 
   /* ---------- Doctors and treatments (all from the clinic's listed team) ---------- */
@@ -128,23 +154,23 @@
     mrudula: ['Dr. Mrudula Balan', 'General & Paediatric Dentistry', 'MB']
   };
   var TX = {
-    endo: { name: 'Root canal care', spec: 'Endodontics', icon: 't-endo', docs: ['meera', 'binila', 'gayathri'],
+    endo: { name: 'Root canal care', spec: 'Endodontics', img: 'radiographs', docs: ['meera', 'binila', 'gayathri'],
       desc: 'Endodontics is care for the inside of a tooth. When the soft pulp inside is infected or inflamed, root canal treatment cleans and seals the tooth, with the aim of keeping your own tooth in place.' },
-    cosmetic: { name: 'Cosmetic dentistry', spec: 'Cosmetic', icon: 't-cosmetic', docs: ['meera'],
+    cosmetic: { name: 'Cosmetic dentistry', spec: 'Cosmetic', img: 'cosmetic', docs: ['meera'],
       desc: 'Cosmetic dentistry looks at how your teeth appear: their shape, their shade and the line of your smile. What suits you is discussed and planned with you at a consultation.' },
-    ortho: { name: 'Orthodontics', spec: 'Braces and alignment', icon: 't-ortho', docs: ['prashant'],
+    ortho: { name: 'Orthodontics', spec: 'Braces and alignment', img: 'orthodontics', docs: ['prashant'],
       desc: 'Orthodontics uses braces and other appliances to move teeth into line and to correct how the upper and lower teeth meet. It starts with an assessment of your bite.' },
-    perio: { name: 'Gum care', spec: 'Periodontics', icon: 't-perio', docs: ['arya', 'sreeja'],
+    perio: { name: 'Gum care', spec: 'Periodontics', img: 'periodontal', docs: ['arya', 'sreeja'],
       desc: 'Periodontics is the diagnosis and treatment of the gums and the tissues that hold teeth in place, from deep cleaning to the care of gum disease.' },
-    implant: { name: 'Dental implants', spec: 'Implantology', icon: 't-implant', docs: ['sreeja'],
+    implant: { name: 'Dental implants', spec: 'Implantology', img: 'implants', docs: ['sreeja'],
       desc: 'A dental implant is a fixed post placed in the jawbone to carry a replacement tooth. Planning starts with a check of the gums and the bone that will hold it.' },
-    surgery: { name: 'Oral surgery', spec: 'Oral and maxillofacial surgery', icon: 't-surgery', docs: ['prakriti', 'manum', 'alto'],
+    surgery: { name: 'Oral surgery', spec: 'Oral and maxillofacial surgery', img: 'surgical', docs: ['prakriti', 'manum', 'alto'],
       desc: 'Oral and maxillofacial surgery covers surgery of the mouth, jaws and face, including tooth extractions such as wisdom teeth.' },
-    prosth: { name: 'Crowns, bridges and dentures', spec: 'Prosthodontics', icon: 't-prosth', docs: ['manuj'],
+    prosth: { name: 'Crowns, bridges and dentures', spec: 'Prosthodontics', img: 'prosthetic', docs: ['manuj'],
       desc: 'Prosthodontics rebuilds damaged teeth and replaces missing ones, using crowns, bridges and dentures made to fit your mouth.' },
-    paed: { name: "Children's dentistry", spec: 'Paediatric dentistry', icon: 't-child', docs: ['radha', 'mrudula'],
+    paed: { name: "Children's dentistry", spec: 'Paediatric dentistry', img: 'paediatric', docs: ['radha', 'mrudula'],
       desc: 'Paediatric dentistry is dental care for babies, children and teenagers: check-ups, early advice for parents and treatment at a pace that suits a child.' },
-    general: { name: 'General dentistry', spec: 'Everyday care', icon: 't-general', docs: ['mrudula'],
+    general: { name: 'General dentistry', spec: 'Everyday care', img: 'restorative', docs: ['mrudula'],
       desc: 'Check-ups, cleaning, fillings and everyday care for the family. If you are not sure what you need, this is the place to start.' }
   };
 
@@ -169,7 +195,7 @@
     var t = TX[id]; if (!t) return;
     lastFocus = trigger || document.activeElement;
     body.innerHTML =
-      '<div class="sheet__icon" aria-hidden="true"><svg><use href="#' + t.icon + '"/></svg></div>' +
+      '<div class="sheet__media"><picture><source srcset="assets/3d/' + t.img + '.webp" type="image/webp"><img src="assets/3d/' + t.img + '.jpg" width="800" height="533" alt="" decoding="async" onerror="this.style.visibility=\'hidden\'"></picture></div>' +
       '<p class="sheet__spec">' + esc(t.spec) + '</p>' +
       '<h2 class="sheet__title" id="sheet-title">' + esc(t.name) + '</h2>' +
       '<p class="sheet__desc">' + esc(t.desc) + '</p>' +
@@ -301,6 +327,143 @@
     $('#book').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
   }
   updateNext();
+
+  /* ---------- Scroll-linked strips (STD-29DEC): team and clinic photos ----------
+     With motion allowed, each strip section pins (sticky) and the page scroll slides its track sideways with
+     translate3d: scrolling down moves it forward, scrolling up moves it back. Desktop maps 1 px of scroll to 1 px of
+     travel; phones get a shorter pin (1.6 px of travel per px). If the pinned layout would not fit the screen height,
+     the strip stays a native row whose scrollLeft follows the page scroll instead. Swiping or dragging sideways and
+     the prev/next buttons move the page scroll, so strip, bar and buttons stay in step. One passive scroll listener,
+     rAF-throttled; the wheel is never intercepted. Reduced motion (or no JS): a plain swipeable snap row. */
+  var strips = $$('[data-strip]').map(function (sec) {
+    return { sec: sec, pin: $('.strip-pin', sec), view: $('.strip-view', sec), track: $('.strip-track', sec),
+      items: $$('.strip-track > *', sec), bar: $('.strip-bar span', sec), prev: $('[data-strip-prev]', sec), next: $('[data-strip-next]', sec),
+      mode: 'row', travel: 0, len: 0, x: 0, speed: 1, off: 0, ours: -1, raf: 0 };
+  });
+  var canMove = !reduced && typeof requestAnimationFrame === 'function';
+  var htmlStyle = document.documentElement.style;
+  function jump(d) { htmlStyle.scrollBehavior = 'auto'; window.scrollBy(0, d); htmlStyle.scrollBehavior = ''; }
+  function sMax(s) { return s.mode === 'pin' ? s.travel : Math.max(0, s.view.scrollWidth - s.view.clientWidth); }
+  function sPos(s) { return s.mode === 'pin' ? s.x : s.view.scrollLeft; }
+  function sItemX(s, i) { return Math.max(0, Math.min(sMax(s), s.items[i].offsetLeft - s.items[0].offsetLeft)); }
+  function sCurrent(s) {
+    var x = sPos(s), i = 0;
+    if (x >= sMax(s) - 4) return s.items.length - 1;
+    s.items.forEach(function (it, k) { if (sItemX(s, k) <= x + 8) i = k; });
+    return i;
+  }
+  function sPaint(s, x, m) {
+    s.bar.style.transform = 'scaleX(' + (m ? Math.min(1, x / m) : 1).toFixed(4) + ')';
+    s.prev.disabled = x <= 4;
+    s.next.disabled = x >= m - 4;
+  }
+  // Linked fallback window: starts as the row enters (its top at 95% of the screen) and ends with the row just under
+  // the fixed top bar, so the travel is spread over as much page scroll as possible while the whole row, last card
+  // included, is still on screen when it stops. The bar height is read on measure, never per frame.
+  var stripTopH = 0;
+  function linkedQ(vr) { var vh = window.innerHeight, a = vh * 0.95, b = Math.min(stripTopH + 4, vh * 0.25); return Math.min(1, Math.max(0, (a - vr.top) / (a - b))); }
+  function sUpdate(s, r) {
+    if (s.mode === 'pin') {
+      var p = s.len ? Math.min(1, Math.max(0, -r.top / s.len)) : 0;
+      s.x = p * s.travel;
+      s.track.style.transform = 'translate3d(' + (-s.x).toFixed(1) + 'px, 0, 0)';
+      sPaint(s, s.x, s.travel);
+    } else if (s.mode === 'linked') {
+      var t = Math.min(s.max, Math.max(0, linkedQ(r) * s.max + s.off));
+      if (Math.abs(t - s.ours) > 0.5) { s.ours = t; s.view.scrollLeft = t; }
+      sPaint(s, t, s.max);
+    }
+  }
+  function sMeasure(s) {
+    if (!canMove) { s.mode = 'row'; sPaint(s, s.view.scrollLeft, sMax(s)); return; }
+    s.speed = window.innerWidth < 768 ? 1.6 : 1;
+    // Try the pinned layout; keep it only when it fits the screen height.
+    s.sec.classList.remove('is-linked');
+    s.sec.classList.add('is-pinned');
+    s.track.style.transform = '';
+    s.sec.style.height = '';
+    var cs = getComputedStyle(s.pin);
+    var need = s.pin.firstElementChild.offsetHeight + parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    if (need <= s.pin.clientHeight + 1) {
+      s.mode = 'pin';
+      s.travel = Math.max(0, s.track.scrollWidth - s.view.clientWidth);
+      s.len = Math.round(s.travel / s.speed);
+      s.sec.style.height = (s.pin.offsetHeight + s.len) + 'px';
+      sUpdate(s, s.sec.getBoundingClientRect());
+    } else {
+      s.mode = 'linked';
+      s.sec.classList.remove('is-pinned');
+      s.sec.classList.add('is-linked');
+      s.travel = s.len = 0; s.ours = -1;
+      s.max = sMax(s);
+      sUpdate(s, s.view.getBoundingClientRect());
+    }
+  }
+  function sGo(s, i) {
+    i = Math.max(0, Math.min(s.items.length - 1, i));
+    if (s.mode === 'pin') window.scrollTo({ top: window.pageYOffset + s.sec.getBoundingClientRect().top + sItemX(s, i) / s.speed, behavior: 'smooth' });
+    else s.view.scrollTo({ left: sItemX(s, i), behavior: reduced ? 'auto' : 'smooth' });
+  }
+  strips.forEach(function (s) {
+    s.prev.addEventListener('click', function () { sGo(s, sCurrent(s) - 1); });
+    s.next.addEventListener('click', function () { sGo(s, sCurrent(s) + 1); });
+    s.view.addEventListener('keydown', function (e) {
+      if (s.mode !== 'pin') return; // a native row already scrolls with the arrow keys
+      if (e.key === 'ArrowRight') { e.preventDefault(); sGo(s, sCurrent(s) + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); sGo(s, sCurrent(s) - 1); }
+    });
+    // Native row (reduced motion, or the linked fallback): a swipe moves the row; keep the bar and buttons in step,
+    // and in the linked fallback remember the swipe as an offset so the next page scroll carries on from there.
+    s.view.addEventListener('scroll', function () {
+      if (s.mode === 'pin') return;
+      if (s.mode === 'linked' && Math.abs(s.view.scrollLeft - s.ours) > 2) { s.off = s.view.scrollLeft - linkedQ(s.view.getBoundingClientRect()) * s.max; s.ours = s.view.scrollLeft; }
+      if (!s.raf) s.raf = requestAnimationFrame(function () { s.raf = 0; sPaint(s, s.view.scrollLeft, sMax(s)); });
+    }, { passive: true });
+    if (!canMove) return;
+    // Pinned: a sideways drag or swipe on the strip scrolls the page, which moves the strip (one source of truth).
+    var drag = null;
+    var endDrag = function () { drag = null; s.view.classList.remove('is-dragging'); };
+    s.view.addEventListener('pointerdown', function (e) {
+      if (s.mode !== 'pin' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
+    }, { passive: true });
+    s.view.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      if (!drag.on) {
+        if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(e.clientY - drag.y)) return;
+        drag.on = true;
+        s.view.classList.add('is-dragging');
+        if (window.getSelection) window.getSelection().removeAllRanges();
+        try { s.view.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
+      }
+      drag.x = e.clientX;
+      var rel = -s.sec.getBoundingClientRect().top, d = -dx / s.speed;
+      if (rel >= 0 && rel <= s.len) d = Math.max(-rel, Math.min(s.len - rel, d));
+      if (d) jump(d);
+    }, { passive: true });
+    s.view.addEventListener('pointerup', endDrag, { passive: true });
+    s.view.addEventListener('pointercancel', endDrag, { passive: true });
+    // A sideways trackpad swipe over the pinned strip does the same.
+    s.view.addEventListener('wheel', function (e) {
+      if (s.mode === 'pin' && Math.abs(e.deltaX) > Math.abs(e.deltaY)) jump(e.deltaX / s.speed);
+    }, { passive: true });
+  });
+  if (strips.length) {
+    var stripRaf = 0;
+    var stripsTick = function () {
+      stripRaf = 0;
+      // Read every position first, then write, so the frame never thrashes layout.
+      var rects = strips.map(function (s) { return s.mode === 'pin' ? s.sec.getBoundingClientRect() : s.mode === 'linked' ? s.view.getBoundingClientRect() : null; });
+      strips.forEach(function (s, i) { if (rects[i]) sUpdate(s, rects[i]); });
+    };
+    var measureAll = function () { stripTopH = top ? top.offsetHeight : 0; strips.forEach(sMeasure); };
+    measureAll();
+    window.addEventListener('resize', function () { requestAnimationFrame(measureAll); });
+    window.addEventListener('load', measureAll);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureAll);
+    if (canMove) window.addEventListener('scroll', function () { if (!stripRaf) stripRaf = requestAnimationFrame(stripsTick); }, { passive: true });
+  }
 
   /* ---------- AI receptionist demo (scripted, answers only from the clinic's facts) ---------- */
   var chat = $('#chat'), chatPanel = $('#chat-panel'), fab = $('#chat-fab'), log = $('#chat-log'), chatForm = $('#chat-form'), chatIn = $('#chat-in');
