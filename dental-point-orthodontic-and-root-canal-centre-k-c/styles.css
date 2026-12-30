@@ -513,3 +513,9 @@ section { position: relative; }
   .tx.is-opening .tx-media::after, .tx.is-opening .tx-media img { animation: none; }
 }
 .ticker.is-linked .ticker-track { animation: none; will-change: transform; }
+
+/* Their own logo (King, 30 Dec) */
+.brand__logo{height:56px;width:auto;flex:none;display:block}
+@media (max-width:600px){.brand__logo{height:44px}}
+.foot-logo-tile{display:inline-block;background:#FFFFFF;border-radius:12px;padding:10px 14px;margin-bottom:16px}
+.site-foot__logo{height:84px;width:auto;display:block}
