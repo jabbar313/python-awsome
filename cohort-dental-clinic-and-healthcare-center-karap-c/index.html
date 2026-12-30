@@ -33,10 +33,10 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 3.5V16A2.5 2.5 0 0 1 5 13.5Z"/><path d="M9 9.5h6M9 12.5h3.5"/></symbol>
     <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 12H6M11 6.5 5.5 12l5.5 5.5"/></symbol>
     <symbol id="i-insta" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/><path d="M16.8 7.2h.01"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></symbol>
     <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8l1.4-2h4.6l1.4 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z"/><circle cx="12" cy="12.5" r="3.3"/></symbol>
-    <symbol id="i-ask" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6M12 16.8h.01"/></symbol>
   </defs>
 </svg>
 
@@ -115,22 +115,25 @@
   </section>
 
   <!-- TREATMENTS -->
-  <section class="tx section" id="treatments" aria-labelledby="tx-title">
-    <div class="wrap">
-      <div class="tx__head">
-        <h2 class="section-title reveal" id="tx-title">Treatments the clinic talks about</h2>
-        <p class="section-lede reveal">Cohort shares regular posts on clear aligners and dental implants. Tap a treatment for a plain explanation.</p>
+  <section class="tx section" id="treatments" aria-labelledby="tx-title" data-strip>
+    <div class="tx__pin" data-strip-pin>
+      <div class="wrap tx__top">
+        <div class="tx__head">
+          <h2 class="section-title reveal" id="tx-title">Treatments the clinic talks about</h2>
+          <p class="section-lede reveal">Cohort shares regular posts on clear aligners and dental implants. Tap a treatment for a plain explanation.</p>
+        </div>
+        <div class="strip-ctrl" role="group" aria-label="Move through the treatments">
+          <p class="strip-ctrl__count" aria-hidden="true"><span data-strip-now>01</span> / 03</p>
+          <button class="strip-ctrl__btn" type="button" data-strip-prev aria-label="Previous treatment"><svg aria-hidden="true"><use href="#i-prev"/></svg></button>
+          <button class="strip-ctrl__btn" type="button" data-strip-next aria-label="Next treatment"><svg aria-hidden="true"><use href="#i-send"/></svg></button>
+        </div>
       </div>
-      <div class="tx__grid" id="tx-grid">
+      <div class="strip tx__grid" id="tx-grid" data-strip-track>
 
         <article class="tile tile--aligners" data-id="aligners">
           <div class="tile__art" aria-hidden="true">
-            <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid meet">
-              <path d="M40 40c0 90 50 130 120 130S280 130 280 40"/>
-              <path d="M70 40c0 70 38 102 90 102s90-32 90-102"/>
-              <path d="M100 40c0 50 26 74 60 74s60-24 60-74"/>
-              <path class="accent" d="M130 40c0 28 13 46 30 46s30-18 30-46"/>
-            </svg>
+            <picture><source srcset="assets/3d/aligners.webp" type="image/webp"><img src="assets/3d/aligners.jpg" width="800" height="533" alt="" loading="lazy" decoding="async"></picture>
+            <span class="tile__curtain"></span>
           </div>
           <div class="tile__body">
             <h3 class="tile__title">Clear aligners</h3>
@@ -147,14 +150,8 @@
 
         <article class="tile tile--implants" data-id="implants">
           <div class="tile__art" aria-hidden="true">
-            <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid meet">
-              <rect class="accent" x="118" y="22" width="84" height="34" rx="17"/>
-              <rect x="128" y="70" width="64" height="14" rx="7"/>
-              <rect x="133" y="96" width="54" height="14" rx="7"/>
-              <rect x="138" y="122" width="44" height="14" rx="7"/>
-              <rect x="143" y="148" width="34" height="14" rx="7"/>
-              <path d="M152 172h16"/>
-            </svg>
+            <picture><source srcset="assets/3d/implants.webp" type="image/webp"><img src="assets/3d/implants.jpg" width="800" height="533" alt="" loading="lazy" decoding="async"></picture>
+            <span class="tile__curtain"></span>
           </div>
           <div class="tile__body">
             <h3 class="tile__title">Dental implants</h3>
@@ -170,7 +167,10 @@
         </article>
 
         <article class="tile tile--ask" data-id="ask">
-          <div class="tile__art" aria-hidden="true"><svg class="tile__icon"><use href="#i-ask"/></svg></div>
+          <div class="tile__art" aria-hidden="true">
+            <picture><source srcset="assets/3d/ask.webp" type="image/webp"><img src="assets/3d/ask.jpg" width="800" height="533" alt="" loading="lazy" decoding="async"></picture>
+            <span class="tile__curtain"></span>
+          </div>
           <div class="tile__body">
             <h3 class="tile__title">Something else on your mind?</h3>
             <p class="tile__sum">Not sure what you need? Ask the clinic on WhatsApp before you visit.</p>
@@ -184,14 +184,15 @@
         </article>
 
       </div>
+      <div class="wrap strip-foot" aria-hidden="true"><span class="strip-bar"><span data-strip-bar></span></span><span class="strip-hint" data-strip-hint>Swipe to see all three</span></div>
     </div>
   </section>
 
   <!-- PEOPLE AND PLACE -->
   <section class="people section" id="people" aria-labelledby="people-title">
     <div class="wrap people__grid">
+      <h2 class="section-title reveal people__title" id="people-title">Who you will meet</h2>
       <div class="people__lead">
-        <h2 class="section-title reveal" id="people-title">Who you will meet</h2>
         <article class="doc reveal">
           <div class="doc__mono" aria-hidden="true"><span>RM</span></div>
           <div class="doc__text">
@@ -201,14 +202,21 @@
         </article>
         <p class="people__note reveal">The doctor's photo and qualifications go here, exactly as the clinic shares them.</p>
       </div>
-      <figure class="gallery reveal" aria-labelledby="gallery-cap">
-        <div class="gallery__frames">
+    </div>
+
+    <div class="tour" id="tour" role="region" aria-labelledby="tour-title" data-strip>
+      <div class="tour__pin" data-strip-pin>
+        <div class="wrap tour__head">
+          <h3 class="tour__title" id="tour-title">Inside the clinic</h3>
+          <p class="tour__cap" id="gallery-cap">Placeholder: this space is for Cohort's own photos of the clinic and the team. The treatment pictures above are illustrations, not photos of the clinic.</p>
+        </div>
+        <div class="strip tour__track" data-strip-track>
           <div class="frame frame--a"><svg aria-hidden="true"><use href="#i-camera"/></svg><p class="frame__label">Your clinic photos here</p><p class="frame__sub">Placeholder</p></div>
           <div class="frame frame--b"><svg aria-hidden="true"><use href="#i-camera"/></svg><p class="frame__sub">Photo slot</p></div>
           <div class="frame frame--c"><svg aria-hidden="true"><use href="#i-camera"/></svg><p class="frame__sub">Photo slot</p></div>
         </div>
-        <figcaption id="gallery-cap">Placeholder: this space is for Cohort's own photos of the clinic and the team. No stock or generated pictures are used on this page.</figcaption>
-      </figure>
+        <div class="wrap strip-foot" aria-hidden="true"><span class="strip-bar"><span data-strip-bar></span></span><span class="strip-hint" data-strip-hint>Swipe to see all three</span></div>
+      </div>
     </div>
   </section>
 

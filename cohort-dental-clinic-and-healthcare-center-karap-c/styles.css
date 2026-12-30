@@ -205,6 +205,7 @@ svg use { fill: none; }
 .ticker__list li::after { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--accent); }
 .ticker__list li:nth-child(3n)::after { border-color: var(--sun); }
 @media (prefers-reduced-motion: no-preference) { .ticker__track { animation: tick 42s linear infinite; } .ticker:hover .ticker__track { animation-play-state: paused; } }
+.ticker__track.is-linked { animation: none; will-change: transform; }
 @keyframes tick { to { transform: translateX(-50%); } }
 
 /* ---------- Shared section type ---------- */
@@ -224,32 +225,50 @@ svg use { fill: none; }
 .fact dt { font-family: var(--display); font-weight: 700; font-size: clamp(1.7rem, 2.8vw, 2.4rem); letter-spacing: -.035em; line-height: 1.1; color: var(--accent-ink); }
 .fact dd { margin-top: 8px; color: var(--muted); font-size: 16px; max-width: 28ch; }
 
-/* ---------- Treatments ---------- */
+/* ---------- Treatments: 3D picture tiles on a scroll-linked strip (STD-29DEC) ---------- */
 .tx { background: var(--card); border-top: 1px solid var(--line); }
-.tx__head { max-width: 760px; margin-bottom: clamp(36px, 5vw, 56px); }
-.tx__grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 22px; }
+.tx__top { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; margin-bottom: clamp(28px, 4vw, 48px); }
+.tx__head { max-width: 760px; }
+
+/* Strip: with JS off or reduced motion it is a plain swipeable snap row. app.js pins its section and moves it
+   sideways with the page scroll (.is-pinned below). --edge lines the first card up with the page column. */
+.strip {
+  --edge: max(var(--pad), calc((100% - 1240px) / 2 + var(--pad)));
+  display: flex; gap: 22px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+  padding: 6px var(--edge) 18px; scroll-padding-inline: var(--edge);
+  scrollbar-width: thin; scrollbar-color: var(--tint-2) transparent;
+}
+.strip > * { flex: none; scroll-snap-align: start; }
+.strip-ctrl { flex: none; display: flex; align-items: center; gap: 10px; }
+.strip-ctrl__count { margin-right: 8px; font: 600 15px/1 var(--display); color: var(--muted); font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.strip-ctrl__count span { color: var(--accent-ink); }
+.strip-ctrl__btn { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; border: 0; background: var(--surface); color: var(--deep); box-shadow: inset 0 0 0 1px var(--line); cursor: pointer; transition: background .4s var(--ease), color .4s var(--ease), transform .4s var(--ease); }
+.strip-ctrl__btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.strip-ctrl__btn:hover { background: var(--deep); color: #F6F9FC; }
+.strip-ctrl__btn:active { transform: scale(.96); }
+.strip-ctrl__btn:disabled { cursor: default; color: var(--field); background: var(--surface); }
+html:not(.js) .strip-ctrl, html:not(.js) .strip-foot { display: none; }
+.strip-foot { display: flex; align-items: center; gap: 16px; margin-top: 10px; }
+.strip-bar { flex: none; width: min(240px, 46%); height: 3px; border-radius: 3px; background: var(--tint-2); overflow: hidden; }
+.strip-bar span { display: block; height: 100%; border-radius: 3px; background: var(--accent); transform-origin: 0 50%; transform: scaleX(.34); }
+.strip-hint { flex: none; font-size: 13.5px; color: var(--muted); }
+
 .tile {
-  position: relative; display: flex; flex-direction: column;
+  position: relative; display: flex; flex-direction: column; width: clamp(280px, 38vw, 560px);
   background: var(--surface); border-radius: var(--r-lg); padding: 10px;
   box-shadow: inset 0 0 0 1px var(--line);
   transition: transform .5s var(--ease), box-shadow .5s var(--ease);
 }
-.tile--aligners { grid-column: span 7; }
-.tile--implants { grid-column: span 5; }
-.tile--ask { grid-column: 1 / -1; flex-direction: row; align-items: center; background: var(--deep); box-shadow: none; color: #F6F9FC; }
+.tile--ask { background: var(--deep); box-shadow: none; color: #F6F9FC; }
 .tile:hover { transform: translateY(-4px); box-shadow: inset 0 0 0 1px var(--tint-2), 0 30px 60px -32px rgba(10, 47, 82, .45); }
-.tile__art { background: var(--tint); border-radius: calc(var(--r-lg) - 10px); height: clamp(190px, 20vw, 260px); display: grid; place-items: center; overflow: hidden; position: relative; }
-.tile__art::before { content: ""; position: absolute; width: 140%; aspect-ratio: 1; border-radius: 50%; left: 50%; top: 55%; transform: translate(-50%, 0); background: radial-gradient(circle, rgba(31, 111, 178, .1), rgba(31, 111, 178, 0) 60%); }
-.tile__art svg { width: min(80%, 360px); height: auto; fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; position: relative; transition: transform .8s var(--ease); }
-.tile__art .accent { stroke: var(--sun); }
-.tile--implants .tile__art svg { stroke-width: 5; }
-.tile:hover .tile__art svg { transform: translateY(-6px) scale(1.03); }
-.tile--ask .tile__art { flex: none; width: 112px; height: 112px; border-radius: 22px; background: rgba(232, 241, 250, .08); margin: 6px; }
-.tile--ask .tile__art::before { display: none; }
-.tile__icon { width: 52px !important; height: 52px; stroke: var(--sun) !important; stroke-width: 1.6 !important; }
+.tile__art { position: relative; overflow: hidden; aspect-ratio: 3 / 2; border-radius: calc(var(--r-lg) - 10px); background: linear-gradient(160deg, #F7FAFD 0%, var(--tint) 100%); }
+.tile__art picture { display: block; width: 100%; height: 100%; }
+.tile__art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; transition: transform .9s var(--ease); }
+.tile:hover .tile__art img { transform: scale(1.04); }
+/* Slow opener curtain: flat (scaleY 0) unless app.js plays it, so nothing is ever hidden by CSS */
+.tile__curtain { position: absolute; inset: 0; background: linear-gradient(170deg, var(--tint) 0%, var(--tint-2) 100%); transform: scaleY(0); transform-origin: 50% 0; pointer-events: none; }
 .tile__body { padding: 22px 18px 16px; display: flex; flex-direction: column; flex: 1; }
-.tile--ask .tile__body { padding: 16px 24px; }
-.tile__title { font-family: var(--display); font-weight: 600; font-size: clamp(1.5rem, 2.2vw, 1.85rem); letter-spacing: -.03em; line-height: 1.15; }
+.tile__title { font-family: var(--display); font-weight: 600; font-size: clamp(1.45rem, 2vw, 1.8rem); letter-spacing: -.03em; line-height: 1.15; }
 .tile__sum { margin-top: 8px; color: var(--muted); max-width: 46ch; }
 .tile--ask .tile__sum { color: #CFE0F2; }
 .tile__detail { margin-top: 14px; color: var(--muted); }
@@ -257,7 +276,7 @@ svg use { fill: none; }
 .tile--ask .tile__detail { color: #CFE0F2; }
 .js .tile__detail { display: none; }
 .tile__more { margin-top: auto; padding-top: 18px; display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--accent-ink); font-size: 15px; }
-.tile--ask .tile__more { color: var(--sun-2); padding-top: 12px; }
+.tile--ask .tile__more { color: var(--sun-2); }
 .tile__nub { width: 30px; height: 30px; border-radius: 50%; background: var(--tint); display: grid; place-items: center; transition: transform .45s var(--ease); }
 .tile--ask .tile__nub { background: rgba(242, 166, 90, .16); }
 .tile__nub svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -266,29 +285,47 @@ svg use { fill: none; }
 .tile__open:focus-visible { outline-offset: 4px; border-radius: var(--r-lg); }
 html:not(.js) .tile__open, html:not(.js) .tile__more { display: none; }
 
-/* ---------- People + photo placeholder ---------- */
+/* ---------- People + clinic tour (photo placeholders on a scroll-linked strip) ---------- */
 .people { background: var(--surface); }
 .people__grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 32px; align-items: start; }
-.people__lead { grid-column: span 5; }
-.doc { margin-top: 32px; display: flex; align-items: center; gap: 22px; padding: 22px; background: var(--card); border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--line), 0 24px 50px -36px rgba(10, 47, 82, .35); }
+.people__title { grid-column: span 5; }
+.people__lead { grid-column: 6 / span 7; }
+.doc { display: flex; align-items: center; gap: 22px; padding: 22px; background: var(--card); border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--line), 0 24px 50px -36px rgba(10, 47, 82, .35); }
 .doc__mono { flex: none; width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; background: var(--tint); box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 6px var(--card), 0 0 0 7px var(--tint-2); }
 .doc__mono span { font-family: var(--display); font-weight: 700; font-size: 32px; letter-spacing: -.04em; color: var(--accent-ink); }
 .doc__name { font-family: var(--display); font-weight: 600; font-size: clamp(1.35rem, 2vw, 1.6rem); letter-spacing: -.03em; line-height: 1.2; }
 .doc__role { margin-top: 6px; color: var(--muted); font-size: 15.5px; }
 .people__note { margin-top: 18px; color: var(--muted); font-size: 15px; max-width: 42ch; }
-.gallery { grid-column: span 7; }
-.gallery__frames { display: grid; grid-template-columns: 1.25fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; height: clamp(320px, 34vw, 440px); }
+.tour { margin-top: clamp(56px, 7vw, 96px); }
+.tour__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 40px; margin-bottom: clamp(20px, 2.6vw, 32px); }
+.tour__title { font-family: var(--display); font-weight: 600; font-size: clamp(1.5rem, 2.4vw, 2rem); letter-spacing: -.03em; line-height: 1.15; }
+.tour__cap { max-width: 52ch; color: var(--muted); font-size: 14.5px; }
+.tour__track { --fh: clamp(260px, 30vw, 440px); gap: 14px; }
 .frame {
+  height: var(--fh); width: calc(var(--fh) * 1.05);
   border-radius: var(--r-md); border: 2px dashed #8DAACA;
   background: var(--tint) repeating-linear-gradient(135deg, rgba(31, 111, 178, .05) 0 12px, rgba(31, 111, 178, 0) 12px 24px);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 16px;
 }
 .frame svg { width: 30px; height: 30px; fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.frame--a { grid-row: span 2; }
+.frame--a { width: calc(var(--fh) * 1.6); }
 .frame--a svg { width: 42px; height: 42px; }
 .frame__label { font-family: var(--display); font-weight: 600; font-size: clamp(1.2rem, 1.8vw, 1.5rem); letter-spacing: -.02em; color: var(--ink); }
 .frame__sub { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); }
-.gallery figcaption { margin-top: 14px; color: var(--muted); font-size: 14.5px; }
+
+/* ---------- Pinned strips (app.js adds .is-pinned when motion is allowed and the screen is tall enough) ----------
+   app.js sets the section height and the sticky top that centres the pin in the room under the header. */
+.is-pinned { position: relative; }
+.tx.is-pinned { padding: 0; }
+.tx.is-pinned > .tx__pin { padding: clamp(28px, 5vh, 56px) 0 clamp(20px, 3vh, 32px); }
+.tour.is-pinned > .tour__pin { padding: 16px 0; }
+.is-pinned > [data-strip-pin] { position: sticky; top: var(--top-h); overflow: hidden; overflow: clip; }
+.is-pinned [data-strip-track] { width: max-content; overflow: visible; scroll-snap-type: none; will-change: transform; touch-action: pan-y; }
+.tx.is-pinned .tx__head { max-width: 900px; }
+.tx.is-pinned .section-title { font-size: clamp(2rem, 3vw, 2.7rem); }
+.tx.is-pinned .tile__art { max-height: clamp(170px, calc(100vh - var(--top-h) - 520px), 330px); }
+.tour.is-pinned .tour__track { --fh: clamp(220px, calc(100vh - var(--top-h) - 300px), 440px); }
+.is-pinned.is-dragging [data-strip-track] { cursor: grabbing; }
 
 /* ---------- Booking ---------- */
 .book { background: var(--tint); }
@@ -386,10 +423,9 @@ html:not(.js) .tile__open, html:not(.js) .tile__more { display: none; }
 .sheet__title { font-family: var(--display); font-weight: 600; font-size: 1.75rem; letter-spacing: -.03em; line-height: 1.15; }
 .sheet__close { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-weight: 700; font-size: 14.5px; cursor: pointer; }
 .sheet__close:hover { background: var(--tint); }
-.sheet__art { margin: 0 24px; border-radius: var(--r-md); background: var(--tint); height: 200px; display: grid; place-items: center; overflow: hidden; }
-.sheet__art svg { width: min(70%, 300px); height: auto; fill: none; stroke: var(--accent); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
-.sheet__art .accent { stroke: var(--sun); }
-.sheet__art .tile__icon { width: 64px !important; stroke: var(--accent) !important; }
+.sheet__art { margin: 0 24px; border-radius: var(--r-md); background: var(--tint); height: 220px; overflow: hidden; }
+.sheet__art picture { display: block; width: 100%; height: 100%; }
+.sheet__art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
 .sheet__body { padding: 22px 24px 8px; color: var(--muted); font-size: 16.5px; }
 .sheet__body p + p { margin-top: 12px; }
 .sheet__foot { margin-top: auto; display: flex; flex-wrap: wrap; gap: 10px; padding: 20px 24px 28px; border-top: 1px solid var(--line); }
@@ -434,9 +470,13 @@ html:not(.js) .chat { display: none; }
   .nav.is-open { display: flex; }
   .nav a { padding: 14px 12px; font-size: 17px; border-radius: 12px; }
   .header__end { margin-left: auto; }
-  .tile--aligners, .tile--implants { grid-column: span 6; }
+  .tx__top { display: block; }
+  .strip-ctrl { margin-top: 22px; }
+  .tile { width: 44vw; }
   .people__grid, .book__grid, .visit__grid { grid-template-columns: minmax(0, 1fr); }
-  .people__lead, .gallery { grid-column: 1 / -1; }
+  .people__title, .people__lead { grid-column: 1 / -1; }
+  .tour__head { display: block; }
+  .tour__cap { margin-top: 8px; }
   .book__copy, .bezel { grid-column: 1 / -1; }
   .book__copy { position: static; }
   .visit__where, .hours { grid-column: 1 / -1; }
@@ -458,16 +498,29 @@ html:not(.js) .chat { display: none; }
   .intro__grid { grid-template-columns: minmax(0, 1fr); }
   .intro__title, .intro__body { grid-column: 1 / -1; }
   .facts { grid-template-columns: 1fr; gap: 22px; }
-  .tx__grid { grid-template-columns: 1fr; }
-  .tile--aligners, .tile--implants, .tile--ask { grid-column: 1 / -1; }
-  .tile--ask { flex-direction: column; align-items: stretch; }
-  .tile--ask .tile__art { width: auto; height: 120px; }
-  .tile--ask .tile__body { padding: 18px 14px 12px; }
+  .strip { gap: 14px; }
+  .tile { width: 84vw; }
+  .tile__body { padding: 18px 12px 12px; }
+  .tour__track { --fh: 300px; }
+  .frame { width: 62vw; }
+  .frame--a { width: 84vw; }
+  .strip-hint { display: none; }
+  /* Pinned on phones: compact head, the controls ride in the footer row, room left for the bottom bar */
+  .tx.is-pinned .section-title { font-size: 1.75rem; }
+  .tx.is-pinned .section-lede { font-size: 15.5px; margin-top: 10px; line-height: 1.5; }
+  .tx.is-pinned .tx__top { margin-bottom: 16px; }
+  .tx.is-pinned .strip-ctrl { margin-top: 12px; }
+  .tx.is-pinned .strip-ctrl__btn { width: 44px; height: 44px; }
+  .tx.is-pinned > .tx__pin { padding: 18px 0 10px; }
+  .tx.is-pinned .tile__art { max-height: clamp(110px, calc(100svh - var(--top-h) - 530px), 230px); }
+  .tx.is-pinned .tile__title { font-size: 1.3rem; }
+  .tx.is-pinned .tile__sum { font-size: 15px; line-height: 1.5; margin-top: 6px; }
+  .tx.is-pinned .tile__more { padding-top: 12px; }
+  .tx.is-pinned .tile__body { padding: 14px 12px 8px; }
+  .tour.is-pinned .tour__track { --fh: clamp(170px, calc(100svh - var(--top-h) - 400px), 320px); }
   .doc { padding: 18px; gap: 16px; }
   .doc__mono { width: 76px; height: 76px; }
   .doc__mono span { font-size: 26px; }
-  .gallery__frames { height: 340px; grid-template-columns: 1fr 1fr; grid-template-rows: 1.3fr 1fr; }
-  .frame--a { grid-row: auto; grid-column: 1 / -1; }
   .opts--session { grid-template-columns: 1fr; }
   .hours__table th, .hours__table td { padding: 10px 8px; font-size: 15px; }
   .visit__addr span { display: inline; }
