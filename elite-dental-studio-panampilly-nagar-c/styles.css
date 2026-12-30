@@ -547,3 +547,8 @@ body.sheet-open { overflow: hidden; }
   .ticker__set li { padding: 6px 0; }
   .tx:hover, .fac figure:hover { transform: none; }
 }
+
+/* Their own logo (King, 30 Dec): it carries the name, so only our place line stays beside it */
+.brand__logo{height:52px;width:auto;flex:none;display:block}
+@media (max-width:600px){.brand__logo{height:44px}}
+.site-foot__logo{height:76px;width:auto;display:block;margin-bottom:16px}
