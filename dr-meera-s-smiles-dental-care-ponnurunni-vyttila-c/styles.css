@@ -514,3 +514,9 @@ em { font-style: italic; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .pcard { transform: rotate(var(--r)); will-change: auto; }
 }
+
+/* Their own logo (King, 30 Dec): it carries the full name, so our text name beside it is dropped */
+.brand__logo{height:46px;width:auto;flex:none;display:block}
+@media (max-width:600px){.brand__logo{height:40px}}
+.foot-logo-tile{display:inline-block;background:#FFFFFF;border-radius:12px;padding:10px 14px;margin-bottom:16px}
+.site-foot__logo{height:60px;width:auto;display:block}
