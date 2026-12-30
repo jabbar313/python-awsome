@@ -77,6 +77,8 @@
 
   /* ---------- motion: hero entrance + scroll reveals (WAAPI, fill backwards: nothing is hidden by CSS) ---------- */
   var EASE = 'cubic-bezier(.2,.75,.2,1)';
+  var OPEN_EASE = 'cubic-bezier(.22,1,.36,1)';
+  var tileIo = null;
   function rise(el, delay, dist, dur) {
     if (!el.animate) return;
     el.animate([{ opacity: 0, transform: 'translateY(' + (dist || 22) + 'px)' }, { opacity: 1, transform: 'none' }],
@@ -97,19 +99,29 @@
       }, { threshold: 0 });
       $$('[data-reveal]').forEach(function (el) { if (below(el)) io.observe(el); });
 
-      // treatment tiles: rise in one by one, 260 ms apart, when the grid scrolls in
-      var grid = $('#tiles');
-      if (grid && below(grid)) {
-        var gio = new IntersectionObserver(function (entries) {
-          if (!entries[0].isIntersecting) return;
-          gio.disconnect();
-          $$('.tile', grid).filter(function (t) { return !t.hidden; }).forEach(function (t, i) {
-            t.setAttribute('data-rise', String(i * 260));
-            rise(t, i * 260, 34, 760);
-          });
-        }, { threshold: 0 });
-        gio.observe(grid);
-      }
+      // STD-29DEC slow opener: each treatment tile rises, a soft curtain lifts off its 3D picture, then the title and
+      // the one-line explanation fade in. Tiles that come into view together open one after another, 150 ms apart.
+      // Once per tile, and only for tiles still below the fold at load. WAAPI uses fill: backwards and the CSS curtain
+      // only runs under .is-opening, so nothing is hidden by CSS; .is-opening is swapped for .is-open when it is over.
+      var openTile = function (t, d) {
+        tileIo.unobserve(t);
+        t.setAttribute('data-open', String(d));
+        t.style.setProperty('--tile-delay', (d + 220) + 'ms');
+        t.classList.add('is-opening');
+        t.animate([{ opacity: 0, transform: 'translateY(40px) scale(.97)' }, { opacity: 1, transform: 'none' }],
+          { duration: 900, delay: d, easing: OPEN_EASE, fill: 'backwards' });
+        $$('.tile__kind, .tile__title, .tile__short, .tile__open', t).forEach(function (el, k) {
+          el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+            { duration: 700, delay: d + 700 + k * 90, easing: OPEN_EASE, fill: 'backwards' });
+        });
+        setTimeout(function () { t.classList.remove('is-opening'); t.classList.add('is-open'); }, d + 1500);
+      };
+      tileIo = new IntersectionObserver(function (entries) {
+        entries.filter(function (e) { return e.isIntersecting; })
+          .sort(function (a, b) { return a.target.compareDocumentPosition(b.target) & 2 ? 1 : -1; })
+          .forEach(function (e, i) { openTile(e.target, i * 150); });
+      }, { rootMargin: '0px 0px -6% 0px', threshold: 0.12 });
+      $$('.tile').forEach(function (t) { if (below(t)) tileIo.observe(t); });
     }
   }
 
@@ -126,9 +138,110 @@
         if (show) shown.push(t);
       });
       $('#tiles').classList.toggle('is-filtered', f !== 'all');
+      if (tileIo) $$('.tile').forEach(function (t) { tileIo.unobserve(t); });   // the filter's own rise replaces the opener
       if (!reduce) shown.forEach(function (t, i) { rise(t, i * 90, 14, 520); });
     });
   });
+
+  /* ---------- STD-29DEC: the "Inside" photo strip moves sideways with the page scroll ----------
+     With motion allowed, the section pins (sticky) and page scroll slides the strip: progress 0..1 across the pin maps
+     to translate3d(-x), so scrolling down moves it forward and scrolling up moves it back. One passive, rAF-throttled
+     scroll listener; the wheel is never intercepted. A sideways swipe or mouse drag on the strip scrolls the page by the
+     same distance, and prev/next scroll the page to a frame, so every input stays in step with the strip.
+     Reduced motion (or no JS): a plain swipeable snap row, with prev/next scrolling the row itself. */
+  var strip = $('#frames');
+  if (strip) {
+    var psec = $('#clinic'), ppin = $('.photos__pin', psec), view = $('#frames-view');
+    var frames = $$('.frame', strip), fNow = $('#frame-now'), fBar = $('#frame-bar');
+    var fPrev = $('[data-frame-prev]', psec), fNext = $('[data-frame-next]', psec);
+    var pinned = !reduce && typeof requestAnimationFrame === 'function';
+    var travel = 0, curX = 0, sraf = 0;
+    var padL = function () { return frames[0].offsetLeft; };   // the strip's left padding lines frame 1 up with the column
+    var posX = function () { return pinned ? curX : view.scrollLeft; };
+    var maxX = function () { return pinned ? travel : view.scrollWidth - view.clientWidth; };
+    var frameX = function (i) { return Math.max(0, Math.min(maxX(), frames[i].offsetLeft - padL())); };
+    var currentFrame = function () {                            // the frame whose stop is nearest the strip position
+      var i = 0, x = posX();
+      frames.forEach(function (f, k) { if (Math.abs(frameX(k) - x) < Math.abs(frameX(i) - x)) i = k; });
+      return i;
+    };
+    var stepFrame = function (dir) {                            // the next stop past the current position, either way
+      var x = posX(), i = dir > 0 ? frames.length - 1 : 0;
+      for (var k = 0; k < frames.length; k++) {
+        var j = dir > 0 ? k : frames.length - 1 - k;
+        if (dir > 0 ? frameX(j) > x + 4 : frameX(j) < x - 4) { i = j; break; }
+      }
+      goFrame(i);
+    };
+    var paintNav = function () {
+      var m = maxX();
+      fNow.textContent = ('0' + (currentFrame() + 1)).slice(-2);
+      fBar.style.transform = 'scaleX(' + (m > 0 ? Math.min(1, posX() / m) : 1).toFixed(4) + ')';
+      fPrev.disabled = posX() <= 4;
+      fNext.disabled = posX() >= m - 4;
+    };
+    var goFrame = function (i) {
+      i = Math.max(0, Math.min(frames.length - 1, i));
+      if (pinned) window.scrollTo({ top: window.pageYOffset + psec.getBoundingClientRect().top + frameX(i), behavior: 'smooth' });
+      else view.scrollTo({ left: frameX(i), behavior: reduce ? 'auto' : 'smooth' });
+    };
+    fPrev.addEventListener('click', function () { stepFrame(-1); });
+    fNext.addEventListener('click', function () { stepFrame(1); });
+
+    if (pinned) {
+      psec.classList.add('is-pinned');
+      // progress is read from the section's live position, so content above changing height never knocks it out of step
+      var paintStrip = function () {
+        var p = travel ? Math.min(1, Math.max(0, -psec.getBoundingClientRect().top / travel)) : 0;
+        curX = p * travel;
+        strip.style.transform = 'translate3d(' + (-curX).toFixed(1) + 'px, 0, 0)';
+        paintNav();
+      };
+      var measure = function () {
+        travel = Math.max(0, strip.offsetWidth - view.clientWidth);
+        psec.style.height = (ppin.offsetHeight + travel) + 'px';
+        paintStrip();
+      };
+      window.addEventListener('scroll', function () { if (!sraf) sraf = requestAnimationFrame(function () { sraf = 0; paintStrip(); }); }, { passive: true });
+      window.addEventListener('resize', function () { requestAnimationFrame(measure); }, { passive: true });
+      window.addEventListener('load', measure);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+      measure();
+
+      // sideways swipe (touch-action: pan-y leaves vertical pans to the browser) or mouse drag -> page scroll, 1:1
+      var drag = null;
+      var endDrag = function () { drag = null; view.classList.remove('is-dragging'); };
+      view.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
+      }, { passive: true });
+      view.addEventListener('pointermove', function (e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (!drag.on) {
+          if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) return;
+          drag.on = true;
+          view.classList.add('is-dragging');
+          try { view.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
+        }
+        drag.x = e.clientX; drag.y = e.clientY;
+        window.scrollBy({ top: -dx, left: 0, behavior: 'instant' });
+      }, { passive: true });
+      view.addEventListener('pointerup', endDrag, { passive: true });
+      view.addEventListener('pointercancel', endDrag, { passive: true });
+      // keyboard: with the strip focused, the arrow keys step through the frames
+      view.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowRight') stepFrame(1);
+        else if (e.key === 'ArrowLeft') stepFrame(-1);
+      });
+    } else {
+      view.addEventListener('scroll', function () { if (!sraf) sraf = requestAnimationFrame(function () { sraf = 0; paintNav(); }); }, { passive: true });
+      window.addEventListener('resize', paintNav, { passive: true });
+      window.addEventListener('load', paintNav);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(paintNav);
+      paintNav();
+    }
+  }
 
   /* ---------- side sheet ---------- */
   var sheet = $('#sheet'), panel = $('.sheet__panel', sheet), lastFocus = null, closeTimer = null;
