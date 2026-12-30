@@ -115,25 +115,54 @@
     }, { rootMargin: '0px 0px 10% 0px', threshold: 0 });
     $$('.reveal').forEach(function (el) { if (el.getBoundingClientRect().top > window.innerHeight) io.observe(el); });
 
-    /* Treatment tiles rise one by one, slowly (260 ms stagger). */
+    /* STD-29DEC slow opener: each treatment tile rises gently, then a soft curtain lifts off its 3D picture, then the
+       title and the one-line explanation fade in. Tiles open one after another (150 ms stagger), once each, and only
+       tiles still below the fold at load. Nothing is hidden by CSS: a tile is "armed" (a paused WAAPI animation at its
+       first frame) just before it scrolls in, so even a fast flick never shows it before it opens, and it plays as it
+       enters. If it is never reached it is simply never armed; once played, the usual 2.6 s safety net finishes it. */
+    var SOFT = 'cubic-bezier(.22,1,.36,1)';
+    var OPEN_STEPS = [
+      { sel: null, at: 0, frames: [{ opacity: 0, transform: 'translateY(44px) scale(.97)' }, { opacity: 0, offset: 0.12 }, { opacity: 1, transform: 'none' }], duration: 1000 },
+      // Opacity only: a transform on the title would become the containing block of the button's full-card click area.
+      { sel: '.tx-card__name', at: 560, frames: [{ opacity: 0 }, { opacity: 1 }], duration: 750 },
+      { sel: '.tx-card__sum', at: 700, frames: [{ opacity: 0 }, { opacity: 1 }], duration: 750 }
+    ];
+    function armTile(el) {
+      if (el._opener || !el.animate) return;
+      el._opener = OPEN_STEPS.map(function (st) {
+        var a = (st.sel ? $(st.sel, el) : el).animate(st.frames, { duration: st.duration, easing: SOFT, fill: 'backwards' });
+        a.pause();
+        return a;
+      });
+    }
+    function openTile(el, d) {
+      armTile(el);
+      if (!el._opener || el._opened) return;
+      el._opened = true;
+      el.style.setProperty('--tile-delay', (d + 160) + 'ms');
+      el.classList.add('is-opening');
+      setTimeout(function () { el.classList.remove('is-opening'); }, d + 160 + 1100 + 2600);
+      el._opener.forEach(function (a, j) {
+        var st = OPEN_STEPS[j];
+        a.effect.updateTiming({ delay: d + st.at });
+        a.currentTime = 0;
+        a.play();
+        setTimeout(function () { try { a.finish(); } catch (e) { /* already done */ } }, d + st.at + st.duration + 2600);
+      });
+    }
+    var armIo = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { armTile(en.target); armIo.unobserve(en.target); } });
+    }, { rootMargin: '0px 0px 40% 0px', threshold: 0 });
     var tileIo = new IntersectionObserver(function (entries) {
       entries.filter(function (en) { return en.isIntersecting; }).forEach(function (en, i) {
-        anim(en.target, [{ opacity: 0, transform: 'translateY(46px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 1200, delay: i * 260, easing: EASE, fill: 'backwards' });
+        openTile(en.target, Math.min(i, 6) * 150);
         tileIo.unobserve(en.target);
+        armIo.unobserve(en.target);
       });
-    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.12 });
-    $$('.tx-card').forEach(function (el) { if (el.getBoundingClientRect().top > window.innerHeight) tileIo.observe(el); });
-
-    /* Sterilisation: the progress line draws across the four stages. */
-    var stages = $('#stages');
-    if (stages && stages.getBoundingClientRect().top > window.innerHeight) {
-      var stIo = new IntersectionObserver(function (entries) {
-        if (!entries[0].isIntersecting) return;
-        anim(stages, [{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 1800, delay: 200, easing: EASE, fill: 'backwards', pseudoElement: '::after' });
-        stIo.disconnect();
-      }, { threshold: 0.4 });
-      stIo.observe(stages);
-    }
+    }, { rootMargin: '0px', threshold: 0 });
+    $$('.tx-card').forEach(function (el) {
+      if (el.getBoundingClientRect().top > window.innerHeight) { armIo.observe(el); tileIo.observe(el); }
+    });
   }
 
   /* ---------- Treatment filter ---------- */
@@ -249,6 +278,120 @@
   phoneIn.addEventListener('input', buildLink);
   go.addEventListener('click', function (e) { if (go.classList.contains('is-disabled')) { e.preventDefault(); (nameIn.value.trim().length < 2 ? nameIn : phoneIn).focus(); } });
   refreshStep1(); refreshStep2();
+
+  /* ---------- STD-29DEC horizontal strips (clinic tour, sterilisation steps) ----------
+     With motion allowed, each strip pins and page scroll slides it sideways: scrolling down moves it forward, up moves it
+     back. Progress 0..1 is read from the strip's live position and mapped to a translate3d on the track; one passive,
+     rAF-throttled scroll listener, transforms only, the wheel is never intercepted. Drag/swipe sideways and the prev/next
+     buttons move the page scroll, so everything stays in step. Reduced motion (or no JS): a plain swipeable snap row. */
+  var mbar = $('.mbar');
+  $$('[data-hstrip]').forEach(function (root) {
+    var pin = $('.hstrip__pin', root), view = $('.hstrip__view', root), track = $('.hstrip__track', root);
+    var items = Array.prototype.slice.call(track.children);
+    var prevB = $('[data-prev]', root), nextB = $('[data-next]', root), nowEl = $('[data-now]', root), barEl = $('.hstrip__bar span', root);
+    var pinned = !reduced && typeof requestAnimationFrame === 'function';
+    var travel = 0, k = 1, pinTop = 0, curX = 0, raf = 0;
+    var headWrap = root.previousElementSibling, head = headWrap && $('.sec-head', headWrap), pinWrap = $('.wrap', pin);
+
+    var maxX = function () { return pinned ? travel : view.scrollWidth - view.clientWidth; };
+    var posX = function () { return pinned ? curX : view.scrollLeft; };
+    var itemX = function (i) { return Math.max(0, Math.min(maxX(), items[i].offsetLeft - items[0].offsetLeft)); };
+    function current() {
+      if (posX() >= maxX() - 4) return items.length - 1;
+      var x = posX() + view.clientWidth * 0.35, n = 0;
+      items.forEach(function (it, j) { if (it.offsetLeft - items[0].offsetLeft <= x) n = j; });
+      return n;
+    }
+    function paintUi() {
+      var m = maxX(), p = m > 0 ? Math.min(1, posX() / m) : 1;
+      nowEl.textContent = ('0' + (current() + 1)).slice(-2);
+      barEl.style.transform = 'scaleX(' + (0.12 + 0.88 * p).toFixed(4) + ')';
+      prevB.disabled = posX() <= 4;
+      nextB.disabled = posX() >= m - 4;
+      if (pinned) root.style.setProperty('--p', p.toFixed(4));
+    }
+    function go(i) {
+      i = Math.max(0, Math.min(items.length - 1, i));
+      if (pinned) window.scrollTo({ top: window.pageYOffset + root.getBoundingClientRect().top - pinTop + itemX(i) * k, behavior: 'smooth' });
+      else view.scrollTo({ left: itemX(i), behavior: reduced ? 'auto' : 'smooth' });
+    }
+    prevB.addEventListener('click', function () { go(current() - 1); });
+    nextB.addEventListener('click', function () { go(current() + 1); });
+
+    if (!pinned) {
+      view.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; paintUi(); }); }, { passive: true });
+      window.addEventListener('resize', paintUi);
+      paintUi();
+      return;
+    }
+
+    root.classList.add('is-pinned');
+    function paint() {
+      var span = travel * k, r = root.getBoundingClientRect();
+      var p = span > 0 ? Math.min(1, Math.max(0, (pinTop - r.top) / span)) : 0;
+      curX = p * travel;
+      track.style.transform = 'translate3d(' + (-curX).toFixed(1) + 'px,0,0)';
+      paintUi();
+    }
+    function measure() {
+      track.style.transform = 'none';
+      k = window.innerWidth <= 720 ? 0.8 : 1;
+      var top = banner.offsetHeight + header.offsetHeight;
+      var avail = window.innerHeight - top - (mbar && getComputedStyle(mbar).display !== 'none' ? mbar.offsetHeight : 0);
+      // The section heading rides inside the pin when everything fits on screen; otherwise it scrolls past above it.
+      if (head) {
+        if (head.parentNode !== pinWrap) pinWrap.insertBefore(head, pinWrap.firstChild);
+        if (pin.offsetHeight > avail - 24) headWrap.appendChild(head);
+      }
+      travel = Math.max(0, track.scrollWidth - view.clientWidth);
+      var ph = pin.offsetHeight;
+      pinTop = Math.round(top + Math.max(12, (avail - ph) / 2));
+      root.style.setProperty('--pin-top', pinTop + 'px');
+      root.style.height = Math.round(ph + travel * k) + 'px';
+      paint();
+    }
+    window.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; paint(); }); }, { passive: true });
+    window.addEventListener('resize', function () { requestAnimationFrame(measure); });
+    window.addEventListener('load', measure);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+    measure();
+
+    // Frames off to the side sit outside the viewport, where native lazy-loading would fetch them only as they slide in.
+    if ('IntersectionObserver' in window) {
+      var near = new IntersectionObserver(function (en) {
+        if (!en[0].isIntersecting) return;
+        $$('img', track).forEach(function (im) { im.loading = 'eager'; });
+        near.disconnect();
+      }, { rootMargin: '150% 0px' });
+      near.observe(root);
+    }
+
+    // Sideways drag (mouse or finger) and sideways trackpad swipes move the page, which moves the strip.
+    var html = document.documentElement, drag = null;
+    var nudge = function (dy) { var sb = html.style.scrollBehavior; html.style.scrollBehavior = 'auto'; window.scrollBy(0, dy); html.style.scrollBehavior = sb; };
+    view.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      drag = { id: e.pointerId, x0: e.clientX, x: e.clientX, moved: false };
+    });
+    view.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x; drag.x = e.clientX;
+      if (!drag.moved && Math.abs(e.clientX - drag.x0) > 6) {
+        drag.moved = true; view.classList.add('is-dragging');
+        try { view.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
+      }
+      if (drag.moved && dx) nudge(-dx * k);
+    });
+    var endDrag = function (e) {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      if (drag.moved) { view.addEventListener('click', function stop(ev) { ev.preventDefault(); ev.stopPropagation(); }, { capture: true, once: true }); setTimeout(function () { drag = null; }, 0); }
+      else drag = null;
+      view.classList.remove('is-dragging');
+    };
+    view.addEventListener('pointerup', endDrag);
+    view.addEventListener('pointercancel', endDrag);
+    view.addEventListener('wheel', function (e) { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) nudge(e.deltaX * k); }, { passive: true });
+  });
 
   /* ---------- AI receptionist demo: scripted, offline, answers only from the clinic's own facts ---------- */
   var chat = $('#chat'), fab = $('#chat-fab'), chatPanel = $('#chat-panel'), log = $('#chat-log'), chatIn = $('#chat-in');
