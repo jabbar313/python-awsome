@@ -118,7 +118,7 @@ button { font: inherit; color: inherit; }
 
 /* reveal (JS adds .pre only to elements below the first screen) */
 .pre { opacity: 0; transform: translateY(26px); }
-.reveal, .tile { transition: opacity .8s var(--ease), transform .8s var(--ease); }
+.reveal { transition: opacity .8s var(--ease), transform .8s var(--ease); }
 
 /* ethos */
 .ethos { padding: clamp(64px, 8vw, 120px) 0; background: var(--white); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
@@ -421,9 +421,112 @@ button { font: inherit; color: inherit; }
   .preview-banner { font-size: 11px; }
   .hero__facts li, .hero__facts li + li { grid-template-columns: 96px 1fr; }
 }
+/* ---------- STD-29DEC: treatment tiles carry a 3D picture ---------- */
+.tile__media { position: relative; display: block; width: 100%; aspect-ratio: 3 / 2; margin-bottom: 16px; border-radius: 12px; overflow: hidden; background: linear-gradient(160deg, #F4FAF7 0%, var(--tint) 100%); }
+.tile__media picture, .tile__media img { display: block; width: 100%; height: 100%; }
+.tile__media img { object-fit: cover; transition: transform .9s var(--ease); }
+.tile:hover .tile__media img { transform: scale(1.04); }
+.tile__btn { padding-top: 14px; }
+.tile__btn > .tile__n { display: none; }
+.tile__cat { margin-top: 0; }
+.js .tile__btn { min-height: 0; }
+
+/* STD-29DEC: slow opener. JS adds .is-shut only to tiles below the fold; removing it opens the tile: it rises, the 3D
+   picture is unveiled by a soft curtain, then the title and one-line explanation fade in (--d = stagger delay). */
+.tile { --d: 0ms; --soft: cubic-bezier(.22, 1, .36, 1); transition: opacity .9s var(--soft) var(--d), transform 1s var(--soft) var(--d), border-color .25s, box-shadow .25s; }
+.tile__media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(170deg, #F4FAF7 0%, #D7EEE5 100%); transform-origin: 50% 0; transform: scaleY(0); transition: transform 1s cubic-bezier(.65, 0, .15, 1) calc(var(--d) + 200ms); pointer-events: none; }
+.tile__media img { transition: transform 1.1s var(--soft) calc(var(--d) + 200ms); }
+.tile__cat, .tile__t, .tile__s, .tile__go { transition: opacity .8s var(--soft) calc(var(--d) + 650ms), transform .8s var(--soft) calc(var(--d) + 650ms); }
+.tile.is-shut { opacity: 0; transform: translateY(44px) scale(.97); }
+.tile.is-shut .tile__media::after { transform: scaleY(1); }
+.tile.is-shut .tile__media img { transform: scale(1.08); }
+.tile.is-shut .tile__cat, .tile.is-shut .tile__t, .tile.is-shut .tile__s, .tile.is-shut .tile__go { opacity: 0; transform: translateY(10px); }
+
+/* ---------- STD-29DEC: scroll-linked strips (Doctors Talk, doctors) ----------
+   Default (no JS, reduced motion): a plain swipeable snap row. app.js adds .is-pinned to pin the strip and slide it
+   sideways with the page scroll, or .is-linked to drive the row's scrollLeft when the pinned view would not fit. */
+.strip { --pad: max(clamp(20px, 4vw, 48px), calc((100% - 1240px) / 2 + clamp(20px, 4vw, 48px))); position: relative; }
+.strip__head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; margin-bottom: 28px; }
+.strip__track { display: flex; gap: 20px; margin: 0; padding: 0 var(--pad); list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--pad); scrollbar-width: none; overscroll-behavior-x: contain; }
+.strip__track::-webkit-scrollbar { display: none; }
+.strip__track > * { flex: none; scroll-snap-align: start; }
+.strip__track:focus-visible { outline-offset: -3px; }
+.strip__foot { display: flex; flex-direction: row-reverse; align-items: center; gap: 24px; margin-top: 22px; }
+/* pinned, the foot sits at the bottom of the screen: keep its right end clear of the floating chat button */
+.strip.is-pinned .strip__foot { padding-right: max(clamp(20px, 4vw, 48px), calc(260px - (100vw - min(100vw, 1240px)) / 2)); }
+.strip__bar { flex: 1; height: 2px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.strip__bar span { display: block; width: 100%; height: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(.25); transition: transform .4s var(--ease); }
+.strip__ctrl { flex: none; display: flex; align-items: center; gap: 10px; }
+.strip__count { margin-right: 6px; font: 600 15px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.strip__count span { color: var(--accent-ink); }
+.strip__btn { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; border: 1.5px solid var(--line); background: var(--white); color: var(--ink); cursor: pointer; transition: background .3s, color .3s, border-color .3s; }
+.strip__btn svg { width: 20px; height: 20px; }
+.strip__btn:hover { background: var(--ink); border-color: var(--ink); color: var(--white); }
+.strip__btn:disabled { opacity: .4; cursor: default; background: var(--white); color: var(--ink); border-color: var(--line); }
+html:not(.js) .strip__ctrl, html:not(.js) .strip__bar { display: none; }
+.strip.is-pinned .strip__pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; overflow: clip; display: flex; flex-direction: column; justify-content: center; padding: calc(var(--bh) + var(--hh) + 18px) 0 24px; }
+.strip.is-pinned .strip__track { width: max-content; overflow: visible; scroll-snap-type: none; will-change: transform; touch-action: pan-y; cursor: grab; }
+.strip.is-pinned .strip__track.is-dragging { cursor: grabbing; -webkit-user-select: none; user-select: none; }
+.strip.is-pinned .strip__bar span, .strip.is-linked .strip__bar span { transition: none; }
+.strip.is-linked .strip__track { scroll-snap-type: none; }
+.has-pin { padding-top: 0; scroll-margin-top: calc(-1 * (var(--bh) + var(--hh) + 12px)); }
+
+/* Doctors Talk strip (navy section) */
+.strip--talk { --ih: max(200px, min(440px, calc(100vh - 540px))); }
+.strip--talk .inside__copy { max-width: 720px; padding-right: 0; }
+.talk__item { width: calc(var(--ih) * .8); }
+.talk__item--topic { width: calc(var(--ih) * 1.2); }
+.talk .frame picture { aspect-ratio: auto; height: var(--ih); }
+.talk .frame img { -webkit-user-drag: none; }
+.topic-card { height: var(--ih); display: flex; flex-direction: column; justify-content: space-between; padding: clamp(22px, 2.4vw, 32px); border-radius: var(--r-lg); background: linear-gradient(160deg, #1A1F52 0%, #12164A 100%); border: 1px solid rgba(204, 181, 140, .28); }
+.topic-card__n { font: italic 400 20px/1 var(--serif); color: var(--gold); }
+.topic-card__q { font: italic 400 clamp(21px, 2vw, 28px)/1.3 var(--serif); color: #F7F3EA; max-width: 18ch; }
+.topic-card__k { font-size: 12.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.inside .strip__bar { background: rgba(255, 255, 255, .16); }
+.inside .strip__bar span { background: var(--gold); }
+.inside .strip__count { color: #B9B5C9; }
+.inside .strip__count span { color: var(--gold); }
+.inside .strip__btn { background: transparent; color: #F4EFE3; border-color: rgba(244, 239, 227, .35); }
+.inside .strip__btn:hover { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+.inside .strip__btn:disabled { background: transparent; color: #F4EFE3; border-color: rgba(244, 239, 227, .35); }
+.inside.has-pin .group { margin-top: clamp(28px, 4vw, 56px); }
+
+/* doctors strip */
+.strip--team .team__head { margin-bottom: 26px; }
+.team__track { gap: 44px; }
+.team__grp { scroll-snap-align: none !important; }
+.team__track .doc { scroll-snap-align: start; }
+.docs--spec, .docs--gen { grid-template-columns: none; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: 300px; margin-bottom: 0; }
+.docs--gen { grid-auto-columns: 236px; }
+
+@media (max-width: 1080px) {
+  .strip__head { display: block; }
+}
+@media (max-width: 760px) {
+  .strip.is-pinned .strip__pin { padding: calc(var(--bh) + var(--hh) + 14px) 0 calc(80px + env(safe-area-inset-bottom)); }
+  .strip--talk { --ih: max(180px, min(320px, calc(100svh - 580px))); }
+  .strip__head { margin-bottom: 20px; }
+  .strip__foot { margin-top: 16px; gap: 16px; }
+  .strip.is-pinned .strip__foot { padding-right: 84px; }
+  .strip__btn { width: 44px; height: 44px; }
+  .strip__track { gap: 14px; }
+  .talk__item--topic { width: calc(var(--ih) * 1.05); }
+  .topic-card { padding: 18px; }
+  .topic-card__q { font-size: 19px; }
+  .strip--team .team__head { gap: 12px; margin-bottom: 18px; }
+  .strip--team .kicker { margin-bottom: 12px; }
+  .team__track { gap: 28px; }
+  .docs--spec, .docs--gen { grid-template-rows: auto; grid-auto-columns: 262px; }
+  .docs--gen { grid-auto-columns: 172px; }
+  .docs--spec .doc { padding: 16px; gap: 12px; }
+  .docs--spec .doc__mono { width: 48px; height: 48px; font-size: 16px; }
+  .team__sub { margin-bottom: 12px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .pre { opacity: 1; transform: none; }
   .frame--1 { transform: none; }
+  .tile.is-shut { opacity: 1; transform: none; }
 }
