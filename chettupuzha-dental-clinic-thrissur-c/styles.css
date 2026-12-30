@@ -523,3 +523,8 @@ button, input { font: inherit; color: inherit; }
   .tx:hover, .chat__fab:hover { transform: none; }
   .tx.is-opening .tx__media::after, .tx.is-opening .tx__media img { animation: none; }
 }
+
+/* Their own logo (King, 30 Dec): the lockup from their header banner, on its own blue box */
+.brand__logo{height:48px;width:auto;flex:none;display:block;border-radius:8px}
+@media (max-width:600px){.brand__logo{height:40px}}
+.site-foot__logo{height:64px;width:auto;display:block;border-radius:10px;margin-bottom:16px}
