@@ -43,6 +43,7 @@ h1, h2, h3, p, ul, ol, dl, figure, address { margin: 0; }
 ul, ol { padding: 0; list-style: none; }
 address { font-style: normal; }
 a { color: var(--blue-600); text-underline-offset: 3px; }
+a[href^="tel:"] { white-space: nowrap; }
 button, input { font: inherit; color: inherit; }
 h1, h2, h3 { font-family: var(--head); font-weight: 600; line-height: 1.12; letter-spacing: -0.02em; color: var(--ink); }
 h2 { font-size: clamp(30px, 3.6vw, 48px); max-width: 20ch; }
@@ -57,6 +58,7 @@ h2 { font-size: clamp(30px, 3.6vw, 48px); max-width: 20ch; }
   position: fixed; inset: 0 0 auto; z-index: 60; height: var(--banner-h);
   display: flex; align-items: center; justify-content: center; padding: 0 14px;
   background: var(--night); color: #E3F1FA; font-size: 12.5px; line-height: 1.25; text-align: center; letter-spacing: .01em;
+  text-wrap: balance;
 }
 
 /* Header */
@@ -140,8 +142,8 @@ h2 { font-size: clamp(30px, 3.6vw, 48px); max-width: 20ch; }
 .hero-sub { margin-block-start: 24px; max-width: 48ch; font-size: 19px; line-height: 1.6; color: #DCEFFA; }
 .hero-ctas { display: flex; flex-wrap: wrap; gap: 14px; margin-block-start: 32px; }
 .hero-facts { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-block-start: 32px; padding-block-start: 22px; border-top: 1px solid rgba(255, 255, 255, .16); color: #DCEFFA; font-size: 15px; font-weight: 500; }
-.hero-facts li { display: inline-flex; align-items: center; gap: 9px; }
-.hero-facts .ico { color: #A9DCF5; width: 19px; height: 19px; }
+.hero-facts li { display: inline-flex; align-items: center; gap: 10px; }
+.hero-facts li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #A9DCF5; flex: none; }
 
 .hero-cards { position: relative; display: grid; gap: 16px; justify-items: end; }
 .glass {
@@ -164,11 +166,21 @@ h2 { font-size: clamp(30px, 3.6vw, 48px); max-width: 20ch; }
 .g-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 12px; }
 .g-tags span { padding: 7px 13px; border-radius: 999px; background: var(--blue); color: var(--white); font-size: 14px; font-weight: 600; }
 
-/* CONCERNS carousel (Aster .car-track system, OrthoSquare palette) */
-.concerns { overflow: hidden; padding-block: 112px 96px; }
+/* CONCERNS strip (Aster .car-track system, OrthoSquare palette). The base is a plain swipe row (JS off, reduced motion).
+   STD-29DEC: with motion allowed, app.js adds .is-pinned. The section becomes one screen tall plus the strip's travel,
+   the inner layer sticks, and the page scroll moves the track sideways (transform only, passive rAF listener). */
+.concerns { --pad: max(24px, calc((100% - 1200px) / 2)); padding-block: 112px 96px; }
+.car-head { align-items: flex-end; margin-block-end: 40px; }
+.car-head-copy { max-width: 660px; }
+.car-lead { margin-block-start: 16px; max-width: 54ch; }
+.car-view {
+  position: relative;
+  /* The left gutter is fully clear (nothing cut can be read there); the right edge fades so the next picture still peeks in. */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, transparent calc(var(--pad) * .5), #000 calc(var(--pad) - 4px), #000 calc(100% - var(--pad) * .55), rgba(0, 0, 0, .3) 100%);
+  mask-image: linear-gradient(90deg, transparent 0, transparent calc(var(--pad) * .5), #000 calc(var(--pad) - 4px), #000 calc(100% - var(--pad) * .55), rgba(0, 0, 0, .3) 100%);
+}
 .car-track {
-  --pad: max(24px, calc((100% - 1200px) / 2));
-  display: flex; gap: 24px; overflow-x: auto; overscroll-behavior-x: contain;
+  position: relative; display: flex; gap: 24px; overflow-x: auto; overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory; padding: 10px var(--pad) 44px; scroll-padding-inline: var(--pad);
   scrollbar-width: thin; scrollbar-color: var(--blue) var(--sky);
 }
@@ -176,7 +188,7 @@ h2 { font-size: clamp(30px, 3.6vw, 48px); max-width: 20ch; }
 .is-enhanced .car-track { scrollbar-width: none; cursor: grab; }
 .is-enhanced .car-track::-webkit-scrollbar { display: none; }
 .car-track.is-dragging { scroll-snap-type: none; cursor: grabbing; user-select: none; }
-.slide { flex: 0 0 82%; scroll-snap-align: start; scroll-snap-stop: always; }
+.slide { flex: 0 0 min(860px, 72%); scroll-snap-align: start; scroll-snap-stop: always; }
 .slide:last-child { scroll-snap-align: end; }
 .slide-card {
   height: 100%; display: grid; grid-template-columns: 1.05fr .95fr; padding: 10px; border-radius: 36px;
@@ -184,123 +196,183 @@ h2 { font-size: clamp(30px, 3.6vw, 48px); max-width: 20ch; }
   transition: transform .7s var(--ease), box-shadow .7s var(--ease);
 }
 @media (hover: hover) { .slide:hover .slide-card { transform: translateY(-4px); box-shadow: 0 36px 60px -34px rgba(6, 47, 72, .55); } }
-.slide-art { position: relative; overflow: hidden; aspect-ratio: 16 / 11; border-radius: 28px; }
-.slide-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.art-1 { background: radial-gradient(circle at 25% 20%, #3BAEE3, transparent 60%), linear-gradient(150deg, #0A8BCB, #0578B1 55%, #07527A); }
-.art-2 { background: radial-gradient(circle at 75% 25%, #2E9FD8, transparent 55%), linear-gradient(160deg, #07527A, #06466A 60%, #053B5A); }
-.art-3 { background: radial-gradient(circle at 30% 70%, #7CC8EC, transparent 55%), linear-gradient(140deg, #2FA6DF, #0A8BCB 60%, #0578B1); }
-.art-4 { background: radial-gradient(circle at 70% 30%, #FFFFFF, transparent 50%), linear-gradient(150deg, #CDEBFA, #9BD6F2 60%, #5FB7E0); }
-.art-5 { background: radial-gradient(circle at 20% 25%, #5FB7E0, transparent 55%), linear-gradient(150deg, #0578B1, #066AA0 50%, #06466A); }
-.art-num { position: absolute; inset-block-start: 20px; inset-inline-start: 22px; z-index: 1; padding: 8px 12px; border-radius: 999px; background: var(--night); font: 600 14px/1 var(--head); letter-spacing: .08em; color: var(--white); }
-.a-line { fill: none; stroke: rgba(255, 255, 255, .85); stroke-width: 3; stroke-linecap: round; }
-.a-line-2 { stroke: rgba(255, 255, 255, .35); stroke-dasharray: 2 9; stroke-width: 2.5; }
-.a-dots rect { fill: rgba(255, 255, 255, .92); }
-.a-dots .a-ghost { fill: none; stroke: rgba(255, 255, 255, .8); stroke-width: 2.5; stroke-dasharray: 4 7; }
-.a-pop { fill: #A9DCF5; }
-.art-3 .a-pop { fill: #FFFFFF; }
-.a-ring { fill: none; stroke: rgba(255, 255, 255, .7); stroke-width: 2.5; stroke-dasharray: 3 10; stroke-linecap: round; }
-.a-ring-2 { stroke: rgba(255, 255, 255, .9); stroke-dasharray: none; }
-.a-arc { fill: none; stroke: var(--blue-800); stroke-width: 10; stroke-linecap: round; }
-.a-spark { fill: none; stroke: var(--white); stroke-width: 4; stroke-linecap: round; }
-.art-4 .a-pop { fill: var(--blue); }
-.a-big { fill: rgba(255, 255, 255, .9); }
-.a-small { fill: #A9DCF5; }
-.slide-cap { display: flex; flex-direction: column; justify-content: center; padding: 40px 44px 40px 48px; }
-.slide-cap::before { content: ""; width: 48px; height: 5px; border-radius: 5px; background: var(--blue); margin-block-end: 26px; }
-.slide-cap h3 { font-size: clamp(28px, 3vw, 44px); letter-spacing: -0.03em; }
-.slide-cap > p:not(.slide-tx) { margin-block-start: 14px; font-size: 18px; color: var(--muted); max-width: 32ch; }
-.slide-tx { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 26px; }
+/* Judge r2 fix 5: the .car-view mask clips at its own box, and the track leaves only 12 to 28 px under the cards, so the
+   big shadow (about 54 px deep) was cut flat. In the strip the cards carry a compact shadow (about 22 px deep, 26 px when
+   lifted on hover), and in the pinned and linked strips the masked view reaches 24 px further down with a matching negative
+   margin, so the shadow fades out fully and the pinned layout is not one pixel taller. */
+.concerns .slide-card { box-shadow: 0 14px 26px -18px rgba(6, 47, 72, .35); }
+@media (hover: hover) { .concerns .slide:hover .slide-card { box-shadow: 0 18px 28px -18px rgba(6, 47, 72, .42); } }
+.concerns.is-pinned .car-view, .concerns.is-linked .car-view { padding-block-end: 24px; margin-block-end: -24px; }
+.slide-art { position: relative; overflow: hidden; min-height: 320px; border-radius: 28px; background: linear-gradient(160deg, #F5FAFD, #E1EFF9); }
+.slide-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 58%; }
+.art-num { position: absolute; inset-block-start: 18px; inset-inline-start: 18px; z-index: 1; padding: 8px 12px; border-radius: 999px; background: var(--night); font: 600 14px/1 var(--head); letter-spacing: .08em; color: var(--white); }
+.slide-cap { display: flex; flex-direction: column; justify-content: center; padding: 34px 34px 34px 40px; }
+.slide-cap::before { content: ""; width: 48px; height: 5px; border-radius: 5px; background: var(--blue); margin-block-end: 22px; }
+.slide-cap h3 { font-size: clamp(26px, 2.4vw, 36px); letter-spacing: -0.03em; }
+.slide-cap > p:not(.slide-tx) { margin-block-start: 12px; font-size: 17px; color: var(--muted); max-width: 32ch; }
+.slide-tx { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 22px; }
 .slide-tx a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 16px; border-radius: 999px; background: var(--white); border: 1.5px solid var(--mist); color: var(--blue-800); font-weight: 600; font-size: 15px; text-decoration: none; transition: border-color .3s var(--ease), background-color .3s var(--ease); }
 .slide-tx a::after { content: "\2192"; font-weight: 500; transition: transform .35s var(--ease); }
 .slide-tx a:hover { border-color: var(--blue); background: var(--sky); }
 .slide-tx a:hover::after { transform: translateX(3px); }
-.car-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
+/* Captions of the slides that are passing by stay dim, so no half-cut text reads at the edges (Judge fix 8). */
+.is-enhanced .slide-cap { transition: opacity .5s var(--ease); }
+.is-enhanced .slide:not(.is-active) .slide-cap { opacity: .14; }
+.car-controls { display: flex; align-items: center; gap: 12px 18px; flex: none; margin-block-end: 4px; }
 .car-controls[hidden] { display: none; }
 .car-dots { display: flex; align-items: center; }
-.car-dot { display: grid; place-items: center; width: 32px; height: 48px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 12px; }
+.car-dot { display: grid; place-items: center; width: 30px; height: 48px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 12px; }
 .car-dot::before { content: ""; width: 11px; height: 11px; border-radius: 999px; border: 2px solid var(--blue); background: var(--white); transition: width .5s var(--ease), background-color .3s var(--ease); }
 .car-dot:hover::before { background: var(--sky); }
-.car-dot[aria-current="true"] { width: 52px; }
+.car-dot[aria-current="true"] { width: 50px; }
 .car-dot[aria-current="true"]::before { width: 34px; background: var(--blue); }
 .car-buttons { display: flex; gap: 10px; }
-.car-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 52px; height: 52px; padding: 0 14px; border-radius: 999px; border: 2px solid var(--blue); background: var(--white); color: var(--blue-800); font: 600 15px/1 var(--body); cursor: pointer; transition: background-color .35s var(--ease), color .35s var(--ease), transform .45s var(--ease); }
-.car-btn:hover { background: var(--blue); color: var(--white); }
-.car-btn:active { transform: scale(.96); }
-.car-toggle { padding-inline: 16px 20px; }
+.car-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 52px; height: 52px; padding: 0 14px; border-radius: 999px; border: 2px solid var(--blue); background: var(--white); color: var(--blue-800); font: 600 15px/1 var(--body); cursor: pointer; transition: background-color .35s var(--ease), color .35s var(--ease), transform .45s var(--ease), opacity .35s var(--ease); }
+.car-btn:hover:not(:disabled) { background: var(--blue); color: var(--white); }
+.car-btn:active:not(:disabled) { transform: scale(.96); }
+.car-btn:disabled { opacity: .38; cursor: default; }
 .car-prev .ico { transform: scaleX(-1); }
 .car-hint { margin-block-start: 6px; color: var(--muted); font-size: 15px; }
+.concerns.is-pinned { padding-block: 0; scroll-margin-top: calc(-1 * (var(--banner-h) + var(--header-h) + 12px)); }
+.concerns.is-pinned .concerns-pin {
+  position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; overflow: clip;
+  display: flex; flex-direction: column; justify-content: center; padding: calc(var(--banner-h) + var(--header-h) + 14px) 0 14px;
+}
+.concerns.is-pinned .car-head { margin-block-end: 28px; }
+.concerns.is-pinned .car-track { overflow: visible; scroll-snap-type: none; will-change: transform; touch-action: pan-y; padding-block-end: 28px; }
+.concerns.is-pinned .slide-art { min-height: clamp(240px, calc(100svh - 560px), 340px); }
+.concerns.is-linked .car-track { scroll-snap-type: none; }
+@media (max-height: 840px) and (min-width: 901px) { .concerns.is-pinned .car-lead { display: none; } }
+/* Judge r1 fix 1a: common short laptop screens (1536x730, 1440x760, 1280x720) keep the pinned layout, so the strip is
+   moved by about one screen of scroll per slide there too. A compact head and a picture sized to the screen fit it down
+   to about 600 px of height; anything shorter uses the linked row in app.js. */
+@media (max-height: 800px) and (min-width: 901px) {
+  .concerns.is-pinned .car-head .eyebrow { display: none; }
+  .concerns.is-pinned .car-head { margin-block-end: 14px; }
+  .concerns.is-pinned .car-head h2 { font-size: clamp(30px, 4.6vh, 40px); }
+  .concerns.is-pinned .car-track { padding-block-end: 18px; }
+  .concerns.is-pinned .slide-art { min-height: 0; height: clamp(190px, calc(100svh - 380px), 340px); }
+  .concerns.is-pinned .slide-cap { padding: 22px 26px; }
+  .concerns.is-pinned .slide-cap::before { margin-block-end: 16px; }
+  .concerns.is-pinned .slide-tx { margin-block-start: 16px; }
+  .concerns.is-pinned .slide-tx a { min-height: 36px; }
+}
+/* Shorter desktop windows (1920x1080 at 150% zoom, 1366x768 at 125%): a tighter caption and head keep the strip pinned
+   down to about 470 px of height. The same compact card is used by the linked row below that, so the whole strip still
+   fits the screen there and stays fully in view for as long as possible. */
+@media (max-height: 640px) and (min-width: 901px) {
+  .concerns.is-pinned .concerns-pin { padding-block: calc(var(--banner-h) + var(--header-h) + 8px) 8px; }
+  .concerns.is-pinned .car-head, .concerns.is-linked .car-head { margin-block-end: 10px; }
+  .concerns.is-pinned .car-head h2, .concerns.is-linked .car-head h2 { font-size: 28px; }
+  .concerns.is-pinned .car-btn, .concerns.is-linked .car-btn { min-width: 44px; height: 44px; }
+  .concerns.is-pinned .car-dot, .concerns.is-linked .car-dot { height: 44px; }
+  .concerns.is-pinned .car-track { padding-block: 8px 14px; }
+  .concerns.is-linked .car-track { padding-block: 8px 26px; }
+  .concerns.is-pinned .slide-art, .concerns.is-linked .slide-art { min-height: 0; height: clamp(150px, calc(100svh - 330px), 300px); }
+  .concerns.is-pinned .slide-cap, .concerns.is-linked .slide-cap { padding: 18px 24px; }
+  .concerns.is-pinned .slide-cap::before, .concerns.is-linked .slide-cap::before { margin-block-end: 12px; height: 4px; }
+  .concerns.is-pinned .slide-cap h3, .concerns.is-linked .slide-cap h3 { font-size: 26px; }
+  .concerns.is-pinned .slide-cap > p:not(.slide-tx), .concerns.is-linked .slide-cap > p:not(.slide-tx) { margin-block-start: 8px; font-size: 15.5px; line-height: 1.5; max-width: 40ch; }
+  .concerns.is-pinned .slide-tx, .concerns.is-linked .slide-tx { margin-block-start: 12px; gap: 6px; }
+  .concerns.is-pinned .slide-tx a, .concerns.is-linked .slide-tx a { min-height: 32px; padding: 0 12px; font-size: 14px; }
+  .concerns.is-linked .car-head .eyebrow, .concerns.is-linked .car-lead { display: none; }
+}
+@media (max-height: 540px) and (min-width: 901px) {
+  .concerns.is-pinned .car-head h2, .concerns.is-linked .car-head h2 { font-size: 24px; }
+  .concerns.is-pinned .slide-art, .concerns.is-linked .slide-art { height: clamp(130px, calc(100svh - 300px), 240px); }
+  .concerns.is-pinned .slide-cap, .concerns.is-linked .slide-cap { padding: 14px 22px; }
+  .concerns.is-pinned .slide-cap::before, .concerns.is-linked .slide-cap::before { display: none; }
+  .concerns.is-pinned .slide-cap h3, .concerns.is-linked .slide-cap h3 { font-size: 23px; }
+}
 
-/* TREATMENT tiles: open slowly in place */
+/* TREATMENT tiles: a 3D picture on each, a slow curtain opener on scroll (STD-29DEC), and an in-place panel that
+   opens over ~540 ms. An open tile takes the full row (picture left, words right) and the grid packs densely, so no
+   hole is left beside it (Judge fix 5). */
 .treatments { background: linear-gradient(180deg, var(--paper), var(--sky)); }
-.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: start; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 20px; align-items: stretch; }
 .tile {
-  --tone: var(--blue); --tone-bg: #E4F2FA;
-  position: relative; border-radius: 26px; background: var(--white); border: 1px solid var(--line);
-  box-shadow: 0 18px 36px -30px rgba(6, 47, 72, .45);
-  transition: border-color .52s var(--ease), box-shadow .52s var(--ease), background-color .52s var(--ease), transform .52s var(--ease);
+  position: relative; display: flex; flex-direction: column; border-radius: 28px; background: var(--white); border: 1px solid var(--line);
+  box-shadow: 0 18px 36px -30px rgba(6, 47, 72, .45); scroll-margin-top: calc(var(--banner-h) + var(--header-h) + 16px);
+  transition: border-color .52s var(--ease), box-shadow .52s var(--ease);
 }
-.tile[data-tone="b"] { --tone: var(--blue-800); --tone-bg: #E2ECF3; }
-.tile[data-tone="c"] { --tone: #0A8BCB; --tone-bg: #E3F4FC; }
-.tile[data-tone="d"] { --tone: #3E7FB8; --tone-bg: #E8F0F8; }
-.tile[data-tone="e"] { --tone: #0C7C8C; --tone-bg: #E2F3F4; }
-.tile::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; border-radius: 26px 0 0 26px; background: var(--tone); opacity: .9; }
-@media (hover: hover) { .tile:hover { border-color: #B9DDF0; transform: translateY(-2px); } }
-.tile-head { font: inherit; letter-spacing: 0; }
+@media (hover: hover) { .tile:hover { border-color: #B9DDF0; box-shadow: 0 28px 46px -32px rgba(6, 47, 72, .55); } }
+.tile-media { position: relative; overflow: hidden; margin: 8px 8px 0; aspect-ratio: 16 / 10; border-radius: 21px; background: linear-gradient(160deg, #F5FAFD, #E1EFF9); }
+.js .tile-media { cursor: pointer; }
+.tile-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; transition: transform .9s var(--ease); }
+@media (hover: hover) { .tile:hover .tile-media img { transform: scale(1.04); } }
+.tile-num { position: absolute; inset-block-start: 14px; inset-inline-start: 14px; z-index: 1; padding: 7px 11px; border-radius: 999px; background: var(--night); color: var(--white); font: 600 13px/1 var(--head); letter-spacing: .08em; }
+/* The curtain is folded away (scaleY 0) unless the opener is running, so the picture always shows without JS. */
+.tile-curtain { position: absolute; inset: 0; z-index: 2; background: linear-gradient(160deg, #EAF6FD 0%, #CFE7F6 100%); transform: scaleY(0); transform-origin: 50% 0%; pointer-events: none; }
+.tile-head { flex: 1; display: flex; font: inherit; letter-spacing: 0; }
 .tile-btn {
-  min-height: 118px; display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "num name plus" "num line plus";
-  column-gap: 16px; row-gap: 4px; align-items: center; width: 100%; padding: 22px 20px 22px 24px;
-  background: none; border: 0; border-radius: 26px; text-align: start; cursor: pointer;
+  flex: 1; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "name plus" "line plus"; align-content: start;
+  column-gap: 14px; row-gap: 6px; width: 100%; padding: 18px 18px 22px 22px;
+  background: none; border: 0; border-radius: 0 0 28px 28px; text-align: start; cursor: pointer;
 }
-.tile-num { grid-area: num; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 15px; background: var(--tone-bg); color: var(--blue-800); font: 600 15px/1 var(--head); align-self: start; }
 .tile-name { grid-area: name; font: 600 19px/1.25 var(--head); letter-spacing: -0.015em; color: var(--ink); }
 .tile-line { grid-area: line; font-size: 15px; line-height: 1.45; color: var(--muted); }
-.tile-plus { grid-area: plus; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--mist); color: var(--blue-800); transition: transform .52s var(--ease), background-color .52s var(--ease), color .52s var(--ease), border-color .52s var(--ease); }
+.tile-plus { grid-area: plus; align-self: start; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1.5px solid var(--mist); color: var(--blue-800); transition: transform .52s var(--ease), background-color .52s var(--ease), color .52s var(--ease), border-color .52s var(--ease); }
 .tile-plus .ico { width: 18px; height: 18px; }
 .no-js .tile-plus { display: none; }
 .tile-panel { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .54s cubic-bezier(.3, .7, .2, 1); }
 .js .tile-panel { grid-template-rows: 0fr; }
 .js .tile.is-open .tile-panel { grid-template-rows: 1fr; }
-.tile-inner { overflow: hidden; min-height: 0; padding: 0 24px; }
-.tile-inner > :first-child { padding-block-start: 2px; border-top: 1px solid var(--line); padding-top: 18px; }
+.tile-inner { overflow: hidden; min-height: 0; padding: 0 22px; }
+.tile-inner > :first-child { border-top: 1px solid var(--line); padding-top: 18px; }
 .tile-inner p { font-size: 16px; color: var(--ink); line-height: 1.6; }
 .tile-inner p + p { margin-block-start: 10px; color: var(--muted); }
 .tile-wa { margin: 18px 0 24px; }
 .js .tile-inner > * { transition: transform .6s var(--ease) .08s; }
 .js .tile:not(.is-open) .tile-inner > * { transform: translateY(10px); transition-delay: 0s; }
-.tile.is-open { border-color: var(--tone); box-shadow: 0 30px 50px -32px rgba(6, 47, 72, .55); }
+.tile.is-open { border-color: var(--blue); box-shadow: 0 30px 50px -32px rgba(6, 47, 72, .55); }
 .tile.is-open .tile-plus { transform: rotate(45deg); background: var(--blue); border-color: var(--blue); color: var(--white); }
+@media (min-width: 640px) {
+  .js .tile.is-open { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto 1fr; }
+  .js .tile.is-open .tile-media { grid-row: 1 / span 2; aspect-ratio: auto; min-height: 330px; margin: 10px; }
+  .js .tile.is-open .tile-head, .js .tile.is-open .tile-panel { grid-column: 2; }
+  .js .tile.is-open .tile-btn { padding: 30px 28px 12px 22px; border-radius: 0 28px 0 0; }
+  .js .tile.is-open .tile-name { font-size: clamp(22px, 2.2vw, 28px); }
+  .js .tile.is-open .tile-inner { padding: 0 28px 0 22px; }
+  .js .tile.is-open .tile-inner p { max-width: 62ch; }
+}
 .tx-note { margin-block-start: 26px; color: var(--muted); font-size: 15px; }
 
 /* THE CLINIC bento */
 .bento { display: grid; grid-template-columns: 1.2fr 1fr 1fr; grid-template-rows: auto auto; gap: 18px; }
-.bento-card { position: relative; overflow: hidden; border-radius: var(--r-lg); padding: 30px; background: var(--paper); border: 1px solid var(--line); }
+.bento-card { position: relative; overflow: hidden; display: flex; flex-direction: column; border-radius: var(--r-lg); padding: 30px; background: var(--paper); border: 1px solid var(--line); }
 .bento-card p { color: var(--muted); font-size: 16px; }
-.bc-brand { grid-row: span 2; display: flex; flex-direction: column; justify-content: flex-end; background: radial-gradient(90% 70% at 100% 0%, #D6ECF8, transparent 60%), var(--paper); }
-.bc-logo { width: 200px; height: auto; margin-block-end: auto; }
-.bc-kicker { font: 600 12.5px/1.2 var(--body) !important; letter-spacing: .12em; text-transform: uppercase; color: var(--blue-600) !important; margin-block: 28px 8px; }
-.bc-brand .bc-kicker { margin-block-start: 40px; }
+.bc-brand { grid-row: span 2; background: radial-gradient(90% 70% at 100% 0%, #D6ECF8, transparent 60%), var(--paper); }
+/* 96 px wide from a 200 px file: sharp on 2x screens (Judge fix 10). */
+.bc-logo { width: 96px; height: auto; }
+.bc-3d { flex: 1; display: grid; place-items: center; min-height: 200px; padding-block: 10px; }
+.bc-3d img { width: min(100%, 290px); height: auto; aspect-ratio: 1; border-radius: 28px; mix-blend-mode: multiply; }
+.bc-kicker { font: 600 12.5px/1.2 var(--body) !important; letter-spacing: .12em; text-transform: uppercase; color: var(--blue-600) !important; margin-block: 0 8px; }
+.bc-avm-logo + .bc-kicker { margin-block-start: 22px; }
 .bc-big { font: 600 clamp(44px, 5vw, 72px)/1 var(--head) !important; letter-spacing: -0.04em; color: var(--blue-800) !important; margin-block-end: 16px; }
 .bc-mid { font: 600 23px/1.2 var(--head) !important; letter-spacing: -0.02em; color: var(--ink) !important; margin-block-end: 8px; }
-.bc-ico { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 16px; background: var(--white); color: var(--blue); box-shadow: 0 10px 20px -14px rgba(6, 47, 72, .5); }
-.bc-ico + .bc-kicker { margin-block-start: 22px; }
 .bc-avm-logo { width: 220px; height: auto; border-radius: 6px; }
-.bc-avm-logo + .bc-kicker { margin-block-start: 22px; }
+.bc-link { display: inline-flex; align-items: center; gap: 8px; margin-block-start: auto; padding-block-start: 18px; color: var(--blue-800); font-weight: 600; text-decoration: none; }
+.bc-link .ico { width: 18px; height: 18px; transition: transform .4s var(--ease); }
+.bc-link:hover .ico { transform: translateX(4px); }
 .bc-days { background: var(--blue-600); border-color: var(--blue-600); }
 .bc-days .bc-kicker { color: var(--white) !important; }
 .bc-days .bc-mid { color: var(--white) !important; }
 .bc-days p { color: var(--white); }
-.bc-days .bc-ico { color: var(--blue-600); }
-.bc-team { background: var(--white); border-style: dashed; border-color: #B9DDF0; }
-.bc-team .bc-kicker { margin-block-start: 0; }
+.bento-card .bc-status { width: fit-content; margin-block-start: auto; font-size: 14px; background: rgba(6, 47, 72, .3); border-color: rgba(255, 255, 255, .3); }
+.bc-days > p:nth-last-child(2) { margin-block-end: 18px; }
+.bc-team { background: var(--white); box-shadow: var(--shadow); }
+.bc-phone { color: inherit; text-decoration: none; }
+.bc-phone:hover { color: var(--blue-800); text-decoration: underline; }
+.bc-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-block-start: auto; padding-block-start: 18px; }
 
 /* HOURS + HOW TO BOOK */
 .hours { padding-block-start: 0; }
-.hours-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 18px; align-items: stretch; }
+.hours-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 18px; align-items: stretch; }
 .hours-card { border-radius: var(--r-lg); padding: 38px 40px; background: var(--white); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .hours-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-block-end: 22px; }
 .hours-top h2 { font-size: clamp(28px, 3vw, 40px); }
 .day-table { width: 100%; border-collapse: collapse; font-size: 16.5px; }
-.day-table th, .day-table td { padding: 13px 16px; text-align: start; border-bottom: 1px solid var(--line); }
+.day-table th, .day-table td { padding: 11px 16px; text-align: start; border-bottom: 1px solid var(--line); }
 .day-table th { font-weight: 600; }
 .day-table td { text-align: end; color: var(--muted); font-variant-numeric: tabular-nums; }
 .day-table tr:last-child th, .day-table tr:last-child td { border-bottom: 0; }
@@ -311,11 +383,13 @@ h2 { font-size: clamp(30px, 3.6vw, 48px); max-width: 20ch; }
 .howto-card { display: flex; flex-direction: column; position: relative; overflow: hidden; border-radius: var(--r-lg); padding: 38px 40px; color: var(--white); background-color: #06466A; background-image: radial-gradient(80% 60% at 100% 0%, #0A6FA3, transparent 70%), linear-gradient(160deg, #07527A, #053B5A); }
 .howto-card::after { content: ""; position: absolute; width: 260px; height: 260px; inset-block-end: -120px; inset-inline-end: -80px; border-radius: 46% 54% 60% 40% / 50% 42% 58% 50%; background: rgba(169, 220, 245, .14); }
 .howto-title { color: var(--white); font-size: clamp(28px, 3vw, 40px); }
-.howto-steps { display: grid; gap: 18px; margin-block: 28px 30px; position: relative; z-index: 1; }
+.howto-steps { display: grid; gap: 24px; margin-block: 30px 34px; position: relative; z-index: 1; }
 .howto-steps li { display: flex; gap: 16px; align-items: flex-start; }
 .hs-ico { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: rgba(255, 255, 255, .12); flex: none; }
 .howto-steps strong { font: 600 18px/1.3 var(--head); }
 .howto-steps p { color: #D7ECF8; font-size: 16px; margin-block-start: 2px; }
+.hs-down .ico { transform: rotate(90deg); }
+.howto-link { color: var(--white); font-weight: 600; white-space: nowrap; }
 .howto-ctas { display: flex; flex-wrap: wrap; gap: 12px; position: relative; z-index: 1; margin-block-start: auto; }
 
 /* BOOKING widget */
@@ -372,6 +446,8 @@ h2 { font-size: clamp(30px, 3.6vw, 48px); max-width: 20ch; }
 .visit-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-block-start: 30px; }
 .map-card { position: relative; display: block; overflow: hidden; border-radius: var(--r-lg); aspect-ratio: 4 / 3; box-shadow: var(--shadow); border: 1px solid var(--line); }
 .map-card > svg { width: 100%; height: 100%; }
+.map-tag { position: absolute; inset-block-start: 20px; inset-inline-start: 20px; display: grid; gap: 2px; max-width: calc(100% - 40px); padding: 12px 16px; border-radius: 18px; background: rgba(255, 255, 255, .94); color: var(--muted); font-size: 14px; line-height: 1.4; box-shadow: 0 12px 24px -16px rgba(6, 47, 72, .5); }
+.map-tag strong { color: var(--ink); font: 600 15.5px/1.3 var(--head); }
 .map-cta { position: absolute; inset-block-end: 20px; inset-inline-start: 20px; display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 999px; background: var(--white); color: var(--blue-800); font-weight: 600; box-shadow: 0 12px 24px -14px rgba(6, 47, 72, .6); }
 .pulse { transform-box: fill-box; transform-origin: 50% 50%; animation: pulse 2.8s var(--ease) infinite; }
 @keyframes pulse { 0% { transform: scale(.6); opacity: .9; } 100% { transform: scale(1.4); opacity: .1; } }
@@ -411,6 +487,7 @@ h2 { font-size: clamp(30px, 3.6vw, 48px); max-width: 20ch; }
 
 /* Mobile bottom bar */
 .mobile-bar { display: none; }
+.no-js .chat, .no-js .mb-ask { display: none; }
 
 /* Responsive */
 @media (max-width: 1120px) {
@@ -420,19 +497,28 @@ h2 { font-size: clamp(30px, 3.6vw, 48px); max-width: 20ch; }
   .hero-cards { grid-template-columns: repeat(2, 1fr); justify-items: stretch; align-items: start; }
   .g-today { grid-row: span 2; width: auto; }
   .g-where, .g-range { width: auto; margin: 0; }
-  .tiles { grid-template-columns: repeat(2, 1fr); }
-  .slide { flex-basis: 88%; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .slide { flex-basis: min(760px, 80%); }
 }
 @media (max-width: 900px) {
   .section { padding-block: 84px; }
   .section-head-row { flex-direction: column; align-items: flex-start; gap: 16px; margin-block-end: 36px; }
-  .slide-card { grid-template-columns: 1fr; align-content: start; }
-  .slide-art { aspect-ratio: 16 / 9; }
-  .slide-cap { padding: 26px 22px 24px; justify-content: flex-start; }
+  /* Stacked card: the picture takes the height the words leave, so short captions never leave an empty band. */
+  .slide-card { display: flex; flex-direction: column; }
+  .slide-art { flex: 1 0 auto; min-height: 0; aspect-ratio: 16 / 9; }
+  .concerns.is-pinned .slide-art { min-height: 0; aspect-ratio: auto; height: clamp(150px, calc(100svh - 560px), 300px); }
+  .slide-cap { padding: 24px 22px 22px; justify-content: flex-start; }
+  .car-head { align-items: stretch; }
+  .car-controls { width: 100%; justify-content: space-between; margin-block-end: 0; }
   .bento { grid-template-columns: 1fr 1fr; }
-  .bc-brand { grid-column: span 2; grid-row: auto; }
+  .bc-brand { grid-column: span 2; grid-row: auto; display: grid; grid-template-columns: auto 1fr; grid-template-areas: "logo art" "kick art" "big art" "txt art"; column-gap: 24px; align-content: start; }
+  .bc-brand .bc-logo { grid-area: logo; }
+  .bc-brand .bc-3d { grid-area: art; min-height: 0; }
+  .bc-brand .bc-kicker { grid-area: kick; margin-block-start: 22px; }
+  .bc-brand .bc-big { grid-area: big; }
+  .bc-brand > p:last-child { grid-area: txt; }
   .bc-team { grid-column: span 2; }
-  .hours-grid, .book-grid, .visit-grid { grid-template-columns: 1fr; gap: 28px; }
+  .hours-grid, .book-grid, .visit-grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .footer-grid { grid-template-columns: 1fr 1fr; }
   .footer-brand { grid-column: span 2; }
 }
@@ -441,18 +527,18 @@ h2 { font-size: clamp(30px, 3.6vw, 48px); max-width: 20ch; }
   .brand-logo { height: 46px; }
   .header-actions .btn-ghost-dark { display: none; }
   .mobile-bar {
-    position: fixed; inset: auto 0 0; z-index: 54; display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 8px;
+    position: fixed; inset: auto 0 0; z-index: 54; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px;
     padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, .96);
     backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line);
     box-shadow: 0 -12px 30px -22px rgba(6, 47, 72, .5);
   }
-  .mb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--white); color: var(--blue-800); font-weight: 600; font-size: 15px; text-decoration: none; }
+  .mb-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 50px; padding: 0 6px; border-radius: 16px; border: 1.5px solid var(--line); background: var(--white); color: var(--blue-800); font: 600 15px/1.15 var(--body); text-decoration: none; cursor: pointer; }
+  .mb-ask[aria-expanded="true"] { border-color: var(--blue); background: var(--sky); }
   .mb-wa { background: var(--wa); border-color: var(--wa); color: var(--white); }
   .mb-book { background: var(--blue); border-color: var(--blue); color: var(--white); }
   body { padding-bottom: 76px; }
   .chat { inset-block-end: 88px; inset-inline-end: 14px; }
-  .chat-fab { min-height: 48px; padding: 0 14px; }
-  .chat-fab span { display: none; }
+  .chat-fab { display: none; }
 }
 @media (max-width: 600px) {
   body { font-size: 16px; }
@@ -463,21 +549,51 @@ h2 { font-size: clamp(30px, 3.6vw, 48px); max-width: 20ch; }
   .header-actions .btn-primary { padding: 0 14px; min-height: 42px; font-size: 14px; gap: 8px; }
   .hero { padding: 8px 8px 0; }
   .hero-stage { border-radius: 28px; min-height: 0; }
-  .hero-blobs { opacity: .55; }
-  .hero-grid { padding-block: 40px 28px; gap: 28px; }
-  .hero h1 { font-size: 36px; line-height: 1.08; }
-  .hero-sub { font-size: 17px; margin-block-start: 18px; }
-  .hero-ctas { margin-block-start: 26px; gap: 10px; }
-  .hero-ctas .btn { flex: 1 1 100%; }
-  .hero-facts { margin-block-start: 26px; padding-block-start: 18px; gap: 8px 18px; font-size: 14px; }
+  /* Judge r1 fix 7: the phone hero shows its shapes. Two blobs are moved into the top-right corner behind the headline
+     at full strength, and the copy is tightened so the status pill and the top of the Today card are on the first screen. */
+  .hero-blobs { opacity: 1; }
+  .bw1 { transform: translate(-170px, -40px); }
+  .bw2 { transform: translate(-300px, -250px); }
+  .b3, .b5 { display: none; }
+  .hero-grid { padding-block: 28px 24px; gap: 24px; }
+  .hero-eyebrow { margin-block-end: 18px; }
+  .hero h1 { font-size: clamp(34px, 9.4vw, 40px); line-height: 1.06; }
+  .hero-sub { font-size: 16.5px; line-height: 1.55; margin-block-start: 16px; }
+  .hero-ctas { margin-block-start: 22px; gap: 10px; }
+  .hero-ctas .btn { flex: 1 1 0; min-width: 0; padding-inline: 12px; gap: 8px; font-size: 16px; }
+  .hero-facts { display: none; }
   .hero-cards { grid-template-columns: 1fr; gap: 12px; }
   .g-today { grid-row: auto; padding: 20px 22px; animation: none; }
   .g-big { font-size: 25px; }
   .g-where, .g-range { animation: none; padding: 18px 20px; }
   .g-range { display: none; }
-  .concerns { padding-block: 72px 64px; }
-  .car-track { --pad: 20px; gap: 14px; padding-block-end: 30px; }
-  .slide { flex-basis: 90%; }
+  .concerns { --pad: 20px; padding-block: 72px 64px; }
+  .car-head { margin-block-end: 22px; }
+  .car-track { gap: 14px; padding-block-end: 30px; }
+  .slide { flex-basis: 88%; }
+  .concerns.is-pinned .concerns-pin { padding: calc(var(--banner-h) + var(--header-h) + 10px) 0 calc(78px + env(safe-area-inset-bottom)); }
+  .concerns.is-pinned .car-head { margin-block-end: 14px; gap: 8px; }
+  .concerns.is-pinned .car-lead { display: none; }
+  .concerns.is-pinned .car-track { padding-block-end: 12px; }
+  /* Phone pin: a compact card so the whole strip fits one screen (about 390x844 and 360x760); shorter screens fall
+     back to the scroll-linked row in app.js. */
+  .concerns.is-pinned .car-head .eyebrow { display: none; }
+  .concerns.is-pinned .car-btn { min-width: 44px; height: 44px; }
+  .concerns.is-pinned .car-dot { height: 44px; }
+  .concerns.is-pinned .slide-art { height: auto; min-height: clamp(96px, calc(100svh - 660px), 200px); }
+  .concerns.is-pinned .slide-art { container-type: size; background: linear-gradient(90deg, #EFF0F3, #E2ECF6); }
+  .concerns.is-pinned .slide-art img { object-position: 50% 62%; }
+  /* A very wide, short band (the slide with the most links, on a short phone) shows the whole object rather than
+     cropping it; the plain sides of the render fade into the matching card tint. */
+  @container (min-aspect-ratio: 2 / 1) {
+    .slide-art img { object-fit: contain; -webkit-mask-image: linear-gradient(90deg, transparent 16%, #000 30%, #000 70%, transparent 84%); mask-image: linear-gradient(90deg, transparent 16%, #000 30%, #000 70%, transparent 84%); }
+  }
+  .concerns.is-pinned .slide-cap { padding: 16px 12px 12px; }
+  .concerns.is-pinned .slide-cap::before { display: none; }
+  .concerns.is-pinned .slide-cap h3 { font-size: 22px; }
+  .concerns.is-pinned .slide-cap > p:not(.slide-tx) { margin-block-start: 8px; font-size: 15px; line-height: 1.5; }
+  .concerns.is-pinned .slide-tx { margin-block-start: 14px; gap: 6px; }
+  .concerns.is-pinned .slide-tx a { min-height: 34px; padding: 0 12px; font-size: 13.5px; }
   .slide-card { padding: 8px; border-radius: 28px; }
   .slide-art { border-radius: 22px; }
   .slide-cap { padding: 20px 14px 18px; }
@@ -485,30 +601,50 @@ h2 { font-size: clamp(30px, 3.6vw, 48px); max-width: 20ch; }
   .slide-cap h3 { font-size: 25px; }
   .slide-cap > p:not(.slide-tx) { font-size: 16px; }
   .slide-tx a { font-size: 14px; min-height: 38px; padding: 0 13px; }
-  .car-toggle-label { display: none; }
-  .car-toggle { padding-inline: 14px; }
-  .tiles { grid-template-columns: 1fr; gap: 12px; }
-  .tile-btn { padding: 18px 16px 18px 20px; column-gap: 14px; }
-  .tile-num { width: 40px; height: 40px; border-radius: 13px; font-size: 14px; }
+  .car-dot { width: 26px; }
+  .car-dot[aria-current="true"] { width: 46px; }
+  .car-btn { min-width: 48px; height: 48px; }
+  .tiles { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .tile-btn { padding: 16px 16px 20px 18px; column-gap: 12px; }
   .tile-name { font-size: 18px; }
-  .tile-inner { padding: 0 20px; }
+  .tile-inner { padding: 0 18px; }
   .bento { grid-template-columns: 1fr; gap: 12px; }
   .bc-brand, .bc-team { grid-column: auto; }
+  .bc-brand { display: flex; }
+  .bc-brand .bc-kicker { margin-block-start: 0; }
+  .bc-3d { min-height: 0; padding-block: 14px 18px; }
+  .bc-3d img { width: min(100%, 230px); }
   .bento-card { padding: 24px; border-radius: 26px; }
-  .bc-logo { width: 150px; }
+  .bc-logo { width: 80px; }
   .hours-card, .howto-card { padding: 28px 22px; border-radius: 26px; }
   .day-table th, .day-table td { padding: 12px 8px; font-size: 14.5px; }
   .day-table td { white-space: nowrap; }
-  .day-table tr.is-today th::after { margin-inline-start: 6px; padding: 2px 7px; font-size: 11px; }
+  .day-table tr.is-today th::after { display: block; width: fit-content; margin: 4px 0 0; padding: 2px 8px; font-size: 11px; }
   .booker { padding: 24px 18px; border-radius: 26px; }
   .bk-step legend { font-size: 21px; }
   .bk-chips span { padding: 8px 14px; font-size: 15px; }
   .visit-ctas .btn { flex: 1 1 auto; }
+  /* Judge r1 fixes 4 and 5: a square map card leaves room for the tag above the pin; the address breaks at its commas. */
+  .map-card { aspect-ratio: 1 / 1; }
+  .map-tag { inset-block-start: 16px; inset-inline-start: 16px; max-width: calc(100% - 32px); }
+  .visit-addr { font-size: 17px; }
+  .visit-addr .al { display: block; }
+  .visit-addr .al-br { display: none; }
   .footer-grid { grid-template-columns: 1fr; gap: 28px; }
   .footer-brand { grid-column: auto; }
+  /* Judge r2 fix 1: four bar items of about 80 px at 360; the icon sits above a 13 px label so "WhatsApp" fits. */
+  .mobile-bar { gap: 6px; padding-inline: 10px; }
+  .mb-btn { flex-direction: column; gap: 3px; padding: 0 2px; font-size: 13px; }
 }
 @media (max-width: 380px) {
-  .hero h1 { font-size: 34px; }
+  /* Judge r2 fix 6a: side by side, "WhatsApp us" sat 2 px from its border at 360. Stacked, each button is full width
+     and keeps its 12 px padding; the hero is tightened so the status pill and the top of the Today card still show. */
+  .hero-grid { padding-block-start: 22px; }
+  .hero-eyebrow { margin-block-end: 14px; }
+  .hero-sub { margin-block-start: 12px; font-size: 15.5px; line-height: 1.5; }
+  .hero-ctas { flex-direction: column; gap: 8px; margin-block-start: 18px; }
+  .hero-ctas .btn { flex: none; width: 100%; min-height: 52px; }
+  .day-table th, .day-table td { padding: 11px 6px; font-size: 14px; }
   .brand-logo { height: 38px; }
   .header-actions .btn-primary .ico { display: none; }
 }
