@@ -90,17 +90,200 @@
     }, { rootMargin: '0px 0px 30px 0px' });
     $$('.reveal').forEach(function (el) { io.observe(el); });
 
-    // Treatment tiles rise in one by one, slow 260 ms stagger, as the section scrolls in.
+    // STD-29DEC slow opener: each treatment tile rises gently, its 3D picture is unveiled by a soft curtain, then the
+    // title and one-line explanation fade in (CSS, keyed off .is-opening). One after another, 150 ms apart, once per
+    // tile, only for tiles still out of view at load (below the fold, or off to the side of the strip).
     var tio = new IntersectionObserver(function (entries) {
       var k = 0;
       entries.forEach(function (e) {
         if (!e.isIntersecting) return;
-        rise(e.target, (k++) * 260, 34);
-        tio.unobserve(e.target);
+        var el = e.target, d = (k++) * 150;
+        el.style.setProperty('--tile-delay', d + 'ms');
+        el.classList.add('is-opening');
+        if (el.animate) el.animate([{ opacity: 0, transform: 'translateY(36px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 850, delay: d, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
+        tio.unobserve(el);
       });
-    }, { rootMargin: '0px 0px 30px 0px' });
-    $$('.tx-card').forEach(function (el) { tio.observe(el); });
+    }, { threshold: 0 });
+    $$('.tx-card').forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.top > window.innerHeight || r.left > window.innerWidth) tio.observe(el);
+    });
   }
+
+  /* ---------- STD-29DEC: horizontal strips that move with the page scroll ----------
+     Desktop and phone: the strip's block pins (sticky) and page scroll drives translate3d on its track, progress 0..1
+     across the pin; on phones the pin is shorter than the travel (the strip moves faster than the page). If the block
+     is taller than the screen it does not pin; page scroll drives the strip's scrollLeft instead. Swipe, drag, the
+     trackpad and the prev/next buttons all move the page (pinned) or re-anchor the mapping (linked), so they stay in
+     sync. One passive, rAF-throttled scroll listener; the wheel is never intercepted. Reduced motion: plain snap row. */
+  function Strip(zone) {
+    var pin = $('.strip-pin', zone), inner = $('.strip-pin__in', zone), view = $('[data-strip-view]', zone), track = $('[data-strip-track]', zone);
+    var ctrl = $('[data-strip-ctrl]', zone), bar = $('[data-strip-bar]', zone), now = $('[data-strip-now]', zone), total = $('[data-strip-total]', zone);
+    var prevB = $('[data-strip-prev]', zone), nextB = $('[data-strip-next]', zone);
+    var mode = 'swipe', travel = 0, pinLen = 0, stick = 0, barGap = 0, curX = 0, curP = 0, lastSet = -1, anchor = null, raf = 0, drag = null, noClick = false;
+    var items = function () { return $$(':scope > *', track).filter(function (el) { return !el.hidden; }); };
+    var padL = function () { var f = items()[0]; return f ? f.offsetLeft : 0; };
+    var maxX = function () { return mode === 'pin' ? travel : Math.max(0, view.scrollWidth - view.clientWidth); };
+    var posX = function () { return mode === 'pin' ? curX : view.scrollLeft; };
+    var phone = function () { return window.matchMedia('(max-width: 760px)').matches; };
+    function itemX(el) { return Math.max(0, Math.min(maxX(), el.offsetLeft - padL())); }
+    function current() {
+      var list = items(), x = posX(), i = 0;
+      if (x >= maxX() - 4) return list.length - 1;
+      list.forEach(function (el, k) { if (itemX(el) <= x + 8) i = k; });
+      return i;
+    }
+    function paintUi() {
+      var list = items(), m = maxX(), x = posX();
+      if (now) now.textContent = ('0' + (current() + 1)).slice(-2);
+      if (total) total.textContent = ('0' + list.length).slice(-2);
+      if (bar) bar.style.transform = 'scaleX(' + Math.min(1, (x + view.clientWidth) / Math.max(1, track.offsetWidth)).toFixed(4) + ')';
+      if (prevB) prevB.disabled = x <= 4;
+      if (nextB) nextB.disabled = x >= m - 4;
+    }
+    function progress() {
+      var vh = window.innerHeight;
+      if (mode === 'pin') return pinLen ? Math.min(1, Math.max(0, (stick - zone.getBoundingClientRect().top) / pinLen)) : 0;
+      // Linked: 0 as the cards' top enters the screen, 1 just under the header, so the strip finishes while the last card
+      // is still fully in view between the header and the mobile bar, and stays there for up to 120 px of scroll.
+      // Cards taller than that gap finish centred in it. Untransformed geometry (strip box + card offsets), because the
+      // tile opener and the reveals move the cards themselves with translateY while they play.
+      var list = items(); if (!list.length) return 0;
+      var last = list[list.length - 1], top = view.getBoundingClientRect().top + last.offsetTop, room = vh - barGap - stick - last.offsetHeight;
+      var end = stick + (room >= 0 ? Math.min(room, 120) : room / 2);
+      return Math.min(1, Math.max(0, (vh - top) / Math.max(1, vh - end)));
+    }
+    function paint() {
+      raf = 0;
+      if (mode === 'swipe' || mode === 'static') { paintUi(); return; }
+      curP = progress();
+      if (mode === 'pin') {
+        curX = curP * travel;
+        track.style.transform = 'translate3d(' + (-curX).toFixed(1) + 'px,0,0)';
+      } else {
+        var m = maxX(), x = curP * m;
+        if (anchor) x = curP <= anchor.p ? (anchor.p > 0 ? anchor.s * curP / anchor.p : anchor.s) : (anchor.p < 1 ? anchor.s + (m - anchor.s) * (curP - anchor.p) / (1 - anchor.p) : anchor.s);
+        lastSet = Math.round(x);
+        view.scrollLeft = lastSet;
+      }
+      paintUi();
+    }
+    function queue() { if (!raf) raf = requestAnimationFrame(paint); }
+    // Keep prev/next clear of the floating chat button: always on phones, and on larger screens whenever the pinned
+    // control row would sit level with it. The row gets right padding so its buttons end 10 px left of the button.
+    function clearFab() {
+      if (!ctrl) return;
+      ctrl.style.paddingRight = '';
+      var fab = $('#chat-fab');
+      if (mode === 'static' || !fab || !fab.offsetWidth) return;
+      var fr = fab.getBoundingClientRect(), cr = ctrl.getBoundingClientRect();
+      var top = mode === 'pin' ? stick + cr.top - pin.getBoundingClientRect().top : cr.top;
+      var level = mode === 'pin' && top < fr.bottom + 8 && top + cr.height > fr.top - 8;
+      if (phone() || level) ctrl.style.paddingRight = Math.max(0, Math.ceil(cr.right - fr.left + 10)) + 'px';
+    }
+    function measure() {
+      zone.classList.remove('is-pinned', 'is-linked');
+      zone.style.height = '';
+      track.style.transform = '';
+      curX = 0; anchor = null;
+      var over = view.scrollWidth - view.clientWidth;
+      var mb = $('.mbar'), mbOn = mb && getComputedStyle(mb).display !== 'none';
+      barGap = mbOn ? window.innerHeight - mb.getBoundingClientRect().top : 0;
+      if (reduced) mode = 'swipe';
+      else if (over <= 4) mode = 'static';
+      else {
+        zone.classList.add('is-pinned');
+        stick = parseFloat(getComputedStyle(pin).top) || 0;
+        var reserve = mbOn ? mb.offsetHeight + 14 : 0;
+        travel = Math.max(0, track.offsetWidth - view.clientWidth);
+        if (inner.offsetHeight + reserve <= pin.clientHeight) {
+          mode = 'pin';
+          pinLen = Math.round(travel * (phone() ? 0.65 : 1));
+          zone.style.height = (pin.offsetHeight + pinLen) + 'px';
+        } else {
+          zone.classList.remove('is-pinned');
+          zone.classList.add('is-linked');
+          stick = $('.site-header').getBoundingClientRect().bottom;
+          mode = 'linked';
+        }
+      }
+      zone.setAttribute('data-strip-mode', mode);
+      if (ctrl) ctrl.hidden = mode === 'static';
+      clearFab();
+      paint();
+    }
+    function go(i, instant) {
+      var list = items(); if (!list.length) return;
+      i = Math.max(0, Math.min(list.length - 1, i));
+      var x = itemX(list[i]), how = (instant || reduced) ? 'auto' : 'smooth';
+      if (mode === 'pin') window.scrollTo({ top: window.pageYOffset + zone.getBoundingClientRect().top - stick + (travel ? x / travel : 0) * pinLen, behavior: how });
+      else { if (mode === 'linked') anchor = { p: curP, s: x }; view.scrollTo({ left: x, behavior: how }); }
+    }
+    if (prevB) prevB.addEventListener('click', function () { go(current() - 1); });
+    if (nextB) nextB.addEventListener('click', function () { go(current() + 1); });
+    // A swipe on a linked (not pinned) strip re-anchors the scroll mapping so the next page scroll carries on from there.
+    view.addEventListener('scroll', function () {
+      if (mode === 'linked' && Math.abs(view.scrollLeft - lastSet) > 2) { anchor = { p: curP, s: view.scrollLeft }; lastSet = view.scrollLeft; }
+      if (mode !== 'pin') queue();
+    }, { passive: true });
+    // Pinned: a sideways drag or a sideways trackpad swipe scrolls the page by the matching amount.
+    view.addEventListener('pointerdown', function (e) {
+      if (mode !== 'pin' || e.button > 0) return;
+      drag = { x: e.clientX, y: e.clientY, sy: window.pageYOffset, on: false };
+    }, { passive: true });
+    window.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.on) {
+        if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) drag.on = true;
+        else { if (Math.abs(dy) > 8) drag = null; return; }
+      }
+      window.scrollTo(0, drag.sy - dx * (travel ? pinLen / travel : 1));
+    }, { passive: true });
+    var endDrag = function () { if (drag && drag.on) { noClick = true; setTimeout(function () { noClick = false; }, 60); } drag = null; };
+    window.addEventListener('pointerup', endDrag, { passive: true });
+    window.addEventListener('pointercancel', endDrag, { passive: true });
+    view.addEventListener('click', function (e) { if (noClick) { e.preventDefault(); e.stopPropagation(); noClick = false; } }, true);
+    view.addEventListener('wheel', function (e) {
+      if (mode === 'pin' && Math.abs(e.deltaX) > Math.abs(e.deltaY)) window.scrollBy(0, e.deltaX * (travel ? pinLen / travel : 1));
+    }, { passive: true });
+    // Keyboard: tabbing onto a card that sits off to the side brings it into view.
+    track.addEventListener('focusin', function (e) {
+      var el = e.target.closest('.strip__track > *'); if (!el) return;
+      if (mode === 'pin') { pin.scrollLeft = 0; view.scrollLeft = 0; }
+      var r = el.getBoundingClientRect(), vr = view.getBoundingClientRect();
+      if (r.left < vr.left || r.right > vr.right) go(items().indexOf(el), true);
+    });
+    // Cards off to the side sit behind the strip's clip, where lazy-loading would fetch them late: load them once near.
+    if ('IntersectionObserver' in window) {
+      var near = new IntersectionObserver(function (en) {
+        if (!en[0].isIntersecting) return;
+        $$('img', track).forEach(function (im) { im.loading = 'eager'; });
+        near.disconnect();
+      }, { rootMargin: '120% 0px' });
+      near.observe(zone);
+    }
+    window.addEventListener('scroll', function () { if (mode === 'pin' || mode === 'linked') queue(); }, { passive: true });
+    var resizeRaf = 0;
+    window.addEventListener('resize', function () { if (!resizeRaf) resizeRaf = requestAnimationFrame(function () { resizeRaf = 0; measure(); }); });
+    window.addEventListener('load', measure);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+    measure();
+    return {
+      measure: measure,
+      // After the filter changes the tiles: re-measure, and if the strip was mid-way, start it again from tile 1.
+      reset: function () {
+        var top = zone.getBoundingClientRect().top;
+        measure();
+        if (mode === 'pin' && top < stick) window.scrollTo({ top: window.pageYOffset + zone.getBoundingClientRect().top - stick, behavior: 'auto' });
+        else if (mode !== 'pin') view.scrollLeft = 0;
+        queue();
+      }
+    };
+  }
+  var txStrip = null;
+  $$('[data-strip]').forEach(function (z) { var st = Strip(z); if (z.getAttribute('data-strip') === 'treatments') txStrip = st; });
 
   /* ---------- treatment filter ---------- */
   var chipsWrap = $('[data-chips]');
@@ -117,6 +300,7 @@
           card.hidden = !show;
           if (show) rise(card, (k++) * 70, 16);
         });
+        if (txStrip) txStrip.reset();
       });
     });
   }
@@ -135,6 +319,9 @@
     $('#sheet-cat').textContent = $('.tx-card__cat', card).textContent;
     $('#sheet-title').textContent = name;
     $('#sheet-sum').textContent = $('.tx-card__sum', card).textContent;
+    var oldMedia = $('.sheet__media', panel); if (oldMedia) oldMedia.remove();
+    var media = $('.tx-card__media', card);
+    if (media) { var m = media.cloneNode(true); m.className = 'sheet__media'; var mi = $('img', m); mi.setAttribute('loading', 'eager'); mi.alt = ''; $('#sheet-sum').insertAdjacentElement('afterend', m); }
     var body = $('#sheet-body');
     body.innerHTML = '';
     $$('.tx-card__more > p:not([data-docs])', card).forEach(function (p) { var c = document.createElement('p'); c.textContent = p.textContent; body.appendChild(c); });

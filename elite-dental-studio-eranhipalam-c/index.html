@@ -112,7 +112,12 @@
         </div>
         <p class="section-head__note">Every treatment is checked by X-ray or examination before any work begins. Tap a treatment to read what it involves.</p>
       </div>
+    </div>
 
+    <div class="strip-zone" data-strip="treatments">
+     <div class="strip-pin">
+      <div class="strip-pin__in">
+      <div class="wrap">
       <div class="chips" role="group" aria-label="Filter treatments" hidden data-chips>
         <button class="chip is-active" type="button" data-filter="all" aria-pressed="true">All</button>
         <button class="chip" type="button" data-filter="replace" aria-pressed="false">Replace teeth</button>
@@ -123,9 +128,12 @@
         <button class="chip" type="button" data-filter="surgery" aria-pressed="false">Surgery and imaging</button>
         <button class="chip" type="button" data-filter="smile" aria-pressed="false">Cosmetic</button>
       </div>
+      </div>
 
-      <div class="tx-grid" data-tx-grid>
+      <div class="strip" data-strip-view>
+      <div class="tx-grid strip__track" data-tx-grid data-strip-track>
         <article class="tx-card" data-id="implants" data-cat="replace">
+          <picture class="tx-card__media"><source srcset="assets/3d/implants.webp" type="image/webp"><img src="assets/3d/implants.jpg" width="800" height="533" loading="lazy" decoding="async" draggable="false" alt="3D illustration: a dental implant post with a crown above it"></picture>
           <p class="tx-card__top"><span class="tx-card__n">01</span><span class="tx-card__cat">Replace teeth</span></p>
           <h3 class="tx-card__name">Dental Implants</h3>
           <p class="tx-card__sum">A titanium post replaces the root of a missing tooth, then a crown, bridge or denture is fixed on top.</p>
@@ -138,6 +146,7 @@
         </article>
 
         <article class="tx-card" data-id="prosthodontics" data-cat="replace">
+          <picture class="tx-card__media"><source srcset="assets/3d/prosthetic.webp" type="image/webp"><img src="assets/3d/prosthetic.jpg" width="800" height="533" loading="lazy" decoding="async" draggable="false" alt="3D illustration: a three-tooth dental bridge"></picture>
           <p class="tx-card__top"><span class="tx-card__n">02</span><span class="tx-card__cat">Replace teeth</span></p>
           <h3 class="tx-card__name">Prosthodontics</h3>
           <p class="tx-card__sum">Crowns, bridges, dentures and implants that replace one tooth or a full arch.</p>
@@ -149,6 +158,7 @@
         </article>
 
         <article class="tx-card" data-id="endodontics" data-cat="save">
+          <picture class="tx-card__media"><source srcset="assets/3d/rootcanal.webp" type="image/webp"><img src="assets/3d/rootcanal.jpg" width="800" height="533" loading="lazy" decoding="async" draggable="false" alt="3D illustration: a clear tooth showing its inner root canals"></picture>
           <p class="tx-card__top"><span class="tx-card__n">03</span><span class="tx-card__cat">Save a tooth</span></p>
           <h3 class="tx-card__name">Root Canal Treatment</h3>
           <p class="tx-card__sum">Removes infected tissue from inside a tooth so it stays in your mouth instead of coming out.</p>
@@ -161,6 +171,7 @@
         </article>
 
         <article class="tx-card" data-id="restorative" data-cat="save">
+          <picture class="tx-card__media"><source srcset="assets/3d/restorative.webp" type="image/webp"><img src="assets/3d/restorative.jpg" width="800" height="533" loading="lazy" decoding="async" draggable="false" alt="3D illustration: a molar with a small tooth-coloured filling"></picture>
           <p class="tx-card__top"><span class="tx-card__n">04</span><span class="tx-card__cat">Save a tooth</span></p>
           <h3 class="tx-card__name">Restorative Dentistry</h3>
           <p class="tx-card__sum">Fillings that rebuild a tooth worn by decay, a chip or a fracture, colour matched to your shade.</p>
@@ -171,6 +182,7 @@
         </article>
 
         <article class="tx-card" data-id="aligners" data-cat="align">
+          <picture class="tx-card__media"><source srcset="assets/3d/aligners.webp" type="image/webp"><img src="assets/3d/aligners.jpg" width="800" height="533" loading="lazy" decoding="async" draggable="false" alt="3D illustration: a bright, even front tooth"></picture>
           <p class="tx-card__top"><span class="tx-card__n">05</span><span class="tx-card__cat">Straighten</span></p>
           <h3 class="tx-card__name">Invisalign and Clear Aligners</h3>
           <p class="tx-card__sum">Clear removable trays, changed every one to two weeks, that shift teeth without wires or brackets.</p>
@@ -182,6 +194,7 @@
         </article>
 
         <article class="tx-card" data-id="orthodontics" data-cat="align">
+          <picture class="tx-card__media"><source srcset="assets/3d/orthodontics.webp" type="image/webp"><img src="assets/3d/orthodontics.jpg" width="800" height="533" loading="lazy" decoding="async" draggable="false" alt="3D illustration: three teeth with braces brackets and a wire"></picture>
           <p class="tx-card__top"><span class="tx-card__n">06</span><span class="tx-card__cat">Straighten</span></p>
           <h3 class="tx-card__name">Orthodontics</h3>
           <p class="tx-card__sum">Braces or aligners that move crooked, crowded or gapped teeth into a corrected bite.</p>
@@ -192,6 +205,7 @@
         </article>
 
         <article class="tx-card" data-id="gums" data-cat="gums">
+          <picture class="tx-card__media"><source srcset="assets/3d/periodontal.webp" type="image/webp"><img src="assets/3d/periodontal.jpg" width="800" height="533" loading="lazy" decoding="async" draggable="false" alt="3D illustration: a tooth set in a soft gum line"></picture>
           <p class="tx-card__top"><span class="tx-card__n">07</span><span class="tx-card__cat">Gums and laser</span></p>
           <h3 class="tx-card__name">Gum Treatment</h3>
           <p class="tx-card__sum">Deep cleaning and gum surgery for bleeding gums, gum infection and bone loss around teeth.</p>
@@ -202,6 +216,7 @@
         </article>
 
         <article class="tx-card" data-id="laser" data-cat="gums">
+          <picture class="tx-card__media"><source srcset="assets/3d/laser.webp" type="image/webp"><img src="assets/3d/laser.jpg" width="800" height="533" loading="lazy" decoding="async" draggable="false" alt="3D illustration: a glossy molar with soft floating spheres of light"></picture>
           <p class="tx-card__top"><span class="tx-card__n">08</span><span class="tx-card__cat">Gums and laser</span></p>
           <h3 class="tx-card__name">Laser Dentistry</h3>
           <p class="tx-card__sum">Focused laser treatment for gum disease, ulcers, soft tissue overgrowth and gum infection.</p>
@@ -213,6 +228,7 @@
         </article>
 
         <article class="tx-card" data-id="pediatric" data-cat="kids">
+          <picture class="tx-card__media"><source srcset="assets/3d/paediatric.webp" type="image/webp"><img src="assets/3d/paediatric.jpg" width="800" height="533" loading="lazy" decoding="async" draggable="false" alt="3D illustration: a small baby tooth beside a toothbrush"></picture>
           <p class="tx-card__top"><span class="tx-card__n">09</span><span class="tx-card__cat">Children</span></p>
           <h3 class="tx-card__name">Pediatric Dentistry</h3>
           <p class="tx-card__sum">Cavity checks, sealants and fluoride treatment, planned around a child's age and tooth count.</p>
@@ -224,6 +240,7 @@
         </article>
 
         <article class="tx-card" data-id="surgery" data-cat="surgery">
+          <picture class="tx-card__media"><source srcset="assets/3d/surgical.webp" type="image/webp"><img src="assets/3d/surgical.jpg" width="800" height="533" loading="lazy" decoding="async" draggable="false" alt="3D illustration: a two-rooted tooth lifted above its base"></picture>
           <p class="tx-card__top"><span class="tx-card__n">10</span><span class="tx-card__cat">Surgery and imaging</span></p>
           <h3 class="tx-card__name">Maxillofacial and Orthognathic Surgery</h3>
           <p class="tx-card__sum">Surgical correction of jaw position and bite when braces or aligners cannot do the job.</p>
@@ -235,6 +252,7 @@
         </article>
 
         <article class="tx-card" data-id="oral-medicine" data-cat="surgery">
+          <picture class="tx-card__media"><source srcset="assets/3d/oral-medicine.webp" type="image/webp"><img src="assets/3d/oral-medicine.jpg" width="800" height="533" loading="lazy" decoding="async" draggable="false" alt="3D illustration: a clear tooth showing its inside, as an X-ray does"></picture>
           <p class="tx-card__top"><span class="tx-card__n">11</span><span class="tx-card__cat">Surgery and imaging</span></p>
           <h3 class="tx-card__name">Oral Medicine and Radiology</h3>
           <p class="tx-card__sum">Digital X-rays and examination that find the source of tooth pain, jaw pain, swelling or lesions.</p>
@@ -245,6 +263,7 @@
         </article>
 
         <article class="tx-card" data-id="cosmetic" data-cat="smile">
+          <picture class="tx-card__media"><source srcset="assets/3d/cosmetic.webp" type="image/webp"><img src="assets/3d/cosmetic.jpg" width="800" height="533" loading="lazy" decoding="async" draggable="false" alt="3D illustration: a bright front tooth with soft sparkles"></picture>
           <p class="tx-card__top"><span class="tx-card__n">12</span><span class="tx-card__cat">Cosmetic</span></p>
           <h3 class="tx-card__name">Cosmetic Treatments</h3>
           <p class="tx-card__sum">Whitening, veneers and reshaping for teeth that are healthy but not how you want them to look.</p>
@@ -254,6 +273,18 @@
           <button class="tx-card__open" type="button" data-open="cosmetic">Read more<span aria-hidden="true"> →</span><span class="sr-only"> about Cosmetic Treatments</span></button>
         </article>
       </div>
+      </div>
+      <div class="wrap strip-ctrl" data-strip-ctrl hidden>
+        <p class="strip-ctrl__count" aria-hidden="true"><span data-strip-now>01</span> / <span data-strip-total>12</span></p>
+        <div class="strip-ctrl__bar" aria-hidden="true"><span data-strip-bar></span></div>
+        <button class="strip-ctrl__btn" type="button" data-strip-prev aria-label="Previous treatments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="strip-ctrl__btn" type="button" data-strip-next aria-label="Next treatments"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0-6-6m6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      </div>
+     </div>
+    </div>
+
+    <div class="wrap">
       <p class="tx-foot">Named specialists work across Elite Dental Studio's clinics in Calicut, Kochi, Kannur and Coimbatore. The front desk confirms who sees you at Eranhipalam.</p>
     </div>
   </section>
@@ -281,34 +312,54 @@
         </div>
 
         <div class="team__directors">
-          <h3 class="team__label">Medical directors</h3>
-          <div class="portraits">
-            <figure class="portrait reveal">
-              <picture class="portrait__pic"><source srcset="assets/team/dr-sreenath-n.webp" type="image/webp"><img src="assets/team/dr-sreenath-n.jpg" width="640" height="800" loading="lazy" decoding="async" alt="Dr. Sreenath N in navy scrubs, arms folded"></picture>
-              <figcaption><span class="portrait__name">Dr. Sreenath N</span><span class="portrait__role">Senior Endodontist</span><span class="portrait__cred">BDS, MDS · 12 years experience</span></figcaption>
-            </figure>
-            <figure class="portrait reveal">
-              <picture class="portrait__pic"><source srcset="assets/team/dr-vipin-viswanath.webp" type="image/webp"><img src="assets/team/dr-vipin-viswanath.jpg" width="640" height="800" loading="lazy" decoding="async" alt="Dr. Vipin Viswanath in navy scrubs, arms folded"></picture>
-              <figcaption><span class="portrait__name">Dr. Vipin Viswanath</span><span class="portrait__role">Senior Oral and Maxillofacial Surgeon</span><span class="portrait__cred">BDS, MDS · 12 years experience</span></figcaption>
-            </figure>
-            <figure class="portrait reveal">
-              <picture class="portrait__pic"><source srcset="assets/team/dr-shahin-ali-t.webp" type="image/webp"><img src="assets/team/dr-shahin-ali-t.jpg" width="640" height="800" loading="lazy" decoding="async" alt="Dr. Shahin Ali T in navy scrubs, smiling, arms folded"></picture>
-              <figcaption><span class="portrait__name">Dr. Shahin Ali T</span><span class="portrait__role">Senior Dental Surgeon</span><span class="portrait__cred">BDS, FAD · 11 years experience</span></figcaption>
-            </figure>
+          <div class="strip-zone" data-strip="team">
+           <div class="strip-pin">
+            <div class="strip-pin__in">
+            <h3 class="team__label">Medical directors <span class="team__label-and">and doctors across Elite Dental Studio</span></h3>
+            <div class="strip" data-strip-view>
+            <ul class="portraits strip__track" data-strip-track>
+              <li class="portrait reveal">
+                <picture class="portrait__pic"><source srcset="assets/team/dr-sreenath-n.webp" type="image/webp"><img src="assets/team/dr-sreenath-n.jpg" width="640" height="800" loading="lazy" decoding="async" draggable="false" alt="Dr. Sreenath N in navy scrubs, arms folded"></picture>
+                <p class="portrait__cap"><span class="portrait__group">Medical director</span><span class="portrait__name">Dr. Sreenath N</span><span class="portrait__role">Senior Endodontist</span><span class="portrait__cred">BDS, MDS · 12 years experience</span></p>
+              </li>
+              <li class="portrait reveal">
+                <picture class="portrait__pic"><source srcset="assets/team/dr-vipin-viswanath.webp" type="image/webp"><img src="assets/team/dr-vipin-viswanath.jpg" width="640" height="800" loading="lazy" decoding="async" draggable="false" alt="Dr. Vipin Viswanath in navy scrubs, arms folded"></picture>
+                <p class="portrait__cap"><span class="portrait__group">Medical director</span><span class="portrait__name">Dr. Vipin Viswanath</span><span class="portrait__role">Senior Oral and Maxillofacial Surgeon</span><span class="portrait__cred">BDS, MDS · 12 years experience</span></p>
+              </li>
+              <li class="portrait reveal">
+                <picture class="portrait__pic"><source srcset="assets/team/dr-shahin-ali-t.webp" type="image/webp"><img src="assets/team/dr-shahin-ali-t.jpg" width="640" height="800" loading="lazy" decoding="async" draggable="false" alt="Dr. Shahin Ali T in navy scrubs, smiling, arms folded"></picture>
+                <p class="portrait__cap"><span class="portrait__group">Medical director</span><span class="portrait__name">Dr. Shahin Ali T</span><span class="portrait__role">Senior Dental Surgeon</span><span class="portrait__cred">BDS, FAD · 11 years experience</span></p>
+              </li>
+              <li class="portrait portrait--mono reveal">
+                <div class="portrait__pic portrait__pic--mono" aria-hidden="true"><span>JV</span></div>
+                <p class="portrait__cap"><span class="portrait__group">Across Elite Dental Studio</span><span class="portrait__name">Dr. Jafar Vazhappully</span><span class="portrait__role">Managing Director · Endodontics</span><span class="portrait__cred">BDS, MDS · 12 years experience</span></p>
+              </li>
+              <li class="portrait portrait--mono reveal">
+                <div class="portrait__pic portrait__pic--mono" aria-hidden="true"><span>HP</span></div>
+                <p class="portrait__cap"><span class="portrait__group">Across Elite Dental Studio</span><span class="portrait__name">Dr. Harikrishnan K Prasad</span><span class="portrait__role">Medical Director · Senior Oral and Maxillofacial Surgeon</span><span class="portrait__cred">BDS, MDS, MOI, F-ADA · 10 years experience</span></p>
+              </li>
+              <li class="portrait portrait--mono reveal">
+                <div class="portrait__pic portrait__pic--mono" aria-hidden="true"><span>TR</span></div>
+                <p class="portrait__cap"><span class="portrait__group">Across Elite Dental Studio</span><span class="portrait__name">Dr. Theertha Raveendran</span><span class="portrait__role">Prosthodontist and Implantologist</span><span class="portrait__cred">BDS, MDS · 5 years experience</span></p>
+              </li>
+              <li class="portrait portrait--mono reveal">
+                <div class="portrait__pic portrait__pic--mono" aria-hidden="true"><span>TD</span></div>
+                <p class="portrait__cap"><span class="portrait__group">Across Elite Dental Studio</span><span class="portrait__name">Dr. Theertha Dinesh</span><span class="portrait__role">Pediatric Dentist and Preventive Dentistry</span><span class="portrait__cred">BDS, MDS · 6 years experience</span></p>
+              </li>
+            </ul>
+            </div>
+            <div class="strip-ctrl" data-strip-ctrl hidden>
+              <p class="strip-ctrl__count" aria-hidden="true"><span data-strip-now>01</span> / <span data-strip-total>07</span></p>
+              <div class="strip-ctrl__bar" aria-hidden="true"><span data-strip-bar></span></div>
+              <button class="strip-ctrl__btn" type="button" data-strip-prev aria-label="Previous doctors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button class="strip-ctrl__btn" type="button" data-strip-next aria-label="Next doctors"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0-6-6m6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+            </div>
+           </div>
           </div>
         </div>
       </div>
-
-      <div class="directory">
-        <h3 class="team__label">Across Elite Dental Studio</h3>
-        <ul class="directory__list">
-          <li class="reveal"><p class="mono__name">Dr. Jafar Vazhappully</p><p class="mono__role">Managing Director · Endodontics</p><p class="mono__cred">BDS, MDS · 12 years experience</p></li>
-          <li class="reveal"><p class="mono__name">Dr. Harikrishnan K Prasad</p><p class="mono__role">Medical Director · Senior Oral and Maxillofacial Surgeon</p><p class="mono__cred">BDS, MDS, MOI, F-ADA · 10 years experience</p></li>
-          <li class="reveal"><p class="mono__name">Dr. Theertha Raveendran</p><p class="mono__role">Prosthodontist and Implantologist</p><p class="mono__cred">BDS, MDS · 5 years experience</p></li>
-          <li class="reveal"><p class="mono__name">Dr. Theertha Dinesh</p><p class="mono__role">Pediatric Dentist and Preventive Dentistry</p><p class="mono__cred">BDS, MDS · 6 years experience</p></li>
-        </ul>
-        <p class="tx-foot">Doctors work across the four clinics. Call to confirm who is in at Eranhipalam on your day.</p>
-      </div>
+      <p class="tx-foot">Doctors work across the four clinics. Call to confirm who is in at Eranhipalam on your day.</p>
     </div>
   </section>
 
@@ -322,8 +373,13 @@
         </div>
         <p class="section-head__note">The clinical technology, safety systems and comfort led spaces listed on Elite Dental Studio's facilities page.</p>
       </div>
+    </div>
 
-      <div class="tech-grid">
+    <div class="strip-zone" data-strip="clinic">
+     <div class="strip-pin">
+      <div class="strip-pin__in">
+      <div class="strip" data-strip-view>
+      <div class="tech-grid strip__track" data-strip-track>
         <figure class="tech reveal">
           <picture class="tech__pic"><source srcset="assets/tech/cbct.webp" type="image/webp"><img src="assets/tech/cbct.jpg" width="800" height="600" loading="lazy" decoding="async" alt="CBCT imaging room with the scanner and a monitor showing a dental X-ray"></picture>
           <figcaption><span class="tech__tag">3D imaging</span><span class="tech__name">CBCT scanner</span><span class="tech__text">A 3D view of teeth, jawbone and nerves in a single scan, used to plan implants, root canals and wisdom tooth removal.</span></figcaption>
@@ -349,7 +405,18 @@
           <figcaption><span class="tech__tag">Family friendly</span><span class="tech__name">Children's play area</span><span class="tech__text">A welcoming space for the youngest patients to play and feel at ease before their visit.</span></figcaption>
         </figure>
       </div>
+      </div>
+      <div class="wrap strip-ctrl" data-strip-ctrl hidden>
+        <p class="strip-ctrl__count" aria-hidden="true"><span data-strip-now>01</span> / <span data-strip-total>06</span></p>
+        <div class="strip-ctrl__bar" aria-hidden="true"><span data-strip-bar></span></div>
+        <button class="strip-ctrl__btn" type="button" data-strip-prev aria-label="Previous facilities"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m0 0 6-6m-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="strip-ctrl__btn" type="button" data-strip-next aria-label="Next facilities"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0-6-6m6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      </div>
+     </div>
+    </div>
 
+    <div class="wrap">
       <ul class="also-list" aria-label="Also listed on their facilities page">
         <li>Conscious sedation for anxious patients</li>
         <li>Intraoral camera: see what your dentist sees</li>
