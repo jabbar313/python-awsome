@@ -74,17 +74,37 @@
     }, { rootMargin: '0px 0px 12% 0px' });
     $$('.reveal').forEach(function (el) { if (!inView(el)) revObs.observe(el); });
 
-    // treatments: tiles rise one by one, ~260 ms apart, when the grid scrolls in
-    var grid = $('#tx-grid');
-    var txObs = new IntersectionObserver(function (es) {
-      if (!es[0].isIntersecting) return;
-      txObs.disconnect();
-      var anims = [];
-      $$('.tx', grid).filter(function (t) { return !t.hidden; }).forEach(function (t, i) { var a = rise(t, i * 260, 680); if (a) anims.push(a); });
-      // safety net: nothing stays hidden if the timeline stalls
-      setTimeout(function () { anims.forEach(function (a) { try { a.finish(); } catch (e) {} }); }, 260 * 14 + 2600);
-    }, { rootMargin: '0px 0px -10% 0px' });
-    if (!inView(grid)) txObs.observe(grid);
+  }
+
+  /* ---------- STD-29DEC slow opener: treatment tiles open one after another ----------
+     Each tile rises gently, then a soft curtain lifts off its 3D picture (CSS, .is-opening), then the number, title and
+     one-line summary fade in. ~950 ms per tile, 150 ms apart, once per tile, and only for tiles still below the fold
+     when the page loads (nothing on screen ever blinks). Reduced motion: no animation. */
+  var SOFT = 'cubic-bezier(.22,1,.36,1)';
+  function openTile(t, delay) {
+    t.classList.remove('is-pending');
+    t.style.setProperty('--tile-delay', delay + 'ms');
+    t.classList.add('is-opening');
+    // the rise follows the soft ease; the fade gets its own gentler curve so the tile visibly opens over ~1 s
+    var anims = [t.animate([{ transform: 'translateY(44px)' }, { transform: 'none' }], { duration: 1000, delay: delay, easing: SOFT, fill: 'backwards' }),
+      t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 900, delay: delay, easing: 'cubic-bezier(.45,.05,.35,1)', fill: 'backwards' })];
+    $$('.tx__no, .tx__more-ico, .tx__cat, .tx__name, .tx__sum', t).forEach(function (el, k) {
+      anims.push(el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 760, delay: delay + 560 + Math.min(k, 3) * 70, easing: SOFT, fill: 'backwards' }));
+    });
+    var done = function () { t.classList.remove('is-opening'); t.classList.add('is-open'); };
+    // curtain + picture settle end at delay + 240 + 1300 ms; then hand the tile back to its normal (hover) styles
+    var timer = setTimeout(done, delay + 1600);
+    // safety net: if the timeline stalls, nothing stays hidden
+    setTimeout(function () { anims.forEach(function (a) { try { a.finish(); } catch (e) {} }); clearTimeout(timer); done(); }, delay + 1600 + 2600);
+  }
+  if (!reduce && 'IntersectionObserver' in window && document.body.animate) {
+    var tileObs = new IntersectionObserver(function (es) {
+      var shown = es.filter(function (e) { return e.isIntersecting; }).map(function (e) { return e.target; });
+      shown.sort(function (a, b) { return a.compareDocumentPosition(b) & 4 ? -1 : 1; });
+      shown.forEach(function (t, i) { tileObs.unobserve(t); openTile(t, i * 150); });
+    }, { rootMargin: '0px 0px -4% 0px', threshold: 0 });
+    $$('.tx[data-id]').forEach(function (t) { if (t.getBoundingClientRect().top > innerHeight) { t.classList.add('is-pending'); tileObs.observe(t); } });
   }
 
   /* ---------- treatment filter ---------- */
@@ -94,7 +114,7 @@
       var f = c.getAttribute('data-filter');
       chips.forEach(function (x) { var on = x === c; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
       $$('.tx[data-id]').forEach(function (t) { t.hidden = !(f === 'all' || t.getAttribute('data-cat') === f); });
-      $$('.tx[data-id]').filter(function (t) { return !t.hidden; }).forEach(function (t, i) { rise(t, i * 60, 420); });
+      $$('.tx[data-id]').filter(function (t) { return !t.hidden && !t.classList.contains('is-pending') && !t.classList.contains('is-opening'); }).forEach(function (t, i) { rise(t, i * 60, 420); });
     });
   });
 
@@ -244,4 +264,115 @@
     bookObs.observe($('#booker'));
     window.addEventListener('scroll', tuck, { passive: true }); window.addEventListener('resize', tuck); tuck();
   }
+  /* ---------- STD-29DEC scroll-linked strips (facilities tour, doctors) ----------
+     With motion allowed, each strip pins (position: sticky) and page scroll slides its track sideways with translate3d:
+     scrolling down moves it forward, scrolling up moves it back, then the section releases. One passive, rAF-throttled
+     scroll listener; transform only; the wheel is never intercepted. A sideways swipe, mouse drag or sideways trackpad
+     scroll on the strip, and the prev/next buttons, move the page scroll itself, so strip and page never fall out of step.
+     Phones get a shorter pin (the track moves 1.6x the page). Reduced motion or no JS: a plain swipeable snap row. */
+  var root = document.documentElement;
+  $$('[data-strip]').forEach(function (strip) {
+    var pin = $('.strip__pin', strip), view = $('.strip__view', strip), track = $('.strip__track', strip);
+    var cards = Array.prototype.slice.call(track.children);
+    var nowEl = $('[data-strip-now]', strip), line = $('.strip__line span', strip);
+    var prevB = $('[data-strip-prev]', strip), nextB = $('[data-strip-next]', strip);
+    var pinned = !reduce && typeof requestAnimationFrame === 'function' && window.CSS && CSS.supports && CSS.supports('position', 'sticky');
+    var travel = 0, speed = 1, curX = 0, raf = 0;
+    function cardX(i) { return cards[i].offsetLeft - cards[0].offsetLeft; }
+    function maxX() { return pinned ? travel : view.scrollWidth - view.clientWidth; }
+    function posX() { return pinned ? curX : view.scrollLeft; }
+    function current() {
+      var x = posX(), i = 0, half = cards.length > 1 ? cardX(1) / 2 : 8;
+      if (x >= maxX() - 4) return cards.length - 1;
+      cards.forEach(function (c, k) { if (cardX(k) <= x + half) i = k; });
+      return i;
+    }
+    function paint() {
+      var m = maxX(), x = posX();
+      if (nowEl) nowEl.textContent = ('0' + (current() + 1)).slice(-2);
+      if (line) line.style.transform = 'scaleX(' + (m > 0 ? Math.min(1, x / m) : 1).toFixed(4) + ')';
+      prevB.disabled = x <= 4;
+      nextB.disabled = x >= m - 4;
+    }
+    function go(i) {
+      if (maxX() <= 0) return;
+      i = Math.max(0, Math.min(cards.length - 1, i));
+      var x = Math.min(maxX(), cardX(i));
+      if (pinned) window.scrollTo({ top: window.pageYOffset + strip.getBoundingClientRect().top + x / speed, behavior: 'smooth' });
+      else view.scrollTo({ left: x, behavior: reduce ? 'auto' : 'smooth' });
+    }
+    prevB.addEventListener('click', function () { go(current() - 1); });
+    nextB.addEventListener('click', function () { go(current() + 1); });
+
+    if (!pinned) {
+      view.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; paint(); }); }, { passive: true });
+      window.addEventListener('resize', paint);
+      paint();
+      return;
+    }
+
+    strip.classList.add('is-pinned');
+    // progress is read from the strip's live position, so anything above changing height never knocks it out of step
+    function update() {
+      var dist = travel / speed;
+      var p = dist > 0 ? Math.min(1, Math.max(0, -strip.getBoundingClientRect().top / dist)) : 0;
+      curX = p * travel;
+      track.style.transform = 'translate3d(' + (-curX).toFixed(1) + 'px,0,0)';
+      paint();
+    }
+    function measure() {
+      speed = innerWidth < 760 ? 1.6 : 1;
+      travel = Math.max(0, track.offsetWidth - view.clientWidth);
+      strip.style.height = Math.ceil(pin.offsetHeight + travel / speed) + 'px';
+      update();
+    }
+    window.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; update(); }); }, { passive: true });
+    window.addEventListener('resize', function () { requestAnimationFrame(measure); }, { passive: true });
+    window.addEventListener('load', measure);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+    if ('ResizeObserver' in window) new ResizeObserver(function () { requestAnimationFrame(measure); }).observe(track);
+    measure();
+
+    // the off-screen cards sit behind the strip's clip, where native lazy-loading would only fetch them as they slide in
+    if ('IntersectionObserver' in window) {
+      var near = new IntersectionObserver(function (es) {
+        if (!es[0].isIntersecting) return;
+        $$('img', track).forEach(function (im) { im.loading = 'eager'; });
+        near.disconnect();
+      }, { rootMargin: '150% 0px' });
+      near.observe(strip);
+    }
+
+    // gestures move the page, and the page moves the strip (1 px of strip = 1/speed px of page)
+    function nudge(dx) { root.style.scrollBehavior = 'auto'; window.scrollBy(0, dx / speed); root.style.scrollBehavior = ''; }
+    view.addEventListener('wheel', function (e) {
+      var dx = e.deltaX || (e.shiftKey ? e.deltaY : 0);
+      if (dx && Math.abs(dx) > Math.abs(e.shiftKey ? 0 : e.deltaY)) nudge(dx * (e.deltaMode === 1 ? 16 : 1));
+    }, { passive: true });
+    var drag = null;
+    view.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, last: e.clientX, on: false };
+    }, { passive: true });
+    view.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.on) {
+        if (Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) { drag.on = true; view.classList.add('is-drag'); try { view.setPointerCapture(e.pointerId); } catch (err) {} }
+        else { if (Math.abs(dy) > 10) drag = null; return; }
+      }
+      nudge(drag.last - e.clientX);
+      drag.last = e.clientX;
+    }, { passive: true });
+    function endDrag() { if (drag && drag.on) view.classList.remove('is-drag'); drag = null; }
+    view.addEventListener('pointerup', endDrag, { passive: true });
+    view.addEventListener('pointercancel', endDrag, { passive: true });
+    view.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    view.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(current() + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); go(current() - 1); }
+    });
+    // older engines without overflow: clip can still scroll the clipped view on focus; keep it at 0
+    view.addEventListener('scroll', function () { if (view.scrollLeft) view.scrollLeft = 0; }, { passive: true });
+  });
 })();
