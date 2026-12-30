@@ -468,3 +468,9 @@ html:not(.js) .strip__foot { display: none; }
   .week li span:last-child { white-space: nowrap; }
 }
 @media (max-width: 440px) { .week li.is-today span:first-child::after { content: none; } }
+
+/* Their own logo (King, 30 Dec): it carries the name, so our text name beside it is dropped */
+.brand__logo{height:52px;width:auto;flex:none;display:block}
+@media (max-width:767px){.brand__logo{height:44px}}
+.foot-logo-tile{display:inline-block;background:#FFFFFF;border-radius:12px;padding:8px 12px;margin-bottom:16px}
+.site-foot__logo{height:60px;width:auto;display:block}
