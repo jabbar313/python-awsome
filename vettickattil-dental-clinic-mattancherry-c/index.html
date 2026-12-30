@@ -130,25 +130,28 @@ window.addEventListener('error', function (e) {
 
 <!-- ============ TREATMENTS ============ -->
 <section class="section tx" id="treatments" aria-labelledby="tx-title">
-  <div class="wrap">
-    <div class="sec-head">
-      <div>
-        <p class="eyebrow">Specialities</p>
-        <h2 id="tx-title" class="h2">What the clinic treats</h2>
+  <div class="hs__run" data-strip="treatments">
+   <div class="hs__pin">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow">Specialities</p>
+          <h2 id="tx-title" class="h2">What the clinic treats</h2>
+        </div>
+        <p class="sec-head__lede">Ten areas of care, taken from the clinic's own pages. Tap any one for a plain explanation and the doctor who sees it.</p>
       </div>
-      <p class="sec-head__lede">Ten areas of care, taken from the clinic's own pages. Tap any one for a plain explanation and the doctor who sees it.</p>
+      <div class="chips" role="group" aria-label="Filter treatments" hidden>
+        <button class="chip is-on" type="button" data-filter="all" aria-pressed="true">All <span>10</span></button>
+        <button class="chip" type="button" data-filter="gums" aria-pressed="false">Implants &amp; gums <span>3</span></button>
+        <button class="chip" type="button" data-filter="teeth" aria-pressed="false">Restoring teeth <span>3</span></button>
+        <button class="chip" type="button" data-filter="ortho" aria-pressed="false">Braces &amp; children <span>2</span></button>
+        <button class="chip" type="button" data-filter="visit" aria-pressed="false">Imaging &amp; visitors <span>2</span></button>
+      </div>
     </div>
-
-    <div class="chips" role="group" aria-label="Filter treatments" hidden>
-      <button class="chip is-on" type="button" data-filter="all" aria-pressed="true">All <span>10</span></button>
-      <button class="chip" type="button" data-filter="gums" aria-pressed="false">Implants &amp; gums <span>3</span></button>
-      <button class="chip" type="button" data-filter="teeth" aria-pressed="false">Restoring teeth <span>3</span></button>
-      <button class="chip" type="button" data-filter="ortho" aria-pressed="false">Braces &amp; children <span>2</span></button>
-      <button class="chip" type="button" data-filter="visit" aria-pressed="false">Imaging &amp; visitors <span>2</span></button>
-    </div>
-
-    <div class="tx-grid" id="tx-grid">
+    <div class="hs__view">
+    <div class="tx-grid hs__track" id="tx-grid">
       <article class="tx-card tx-card--feature" data-id="implants" data-cat="gums" data-doc="biju" data-book="Dental implants">
+        <picture class="tx-card__media"><source srcset="assets/3d/implants.webp" type="image/webp"><img src="assets/3d/implants.jpg" width="800" height="533" alt="Illustration: a white crown above a dental implant post" loading="lazy" decoding="async"></picture>
         <span class="tx-card__num">01</span>
         <h3 class="tx-card__title">Dental implants</h3>
         <p class="tx-card__sum">An artificial tooth root, usually titanium, that supports one or more replacement teeth.</p>
@@ -162,6 +165,7 @@ window.addEventListener('error', function (e) {
       </article>
 
       <article class="tx-card" data-id="gums" data-cat="gums" data-doc="biju" data-book="Gum treatments and laser therapy">
+        <picture class="tx-card__media"><source srcset="assets/3d/periodontal.webp" type="image/webp"><img src="assets/3d/periodontal.jpg" width="800" height="533" alt="Illustration: a tooth model set in a soft gum line" loading="lazy" decoding="async"></picture>
         <span class="tx-card__num">02</span>
         <h3 class="tx-card__title">Gum treatments and laser therapy</h3>
         <p class="tx-card__sum">Care for gingivitis and periodontitis, from scaling to laser biostimulation.</p>
@@ -175,6 +179,7 @@ window.addEventListener('error', function (e) {
       </article>
 
       <article class="tx-card" data-id="depigmentation" data-cat="gums" data-doc="biju" data-book="Gum depigmentation using laser">
+        <picture class="tx-card__media"><source srcset="assets/3d/depigmentation.webp" type="image/webp"><img src="assets/3d/depigmentation.jpg" width="800" height="533" alt="Illustration: three tooth models set in a soft pale gum line" loading="lazy" decoding="async"></picture>
         <span class="tx-card__num">03</span>
         <h3 class="tx-card__title">Gum depigmentation using laser</h3>
         <p class="tx-card__sum">A laser procedure for gums that are dark brown or black in colour.</p>
@@ -186,6 +191,7 @@ window.addEventListener('error', function (e) {
       </article>
 
       <article class="tx-card" data-id="rct" data-cat="teeth" data-doc="biju" data-book="Root canal therapy">
+        <picture class="tx-card__media"><source srcset="assets/3d/restorative.webp" type="image/webp"><img src="assets/3d/restorative.jpg" width="800" height="533" alt="Illustration: a molar tooth model with a small filling" loading="lazy" decoding="async"></picture>
         <span class="tx-card__num">04</span>
         <h3 class="tx-card__title">Root canal therapy</h3>
         <p class="tx-card__sum">Endodontic treatment for decay that has gone deep into a tooth.</p>
@@ -198,6 +204,7 @@ window.addEventListener('error', function (e) {
       </article>
 
       <article class="tx-card" data-id="ceramics" data-cat="teeth" data-doc="biju" data-book="Metal free ceramics">
+        <picture class="tx-card__media"><source srcset="assets/3d/prosthetic.webp" type="image/webp"><img src="assets/3d/prosthetic.jpg" width="800" height="533" alt="Illustration: a white three-tooth ceramic bridge model" loading="lazy" decoding="async"></picture>
         <span class="tx-card__num">05</span>
         <h3 class="tx-card__title">Metal free ceramics</h3>
         <p class="tx-card__sum">Ceramic restorations made without a metal base.</p>
@@ -209,6 +216,7 @@ window.addEventListener('error', function (e) {
       </article>
 
       <article class="tx-card tx-card--feature" data-id="ortho" data-cat="ortho" data-doc="susha" data-book="Orthodontics">
+        <picture class="tx-card__media"><source srcset="assets/3d/orthodontics.webp" type="image/webp"><img src="assets/3d/orthodontics.jpg" width="800" height="533" alt="Illustration: three tooth models with braces brackets and a wire" loading="lazy" decoding="async"></picture>
         <span class="tx-card__num">06</span>
         <h3 class="tx-card__title">Orthodontics and dentofacial orthopedics</h3>
         <p class="tx-card__sum">Correcting irregular teeth and jaw relationships, for children and for adults. Age is not a barrier.</p>
@@ -221,6 +229,7 @@ window.addEventListener('error', function (e) {
       </article>
 
       <article class="tx-card" data-id="whitening" data-cat="teeth" data-doc="susha" data-book="Tooth whitening">
+        <picture class="tx-card__media"><source srcset="assets/3d/cosmetic.webp" type="image/webp"><img src="assets/3d/cosmetic.jpg" width="800" height="533" alt="Illustration: a gleaming white front tooth model" loading="lazy" decoding="async"></picture>
         <span class="tx-card__num">07</span>
         <h3 class="tx-card__title">Tooth whitening</h3>
         <p class="tx-card__sum">Whitening treatment for discoloured teeth.</p>
@@ -232,6 +241,7 @@ window.addEventListener('error', function (e) {
       </article>
 
       <article class="tx-card" data-id="kids" data-cat="ortho" data-doc="susha" data-book="Pediatric dentistry">
+        <picture class="tx-card__media"><source srcset="assets/3d/paediatric.webp" type="image/webp"><img src="assets/3d/paediatric.jpg" width="800" height="533" alt="Illustration: a small baby tooth model next to a toothbrush" loading="lazy" decoding="async"></picture>
         <span class="tx-card__num">08</span>
         <h3 class="tx-card__title">Pediatric dentistry</h3>
         <p class="tx-card__sum">Dental treatment for children.</p>
@@ -243,6 +253,7 @@ window.addEventListener('error', function (e) {
       </article>
 
       <article class="tx-card" data-id="imaging" data-cat="visit" data-book="Digital dental imaging (OPG and RVG)">
+        <picture class="tx-card__media"><source srcset="assets/3d/radiographs.webp" type="image/webp"><img src="assets/3d/radiographs.jpg" width="800" height="533" alt="Illustration: a see-through tooth model showing its roots" loading="lazy" decoding="async"></picture>
         <span class="tx-card__num">09</span>
         <h3 class="tx-card__title">Digital dental imaging</h3>
         <p class="tx-card__sum">OPG and RVG X-ray imaging, in the clinic itself.</p>
@@ -254,6 +265,7 @@ window.addEventListener('error', function (e) {
       </article>
 
       <article class="tx-card" data-id="holidays" data-cat="visit" data-book="Dental holidays">
+        <picture class="tx-card__media"><source srcset="assets/3d/hero-tooth-wide.webp" type="image/webp"><img src="assets/3d/hero-tooth-wide.jpg" width="800" height="533" alt="Illustration: a white molar tooth model on a stand" loading="lazy" decoding="async"></picture>
         <span class="tx-card__num">10</span>
         <h3 class="tx-card__title">Dental holidays</h3>
         <p class="tx-card__sum">For visitors to Kerala, about an hour's drive from Kochi International Airport.</p>
@@ -265,21 +277,33 @@ window.addEventListener('error', function (e) {
         <span class="tx-card__go" aria-hidden="true">Read more<svg class="ico"><use href="#i-arrow"/></svg></span>
       </article>
     </div>
+    </div>
+    <div class="wrap hs__ctrl" role="group" aria-label="Treatments">
+      <button class="hs__btn" type="button" data-hs-prev aria-label="Previous"><svg class="ico flip"><use href="#i-arrow"/></svg></button>
+      <p class="hs__count"><span class="hs__now">01</span> / <span class="hs__tot">10</span></p>
+      <span class="hs__bar" aria-hidden="true"><span></span></span>
+      <button class="hs__btn" type="button" data-hs-next aria-label="Next"><svg class="ico"><use href="#i-arrow"/></svg></button>
+    </div>
+   </div>
   </div>
 </section>
 
 <!-- ============ INSIDE THE CLINIC ============ -->
 <section class="section clinic" id="clinic" aria-labelledby="clinic-title">
-  <div class="wrap">
-    <div class="sec-head">
-      <div>
-        <p class="eyebrow">Inside the clinic</p>
-        <h2 id="clinic-title" class="h2">Rooms designed to feel <em>warm and cozy</em></h2>
+  <div class="hs__run" data-strip="clinic">
+   <div class="hs__pin">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow">Inside the clinic</p>
+          <h2 id="clinic-title" class="h2">Rooms designed to feel <em>warm and cozy</em></h2>
+        </div>
+        <p class="sec-head__lede">Patients are the clinic's first priority, and the rooms are designed around them: a calm waiting area, a reading lounge with a book lending library, art on the walls, and a sterile treatment zone.</p>
       </div>
-      <p class="sec-head__lede">Patients are the clinic's first priority, and the rooms are designed around them: a calm waiting area, a reading lounge with a book lending library, art on the walls, and a sterile treatment zone.</p>
-    </div>
 
-    <div class="bento">
+    </div>
+    <div class="hs__view">
+    <div class="bento hs__track">
       <figure class="shot shot--a" data-reveal>
         <a class="shot__link" href="assets/img/room.jpg" data-shot="0">
           <picture><source srcset="assets/img/room.webp" type="image/webp"><img src="assets/img/room.jpg" width="1200" height="646" alt="Vettickattil Dental Clinic's own photo: the main treatment room with green dental chairs" loading="lazy" decoding="async"></picture>
@@ -322,19 +346,33 @@ window.addEventListener('error', function (e) {
         <p class="note-tile__s">From the clinic's own page</p>
       </div>
     </div>
+    </div>
+    <div class="wrap hs__ctrl" role="group" aria-label="Clinic photos">
+      <button class="hs__btn" type="button" data-hs-prev aria-label="Previous"><svg class="ico flip"><use href="#i-arrow"/></svg></button>
+      <p class="hs__count"><span class="hs__now">01</span> / <span class="hs__tot">07</span></p>
+      <span class="hs__bar" aria-hidden="true"><span></span></span>
+      <button class="hs__btn" type="button" data-hs-next aria-label="Next"><svg class="ico"><use href="#i-arrow"/></svg></button>
+    </div>
+   </div>
+  </div>
+  <div class="wrap">
     <p class="clinic__note">All photos on this page are Vettickattil Dental Clinic's own, from their current website. Only cropped to fit.</p>
   </div>
 </section>
 
 <!-- ============ HOW TREATMENT IS MANAGED ============ -->
 <section class="section approach" id="approach" aria-labelledby="approach-title">
-  <div class="wrap">
-    <div class="approach__head">
-      <p class="eyebrow eyebrow--light">Management of treatment</p>
-      <h2 id="approach-title" class="h2 h2--light">Your time, <em>planned with care</em></h2>
-      <p class="approach__lede">The clinic calls it "timing in perfection": the steps of your treatment are planned in advance and kept to a minimum number.</p>
+  <div class="hs__run" data-strip="steps">
+   <div class="hs__pin">
+    <div class="wrap">
+      <div class="approach__head">
+        <p class="eyebrow eyebrow--light">Management of treatment</p>
+        <h2 id="approach-title" class="h2 h2--light">Your time, <em>planned with care</em></h2>
+        <p class="approach__lede">The clinic calls it "timing in perfection": the steps of your treatment are planned in advance and kept to a minimum number.</p>
+      </div>
     </div>
-    <ol class="steps">
+    <div class="hs__view">
+    <ol class="steps hs__track">
       <li class="step-card" data-reveal>
         <span class="step-card__n">1</span>
         <h3>An in-depth examination</h3>
@@ -351,6 +389,16 @@ window.addEventListener('error', function (e) {
         <p>A personal assistant co-ordinates your treatment, so useless waiting time is avoided.</p>
       </li>
     </ol>
+    </div>
+    <div class="wrap hs__ctrl" role="group" aria-label="Treatment steps">
+      <button class="hs__btn" type="button" data-hs-prev aria-label="Previous"><svg class="ico flip"><use href="#i-arrow"/></svg></button>
+      <p class="hs__count"><span class="hs__now">01</span> / <span class="hs__tot">03</span></p>
+      <span class="hs__bar" aria-hidden="true"><span></span></span>
+      <button class="hs__btn" type="button" data-hs-next aria-label="Next"><svg class="ico"><use href="#i-arrow"/></svg></button>
+    </div>
+   </div>
+  </div>
+  <div class="wrap">
     <div class="travel" data-reveal>
       <div>
         <p class="travel__k">Coming from abroad or another city?</p>
@@ -363,23 +411,29 @@ window.addEventListener('error', function (e) {
 
 <!-- ============ DOCTORS ============ -->
 <section class="section doctors" id="doctors" aria-labelledby="doc-title">
-  <div class="wrap">
-    <div class="sec-head">
-      <div>
-        <p class="eyebrow">Panel of doctors</p>
-        <h2 id="doc-title" class="h2">Headed by specialists in <em>different fields</em></h2>
+  <div class="hs__run" data-strip="doctors">
+   <div class="hs__pin">
+    <div class="wrap">
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow">Panel of doctors</p>
+          <h2 id="doc-title" class="h2">Headed by specialists in <em>different fields</em></h2>
+        </div>
+        <p class="sec-head__lede">Two specialists, each with their own area of care. Credentials as listed on the clinic's website.</p>
       </div>
-      <p class="sec-head__lede">Two specialists, each with their own area of care. Credentials as listed on the clinic's website.</p>
     </div>
-    <div class="docs">
+    <div class="hs__view">
+    <div class="docs hs__track">
       <article class="doc" data-reveal>
         <figure class="doc__pic">
           <picture><source srcset="assets/img/dr-biju.webp" type="image/webp"><img src="assets/img/dr-biju.jpg" width="600" height="738" alt="Vettickattil Dental Clinic's own photo: Dr. Biju Philip at his desk" loading="lazy" decoding="async"></picture>
         </figure>
         <div class="doc__body">
-          <p class="doc__role">CEO, Periodontist &amp; Oral Implantologist</p>
-          <h3 class="doc__name">Dr. Biju Philip</h3>
-          <p class="doc__cred">MDS, PGCOI</p>
+          <div class="doc__id">
+            <p class="doc__role">CEO, Periodontist &amp; Oral Implantologist</p>
+            <h3 class="doc__name">Dr. Biju Philip</h3>
+            <p class="doc__cred">MDS, PGCOI</p>
+          </div>
           <p class="doc__bio">A postgraduate in oral implantology from Manipal University, in clinical practice for over 20 years. His work covers simple and complex dental implant treatments.</p>
           <p class="doc__k">Specialised in</p>
           <ul class="doc__tags"><li>Dental implants</li><li>Advanced gum treatments</li><li>Lasers</li><li>Endodontics (root canal therapy)</li><li>Metal free ceramics</li></ul>
@@ -390,15 +444,25 @@ window.addEventListener('error', function (e) {
           <picture><source srcset="assets/img/dr-susha.webp" type="image/webp"><img src="assets/img/dr-susha.jpg" width="600" height="738" alt="Vettickattil Dental Clinic's own photo: Dr. Susha Miriam Biju at her desk" loading="lazy" decoding="async"></picture>
         </figure>
         <div class="doc__body">
-          <p class="doc__role">Orthodontist</p>
-          <h3 class="doc__name">Dr. Susha Miriam Biju</h3>
-          <p class="doc__cred">MDS (Orthodontics)</p>
+          <div class="doc__id">
+            <p class="doc__role">Orthodontist</p>
+            <h3 class="doc__name">Dr. Susha Miriam Biju</h3>
+            <p class="doc__cred">MDS (Orthodontics)</p>
+          </div>
           <p class="doc__bio">Renders her services full time in the clinic. Orthodontic treatment here is for the young and for adults; age is not a barrier.</p>
           <p class="doc__k">Specialised in</p>
           <ul class="doc__tags"><li>Orthodontics</li><li>Dentofacial orthopedics</li><li>Tooth whitening</li><li>Pediatric dentistry</li></ul>
         </div>
       </article>
     </div>
+    </div>
+    <div class="wrap hs__ctrl" role="group" aria-label="Doctors">
+      <button class="hs__btn" type="button" data-hs-prev aria-label="Previous"><svg class="ico flip"><use href="#i-arrow"/></svg></button>
+      <p class="hs__count"><span class="hs__now">01</span> / <span class="hs__tot">02</span></p>
+      <span class="hs__bar" aria-hidden="true"><span></span></span>
+      <button class="hs__btn" type="button" data-hs-next aria-label="Next"><svg class="ico"><use href="#i-arrow"/></svg></button>
+    </div>
+   </div>
   </div>
 </section>
 
@@ -546,7 +610,7 @@ window.addEventListener('error', function (e) {
 
 <!-- Gallery lightbox -->
 <dialog class="lightbox" id="lightbox" aria-label="Clinic photo">
-  <figure class="lightbox__fig"><img class="lightbox__img" alt="" width="1200" height="646"><figcaption id="lb-cap"></figcaption></figure>
+  <figure class="lightbox__fig"><figcaption id="lb-cap"></figcaption></figure>
   <div class="lightbox__bar">
     <button type="button" class="lb-btn" data-lb="prev" aria-label="Previous photo"><svg class="ico flip"><use href="#i-arrow"/></svg></button>
     <span id="lb-count">1 / 6</span>

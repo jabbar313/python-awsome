@@ -232,7 +232,7 @@ button, input { font: inherit; color: inherit; }
 .lb-btn--close { margin-left: 18px; }
 
 /* ---------- approach (dark) ---------- */
-.approach { background: var(--ink); color: #E6DCEC; position: relative; overflow: hidden; }
+.approach { background: var(--ink); color: #E6DCEC; position: relative; overflow: clip; } /* clip, not hidden: hidden would make this the sticky container and the steps strip would never pin */
 .approach::before { content: ""; position: absolute; width: 640px; height: 640px; right: -220px; top: -260px; border-radius: 50%; background: radial-gradient(circle, rgba(122, 62, 157, .45), transparent 70%); }
 .approach .wrap { position: relative; }
 .approach__head { max-width: 760px; }
@@ -346,7 +346,7 @@ button, input { font: inherit; color: inherit; }
 .chat__fab:hover { transform: translateY(-2px); }
 .chat__fab .ico { color: var(--amber); }
 .chat__fab { visibility: visible; transition: transform .3s var(--ease), visibility .3s; }
-.chat.is-tucked .chat__fab, .chat.is-early .chat__fab { transform: translateY(24px); visibility: hidden; pointer-events: none; }
+.chat.is-tucked .chat__fab, .chat.is-early .chat__fab, .chat.is-over-strip .chat__fab { transform: translateY(24px); visibility: hidden; pointer-events: none; }
 .chat__panel { position: absolute; right: 0; bottom: 0; width: min(380px, calc(100vw - 32px)); height: min(560px, calc(100vh - var(--bh) - 120px)); display: flex; flex-direction: column; background: #fff; border-radius: 22px; box-shadow: 0 30px 70px -20px rgba(36, 21, 48, .45); border: 1px solid var(--line); overflow: hidden; }
 .chat__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 16px 14px 20px; background: var(--ink); color: #fff; }
 .chat__title { font: 400 20px/1.2 var(--serif); color: #fff; }
@@ -464,4 +464,139 @@ button, input { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+}
+
+/* =====================================================================
+   STD-29DEC (master design standard, 29 Dec 2026)
+   1. 3D pictures on the treatment tiles  2. scroll-linked horizontal strips  3. slow opener on the tiles
+   ===================================================================== */
+
+/* 1. 3D picture at the top of every treatment tile (shown with JS off too) */
+.tx-card__media { position: relative; display: block; aspect-ratio: 3 / 2; margin: -12px -10px 18px; border-radius: 14px; overflow: hidden; background: linear-gradient(160deg, #FBF5EE 0%, #F4E6DD 100%); }
+.tx-card__media img { width: 100%; height: 100%; object-fit: cover; transition: transform .9s var(--ease); }
+.js .tx-card:hover .tx-card__media img { transform: scale(1.04); }
+.tx-card--feature .tx-card__media { background: linear-gradient(160deg, #FBF5EE 0%, #EEE2F1 100%); }
+
+/* 3. slow opener: a soft curtain lifts off the picture (app.js adds .is-opening only to tiles below the fold) */
+.tx-card__media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, var(--amber-l) 0%, var(--tint) 100%); transform: scaleY(0); transform-origin: 50% 0%; pointer-events: none; }
+.tx-card.is-opening .tx-card__media::after { animation: tile-curtain 900ms cubic-bezier(.65, 0, .15, 1) both; animation-delay: var(--tile-delay, 0ms); }
+.tx-card.is-opening .tx-card__media img { animation: tile-settle 1100ms cubic-bezier(.22, 1, .36, 1) both; animation-delay: var(--tile-delay, 0ms); }
+@keyframes tile-curtain { from { transform: scaleY(1); } to { transform: scaleY(0); } }
+@keyframes tile-settle { from { transform: scale(1.12) translateY(10px); filter: blur(5px); } to { transform: none; filter: none; } }
+
+/* 2. strips. Base (JS off): the rows keep their original grid inside the page column. */
+.hs__view { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 clamp(20px, 4vw, 40px); }
+.hs__ctrl { display: none; }
+.hs--strip.approach .hs__view, .hs--row.approach .hs__view { margin-top: clamp(32px, 4vw, 52px); }
+.hs--strip .sec-head, .hs--row .sec-head { margin-bottom: clamp(26px, 3vw, 40px); }
+.hs--strip .doc, .hs--row .doc { align-content: start; }
+
+/* JS on: .hs--strip (motion: pinned, page scroll drives translate3d) or .hs--row (reduced motion: plain swipe row) */
+.hs--strip .hs__view, .hs--row .hs__view { max-width: none; padding: 0; }
+.hs--strip .hs__track, .hs--row .hs__track { --pad: max(clamp(20px, 4vw, 40px), calc((100% - 1240px) / 2 + clamp(20px, 4vw, 40px)));
+  display: flex; align-items: stretch; gap: 18px; width: max-content; margin: 0; padding: 4px var(--pad) 8px; grid-template-columns: none; }
+.hs--strip .hs__view { overflow: hidden; overflow: clip; touch-action: pan-y; }
+.hs--strip .hs__track { will-change: transform; user-select: none; -webkit-user-select: none; }
+.hs--strip .hs__track img { -webkit-user-drag: none; }
+.hs--strip .hs__view.is-dragging { cursor: grabbing; }
+.hs--row .hs__view { overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: max(clamp(20px, 4vw, 40px), calc((100% - 1240px) / 2 + clamp(20px, 4vw, 40px))); scrollbar-width: none; overscroll-behavior-x: contain; }
+.hs--row .hs__view::-webkit-scrollbar { display: none; }
+.hs--row .hs__track > * { scroll-snap-align: start; }
+.hs--strip .hs__track > *, .hs--row .hs__track > * { flex: none; }
+.hs--strip .hs__pin { position: sticky; top: calc(var(--bh) + 76px); }
+
+.hs--strip .hs__ctrl, .hs--row .hs__ctrl { display: flex; align-items: center; gap: 16px; margin-top: 22px; }
+.hs__btn { width: 46px; height: 46px; flex: none; border-radius: 50%; border: 1.5px solid #CFC2D4; background: var(--white); color: var(--ink); display: grid; place-items: center; cursor: pointer; transition: border-color .25s, color .25s; }
+.hs__btn:hover:not(:disabled) { border-color: var(--violet); color: var(--violet); }
+.hs__btn:disabled { cursor: default; color: #8F8496; border-color: var(--line); }
+.hs__count { font: 400 19px/1 var(--serif); color: var(--ink); min-width: 74px; text-align: center; }
+.hs__bar { position: relative; flex: 0 1 320px; height: 2px; background: var(--line); overflow: hidden; }
+.hs__bar span { position: absolute; inset: 0; background: var(--violet); transform-origin: 0 50%; transform: scaleX(.1); }
+.approach .hs__btn { background: transparent; border-color: rgba(255, 255, 255, .4); color: #fff; }
+.approach .hs__btn:hover:not(:disabled) { border-color: var(--amber); color: var(--amber); }
+.approach .hs__btn:disabled { color: #9C8EA8; border-color: rgba(255, 255, 255, .16); }
+.approach .hs__count { color: #fff; }
+.approach .hs__bar { background: rgba(255, 255, 255, .18); }
+.approach .hs__bar span { background: var(--amber); }
+
+/* treatments as a strip */
+.hs--strip .chips, .hs--row .chips { margin-bottom: 22px; }
+.hs--strip .tx-card, .hs--row .tx-card { width: clamp(270px, 24vw, 330px); min-height: 0; }
+.hs--strip .tx-card--feature, .hs--row .tx-card--feature { width: clamp(300px, 33vw, 450px); grid-column: auto; }
+.hs--strip .tx-card--feature .tx-card__media, .hs--row .tx-card--feature .tx-card__media { aspect-ratio: 2 / 1; }
+.hs--strip .tx-card--feature .tx-card__title, .hs--row .tx-card--feature .tx-card__title { font-size: clamp(26px, 2vw, 29px); max-width: none; }
+
+/* clinic photos as a strip */
+.hs--strip .bento, .hs--row .bento { --rh: clamp(240px, min(30vw, calc(100vh - 330px)), 440px); gap: 16px; }
+.hs--strip .bento > *, .hs--row .bento > * { height: var(--rh) !important; grid-column: auto !important; width: calc(var(--rh) * 1.5); }
+.hs--strip .bento .shot--a, .hs--row .bento .shot--a { width: calc(var(--rh) * 1.8); }
+.hs--strip .bento .shot--f, .hs--row .bento .shot--f { width: calc(var(--rh) * 1.25); }
+.hs--strip .bento .note-tile, .hs--row .bento .note-tile { width: calc(var(--rh) * 1.3); }
+
+/* steps as a strip */
+.hs--strip .step-card, .hs--row .step-card { width: clamp(280px, 40vw, 520px); }
+
+/* doctors as a strip */
+.hs--strip .docs, .hs--row .docs { gap: 24px; }
+.hs--strip .doc, .hs--row .doc { width: clamp(300px, 60vw, 800px); }
+
+/* promise band: drifts sideways with the page scroll (clones are aria-hidden) */
+.strip { overflow: hidden; }
+.strip--drift .strip__in { display: flex; width: max-content; max-width: none; margin: 0; padding: 0; will-change: transform; }
+.strip--drift .strip__in p { flex: none; padding: 24px 40px; white-space: nowrap; }
+.strip--drift .strip__in p + p { border-left: 1px solid rgba(255, 255, 255, .12); border-top: 0; }
+
+@media (max-width: 720px) {
+  .hs--strip .hs__track, .hs--row .hs__track { gap: 12px; }
+  .hs--strip .chips, .hs--row .chips { margin-bottom: 14px; }
+  .hs--strip .tx-card, .hs--row .tx-card, .hs--strip .tx-card--feature, .hs--row .tx-card--feature { width: 78vw; padding: 22px 20px 18px; }
+  .hs--strip .tx-card--feature .tx-card__media, .hs--row .tx-card--feature .tx-card__media { aspect-ratio: 3 / 2; }
+  .hs--strip .tx-card__title, .hs--row .tx-card__title, .hs--strip .tx-card--feature .tx-card__title, .hs--row .tx-card--feature .tx-card__title { font-size: 23px; margin-top: 12px; }
+  .hs--strip .tx-card__sum, .hs--row .tx-card__sum, .hs--strip .tx-card--feature .tx-card__sum, .hs--row .tx-card--feature .tx-card__sum { font-size: 15px; margin-top: 8px; }
+  .js .hs--strip .tx-card__go, .js .hs--row .tx-card__go { padding-top: 14px; }
+  .hs--strip .bento, .hs--row .bento { --rh: clamp(190px, min(58vw, calc(100svh - 440px)), 300px); }
+  .hs--strip .bento > *, .hs--row .bento > *, .hs--strip .bento .shot--a, .hs--row .bento .shot--a, .hs--strip .bento .shot--f, .hs--row .bento .shot--f { width: min(calc(var(--rh) * 1.5), 84vw); }
+  .hs--strip .bento .note-tile, .hs--row .bento .note-tile { width: 84vw; padding: 22px; justify-content: center; gap: 14px; }
+  .hs--strip .bento .note-tile__v, .hs--row .bento .note-tile__v { font-size: 20px; }
+  .hs--strip .step-card, .hs--row .step-card { width: 80vw; padding: 24px 22px 26px; }
+  .hs--strip .sec-head__lede, .hs--row .sec-head__lede { font-size: 16px; }
+  /* compact doctor card: the portrait sits beside the name and the body is tighter, so one card plus the strip controls
+     fits between the header and the bottom bar on any phone (375x667 included) and no face is ever under the header */
+  .hs--strip .doc, .hs--row .doc { width: 86vw; grid-template-columns: 96px minmax(0, 1fr); grid-template-rows: none; column-gap: 14px; align-items: start; padding: 18px 18px 20px; }
+  .hs--strip .doc__pic, .hs--row .doc__pic { grid-column: 1; grid-row: 1; width: 96px; aspect-ratio: 4 / 5; min-height: 0; border-radius: 14px; overflow: hidden; }
+  .hs--strip .doc__pic img, .hs--row .doc__pic img { object-position: 50% 25%; transform: scale(2.4); transform-origin: 50% 26%; } /* head and shoulders */
+  .hs--strip .doc__body, .hs--row .doc__body { display: contents; }
+  .hs--strip .doc__id, .hs--row .doc__id { grid-column: 2; grid-row: 1; align-self: center; }
+  .hs--strip .doc__bio, .hs--row .doc__bio, .hs--strip .doc__k, .hs--row .doc__k, .hs--strip .doc__tags, .hs--row .doc__tags { grid-column: 1 / -1; }
+  .hs--strip .doc__role, .hs--row .doc__role { font-size: 11.5px; letter-spacing: .1em; line-height: 1.35; }
+  .hs--strip .doc__name, .hs--row .doc__name { font-size: 23px; margin-top: 6px; }
+  .hs--strip .doc__cred, .hs--row .doc__cred { font-size: 14px; margin-top: 4px; }
+  .hs--strip .doc__bio, .hs--row .doc__bio { margin-top: 14px; font-size: 14.5px; line-height: 1.5; }
+  .hs--strip .doc__k, .hs--row .doc__k { margin-top: 12px; font-size: 12px; }
+  .hs--strip .doc__tags, .hs--row .doc__tags { margin-top: 8px; gap: 5px; }
+  .hs--strip .doc__tags li, .hs--row .doc__tags li { font-size: 12px; line-height: 1.5; padding: 2px 8px; }
+  .hs--strip .hs__ctrl, .hs--row .hs__ctrl { margin-top: 14px; gap: 12px; padding-right: 84px; } /* clear of the chat bubble */
+  .hs__btn { width: 44px; height: 44px; }
+  .strip--drift .strip__in p { padding: 18px 26px; }
+}
+@media (max-width: 720px) and (max-height: 700px) {
+  /* short phones (375x667 and the like): a tile or a doctor card plus the strip controls must fit between the header and
+     the bottom bar. Every tile picture (the feature tiles too) is 2:1 here, which frees the room for each explanation to
+     show in full, never cut off */
+  .hs--strip .tx-card__media, .hs--strip .tx-card--feature .tx-card__media { aspect-ratio: 2 / 1; }
+  .hs--strip .tx-card, .hs--strip .tx-card--feature { padding: 18px 18px 14px; }
+  .js .hs--strip .tx-card__go { padding-top: 10px; }
+  .hs--strip .hs__ctrl { margin-top: 8px; }
+  .hs--strip .doc { padding: 16px 16px 16px; }
+  .hs--strip .doc__bio { margin-top: 12px; font-size: 14px; line-height: 1.45; }
+  .hs--strip .doc__k { margin-top: 10px; }
+}
+@media (min-width: 721px) and (max-height: 760px) {
+  /* short desktop screens (1366x657 and the like): shorter tile pictures, so a tile plus the controls fits under the header */
+  .hs--strip .tx-card__media { aspect-ratio: 2 / 1; }
+  .hs--strip .tx-card--feature .tx-card__media { aspect-ratio: 5 / 2; }
+  .hs--strip .hs__ctrl { margin-top: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tx-card.is-opening .tx-card__media::after, .tx-card.is-opening .tx-card__media img { animation: none; }
 }

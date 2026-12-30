@@ -5,6 +5,9 @@
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  // run in the scroll frame itself, right after the strips move and before the frame is drawn (reveals, tile opener, chat)
+  var afterPaint = [];
+  function runAfterPaint() { afterPaint.forEach(function (f) { f(); }); }
 
   /* ---------- banner height -> header offset ---------- */
   var bar = $('.preview-bar');
@@ -83,22 +86,26 @@
         { duration: 1100, delay: 220 + i * 160, easing: 'cubic-bezier(.22,.8,.24,1)', fill: 'backwards' }));
     });
   }
-  if ('IntersectionObserver' in window && !reduce) {
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) {
-        if (!e.isIntersecting) return;
-        io.unobserve(e.target);
-        if (e.target.id === 'tx-grid') {
-          $$('.tx-card:not([hidden])', e.target).forEach(function (c, i) { rise(c, i * 260, 34, 900); });
-        } else if (e.target.classList.contains('bento') || e.target.classList.contains('steps') || e.target.classList.contains('docs')) {
-          $$('[data-reveal]', e.target).forEach(function (c, i) { rise(c, i * 120, 28, 850); });
-        } else rise(e.target, 0, 26, 850);
+  // Sections below the fold at load rise in as they arrive. The check runs in the scroll frame itself, before it is drawn,
+  // once an element is within 24 px of the bottom of the screen, so the rise has hidden it before any of it can be seen
+  // (a late trigger shows it at full opacity first, then blinks it out). Anything on screen at load just stays shown.
+  var pendingReveals = [];
+  if (!reduce && document.body.animate) {
+    var belowFold = function (el) { return el.getBoundingClientRect().top > window.innerHeight; };
+    $$('.bento, .steps, .docs').forEach(function (g) { if (belowFold(g)) pendingReveals.push(g); });
+    $$('[data-reveal]').forEach(function (el) { if (!el.closest('.bento, .steps, .docs') && belowFold(el)) pendingReveals.push(el); });
+    $$('.sec-head, .approach__head').forEach(function (el) { if (belowFold(el)) pendingReveals.push(el); });
+    afterPaint.push(function () {
+      if (!pendingReveals.length) return;
+      var lim = window.innerHeight + 24;
+      var due = pendingReveals.filter(function (el) { return el.getBoundingClientRect().top < lim; }); // all reads, then all writes
+      if (!due.length) return;
+      pendingReveals = pendingReveals.filter(function (el) { return due.indexOf(el) < 0; });
+      due.forEach(function (el) {
+        if (el.matches('.bento, .steps, .docs')) $$('[data-reveal]', el).forEach(function (c, i) { rise(c, i * 120, 28, 850); });
+        else rise(el, 0, 26, 850);
       });
-    }, { rootMargin: '0px 0px -12% 0px', threshold: 0.08 });
-    io.observe($('#tx-grid'));
-    $$('.bento, .steps, .docs').forEach(function (g) { io.observe(g); });
-    $$('[data-reveal]').forEach(function (el) { if (!el.closest('.bento, .steps, .docs')) io.observe(el); });
-    $$('.sec-head, .approach__head').forEach(function (el) { io.observe(el); });
+    });
   }
   // safety net (2.6 s): the hero must be fully shown even if the tab was throttled mid-entrance
   setTimeout(function () { heroAnims.forEach(function (a) { try { a.finish(); } catch (err) { /* already done */ } }); }, 2600);
@@ -117,9 +124,163 @@
     }, { passive: true });
   }
 
+  /* ---------- STD-29DEC: scroll-linked horizontal strips ----------
+     Every row of side-by-side items (treatments, clinic photos, steps, doctors) is a strip. With motion allowed, the strip
+     pins (sticky) and the page scroll slides it sideways with translate3d: scrolling down moves it on, scrolling up moves
+     it back. One passive, rAF-throttled scroll listener drives all of them; the wheel is never intercepted. A sideways
+     drag or swipe on the strip is turned into page scroll, and Prev/Next scroll the page to the next item, so everything
+     stays in step. Reduced motion: a plain swipeable row, no pin. JS off: the original grids. */
+  var strips = {}, stripList = [];
+  var mbarEl = $('.mbar');
+  function topInset() { return bar.offsetHeight + header.offsetHeight; }
+  function botInset() { return mbarEl && getComputedStyle(mbarEl).display !== 'none' ? mbarEl.offsetHeight : 0; }
+  function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
+  function makeStrip(run) {
+    var sec = run.closest('section'), pin = $('.hs__pin', run), view = $('.hs__view', run), track = $('.hs__track', run);
+    var prevB = $('[data-hs-prev]', run), nextB = $('[data-hs-next]', run), nowEl = $('.hs__now', run), totEl = $('.hs__tot', run), barEl = $('.hs__bar span', run);
+    var motion = !reduce && typeof requestAnimationFrame === 'function';
+    var travel = 0, x = 0, stick = 0, ph = 0;
+    sec.classList.add(motion ? 'hs--strip' : 'hs--row');
+    function items() { return Array.prototype.filter.call(track.children, function (el) { return !el.hidden; }); }
+    function padL() { var f = items()[0]; return f ? f.offsetLeft : 0; }
+    function maxX() { return motion ? travel : view.scrollWidth - view.clientWidth; }
+    function posX() { return motion ? x : view.scrollLeft; }
+    // the current item is the first one still at least half in view: an item counts as passed once its centre has slid
+    // out on the left, so the counter never reads "01" while tile 1 is mostly gone (Prev/Next step from the same index)
+    function current() {
+      var list = items(); if (posX() >= maxX() - 4) return list.length - 1;
+      var at = posX() + padL(), i = 0;
+      list.forEach(function (el, k) { if (el.offsetLeft + el.offsetWidth / 2 < at) i = k + 1; });
+      return Math.min(i, list.length - 1);
+    }
+    function paintCtrl() {
+      var list = items(), n = list.length, m = maxX();
+      var seen = m > 0 ? (posX() + view.clientWidth) / (m + view.clientWidth) : 1;
+      if (nowEl) nowEl.textContent = ('0' + (current() + 1)).slice(-2);
+      if (totEl) totEl.textContent = ('0' + n).slice(-2);
+      if (barEl) barEl.style.transform = 'scaleX(' + clamp(seen, 0, 1).toFixed(4) + ')';
+      if (prevB) prevB.disabled = posX() <= 4;
+      if (nextB) nextB.disabled = posX() >= m - 4;
+    }
+    function itemX(i) { var el = items()[i]; return el ? clamp(el.offsetLeft - padL(), 0, maxX()) : 0; }
+    function runTop() { return window.pageYOffset + run.getBoundingClientRect().top; }
+    function go(i, instant) {
+      i = clamp(i, 0, items().length - 1);
+      if (motion) window.scrollTo({ top: runTop() - stick + itemX(i), behavior: instant ? 'instant' : 'smooth' });
+      else view.scrollTo({ left: itemX(i), behavior: 'auto' });
+    }
+    if (prevB) prevB.addEventListener('click', function () { go(current() - 1); });
+    if (nextB) nextB.addEventListener('click', function () { go(current() + 1); });
+    function paint() {
+      if (!motion) { paintCtrl(); return; }
+      var p = travel ? clamp((stick - run.getBoundingClientRect().top) / travel, 0, 1) : 0;
+      x = p * travel;
+      track.style.transform = 'translate3d(' + (-x).toFixed(1) + 'px, 0, 0)';
+      paintCtrl();
+    }
+    function measure() {
+      if (motion) {
+        travel = Math.max(0, Math.round(track.offsetWidth - view.clientWidth));
+        var avail = window.innerHeight - topInset() - botInset();
+        ph = pin.offsetHeight;
+        if (ph <= avail) stick = topInset() + Math.round((avail - ph) / 2); // fits: centre it in the space under the header
+        else {
+          // taller than that space (phones): the top of the layer slides under the header. Show it from the first block
+          // that fits whole with everything below it (the lede, the filter chips, or the strip itself), 8 px under the
+          // header, so no line is cut in half and an item (a doctor's face) is never under the header. If not even the
+          // strip fits, its top still lines up under the header.
+          var pt = pin.getBoundingClientRect().top, from = 0;
+          $$('.sec-head > *, .approach__head > *, .chips, .hs__view', pin).some(function (b) {
+            if (!b.offsetHeight) return false;
+            from = Math.round(b.getBoundingClientRect().top - pt);
+            return ph - from + 8 <= avail;
+          });
+          stick = topInset() + 8 - from;
+        }
+        pin.style.top = stick + 'px';
+        run.style.height = (ph + travel) + 'px';
+      }
+      paint();
+    }
+    if (motion) {
+      // sideways drag (mouse) or swipe (touch) on the strip becomes page scroll: 1 px sideways = 1 px of strip travel
+      var drag = null, dragged = false;
+      view.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0) return;
+        drag = { x: e.clientX, y: e.clientY, sy: window.pageYOffset, on: false }; dragged = false;
+      }, { passive: true });
+      window.addEventListener('pointermove', function (e) {
+        if (!drag) return;
+        var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (!drag.on) {
+          if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { drag.on = dragged = true; view.classList.add('is-dragging'); }
+          else if (Math.abs(dy) > 8) { drag = null; return; }
+          else return;
+        }
+        window.scrollTo({ top: drag.sy - dx, behavior: 'instant' });
+      }, { passive: true });
+      var endDrag = function () { if (drag) view.classList.remove('is-dragging'); drag = null; };
+      window.addEventListener('pointerup', endDrag, { passive: true });
+      window.addEventListener('pointercancel', endDrag, { passive: true });
+      view.addEventListener('click', function (e) { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
+      // keyboard: tabbing onto an item that sits off to the side scrolls the page to where it is in view
+      track.addEventListener('focusin', function (e) {
+        var el = e.target.closest('.hs__track > *'); if (!el) return;
+        view.scrollLeft = 0;
+        var r = el.getBoundingClientRect();
+        if (r.left < 0 || r.right > view.clientWidth) go(items().indexOf(el), true);
+      });
+      // items off to the side sit behind the clip, where lazy-loading would fetch them only as they slide in
+      if ('IntersectionObserver' in window) {
+        var near = new IntersectionObserver(function (en) {
+          if (!en[0].isIntersecting) return;
+          $$('img', track).forEach(function (im) { im.loading = 'eager'; });
+          near.disconnect();
+        }, { rootMargin: '150% 0px' });
+        near.observe(run);
+      }
+    } else {
+      var rraf = 0;
+      view.addEventListener('scroll', function () { if (!rraf) rraf = requestAnimationFrame(function () { rraf = 0; paintCtrl(); }); }, { passive: true });
+    }
+    // true while the layer is stuck under the header
+    function pinned() { if (!motion) return false; var t = run.getBoundingClientRect().top; return t <= stick + 1 && t + ph + travel >= stick + ph - 1; }
+    var api = { paint: paint, measure: measure, pinned: pinned, reset: function () { measure(); if (motion) { if (run.getBoundingClientRect().top < stick) go(0, true); } else view.scrollLeft = 0; paintCtrl(); } };
+    measure();
+    return api;
+  }
+  $$('[data-strip]').forEach(function (run) { var s = makeStrip(run); strips[run.getAttribute('data-strip')] = s; stripList.push(s); });
+
+  // the promise band drifts sideways with the page scroll (two aria-hidden copies keep the row filled)
+  var band = $('.strip'), bandIn = band && $('.strip__in', band), bandW = 0;
+  if (band && !reduce) {
+    var orig = $$('p', bandIn);
+    for (var cpy = 0; cpy < 2; cpy++) orig.forEach(function (p) { var k = p.cloneNode(true); k.setAttribute('aria-hidden', 'true'); bandIn.appendChild(k); });
+    band.classList.add('strip--drift');
+  }
+  function bandMeasure() { if (band && !reduce) bandW = bandIn.scrollWidth / 3; }
+  function bandPaint() {
+    if (!band || reduce) return;
+    var r = band.getBoundingClientRect(), p = clamp((window.innerHeight - r.top) / (window.innerHeight + r.height), 0, 1);
+    bandIn.style.transform = 'translate3d(' + (-p * bandW * 0.7).toFixed(1) + 'px, 0, 0)';
+  }
+  bandMeasure(); bandPaint();
+
+  var hsRaf = 0;
+  window.addEventListener('scroll', function () {
+    if (hsRaf) return;
+    hsRaf = requestAnimationFrame(function () { hsRaf = 0; stripList.forEach(function (s) { s.paint(); }); bandPaint(); runAfterPaint(); });
+  }, { passive: true });
+  // the banner can change height once the web fonts load (3 lines become 2 at 412 px), so --bh is refreshed first
+  function remeasure() { setBh(); stripList.forEach(function (s) { s.measure(); }); bandMeasure(); bandPaint(); runAfterPaint(); }
+  window.addEventListener('resize', function () { requestAnimationFrame(remeasure); });
+  window.addEventListener('load', remeasure);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasure);
+
   /* ---------- treatment filter ---------- */
   var chips = $('.chips');
   chips.hidden = false;
+  if (strips.treatments) strips.treatments.measure();
   var cards = $$('.tx-card');
   chips.addEventListener('click', function (e) {
     var b = e.target.closest('.chip'); if (!b) return;
@@ -130,9 +291,51 @@
       var vis = f === 'all' || c.getAttribute('data-cat') === f;
       c.hidden = !vis;
       c.classList.toggle('tx-card--feature', vis && f === 'all' && (c.dataset.id === 'implants' || c.dataset.id === 'ortho'));
-      if (vis) rise(c, shown++ * 90, 18, 600);
+      if (vis && !c.classList.contains('is-waiting')) rise(c, shown++ * 90, 18, 600);
     });
+    if (strips.treatments) strips.treatments.reset();
+    runAfterPaint();
   });
+
+  /* ---------- STD-29DEC: treatment tiles, slow opener ----------
+     Each tile still below the fold at load opens once as it comes into view (down the page, or sliding in from the side
+     in the strip): it rises gently, a soft curtain lifts off its 3D picture, then the number, title and one-line
+     explanation fade in. Tiles that enter together open one after another (150 ms apart). Reduced motion: none.
+     The opener starts in the strips' own scroll frame, before that frame is drawn, as soon as a waiting tile is within
+     24 px of the bottom of the screen or 40 px of its right edge. So the rise has hidden a tile before any of it can be
+     seen: no tile ever shows at full opacity and then blinks out. Nothing is hidden in CSS. */
+  if (!reduce && document.body.animate) {
+    var OPEN_EASE = 'cubic-bezier(.22,1,.36,1)', nextSlot = 0;
+    var waitingTiles = cards.filter(function (c) { return c.getBoundingClientRect().top > window.innerHeight; });
+    waitingTiles.forEach(function (c) { c.classList.add('is-waiting'); });
+    var openTile = function (c, now) {
+      var start = Math.max(now, nextSlot), d = Math.round(start - now);
+      nextSlot = start + 150;
+      c.style.setProperty('--tile-delay', (d + 140) + 'ms');
+      c.classList.remove('is-waiting');
+      c.classList.add('is-opening');
+      c.animate([{ opacity: 0, transform: 'translateY(42px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 950, delay: d, easing: OPEN_EASE, fill: 'backwards' });
+      $$('.tx-card__num, .tx-card__title, .tx-card__sum, .tx-card__go', c).forEach(function (t, k) {
+        t.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 720, delay: d + 560 + k * 80, easing: OPEN_EASE, fill: 'backwards' });
+      });
+      setTimeout(function () { c.classList.remove('is-opening'); c.classList.add('is-open'); }, d + 1700);
+    };
+    var checkTiles = function () {
+      if (!waitingTiles.length) return;
+      var vh = window.innerHeight, vw = window.innerWidth;
+      // read every position first, then start the openers together on one clock, so they sit exactly 150 ms apart
+      var due = waitingTiles.filter(function (c) {
+        if (c.hidden) return false;
+        var r = c.getBoundingClientRect();
+        return r.width && r.top < vh + 24 && r.bottom > -24 && r.left < vw + 40 && r.right > -40;
+      });
+      if (!due.length) return;
+      var now = performance.now();
+      waitingTiles = waitingTiles.filter(function (c) { return due.indexOf(c) < 0; });
+      due.forEach(function (c) { openTile(c, now); });
+    };
+    afterPaint.push(checkTiles);
+  }
 
   /* ---------- treatment side sheet ---------- */
   var DOCS = {
@@ -196,6 +399,8 @@
   function lbShow(i) {
     lbI = (i + shots.length) % shots.length;
     var s = shots[lbI], img = $('img', s), src = img.currentSrc || img.src, big = $('.lightbox__img', lb);
+    // the big picture is made on first open, so the closed dialog never holds an empty <img> (naturalWidth 0)
+    if (!big) { big = document.createElement('img'); big.className = 'lightbox__img'; big.decoding = 'async'; $('.lightbox__fig', lb).insertBefore(big, $('#lb-cap')); }
     big.src = src; big.alt = img.alt; big.width = img.naturalWidth || +img.getAttribute('width'); big.height = img.naturalHeight || +img.getAttribute('height');
     $('#lb-cap').textContent = $('figcaption', s).textContent;
     $('#lb-count').textContent = (lbI + 1) + ' / ' + shots.length;
@@ -320,6 +525,10 @@
   function early() { chatEl.classList.toggle('is-early', small.matches && window.scrollY < 560 && panel.hidden); }
   window.addEventListener('scroll', early, { passive: true });
   early();
+  // ...and while a strip is pinned on a small screen, where it would sit over the bottom-right corner of the strip's items
+  function overStrip() { chatEl.classList.toggle('is-over-strip', small.matches && panel.hidden && stripList.some(function (s) { return s.pinned(); })); }
+  afterPaint.push(overStrip);
+  overStrip();
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(function (es) { es.forEach(function (e) { chatEl.classList.toggle('is-tucked', small.matches && e.isIntersecting && panel.hidden); }); }, { threshold: 0.15 }).observe($('.booker-shell'));
   }
