@@ -100,18 +100,28 @@
     }, { threshold: 0.12 });
     $$('.reveal').forEach(function (el) { if (el.getBoundingClientRect().top > window.innerHeight) io.observe(el); });
 
-    // Treatment tiles rise in one by one (260 ms apart) when the grid scrolls in.
-    var grid = $('#tx-grid');
-    if (grid.getBoundingClientRect().top > window.innerHeight) {
-      var tio = new IntersectionObserver(function (entries) {
-        if (!entries.some(function (en) { return en.isIntersecting; })) return;
-        tio.disconnect();
-        $$('.tx', grid).filter(function (t) { return !t.hidden; }).forEach(function (t, i) {
-          anim(t, [{ opacity: 0, transform: 'translateY(34px)' }, { opacity: 1, transform: 'none' }], { duration: 800, delay: i * 260, easing: EASE, fill: 'backwards' });
-        });
-      }, { threshold: 0.08 });
-      tio.observe(grid);
-    }
+    // Treatment tiles: slow opener (STD-29DEC). As each tile comes into view it rises gently, then a soft curtain
+    // lifts off its 3D picture, then the title and the one-line explanation fade in. Tiles that arrive together open
+    // one after another, 150 ms apart. Once per tile, and only for tiles still below the fold when the page loads.
+    var openTile = function (el, delay) {
+      el.classList.remove('is-waiting');
+      anim(el, [{ opacity: 0, transform: 'translateY(40px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 1000, delay: delay, easing: EASE, fill: 'backwards' });
+      var veil = $('.tx__veil', el), img = $('.tx__media img', el);
+      if (veil) anim(veil, [{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }], { duration: 1000, delay: delay + 220, easing: 'cubic-bezier(.65, 0, .15, 1)', fill: 'backwards' });
+      if (img) anim(img, [{ transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 1100, delay: delay + 220, easing: EASE, fill: 'backwards' });
+      $$('.tx__top, .tx__title, .tx__desc, .tx__more', el).forEach(function (t, k) {
+        anim(t, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 750, delay: delay + 620 + k * 90, easing: EASE, fill: 'backwards' });
+      });
+    };
+    var tileIo = new IntersectionObserver(function (entries) {
+      entries.filter(function (en) { return en.isIntersecting; }).forEach(function (en, i) {
+        tileIo.unobserve(en.target);
+        openTile(en.target, i * 150);
+      });
+    }, { rootMargin: '0px 0px 4% 0px', threshold: 0 });
+    $$('#tx-grid .tx').forEach(function (t) {
+      if (t.getBoundingClientRect().top > window.innerHeight) { t.classList.add('is-waiting'); tileIo.observe(t); }
+    });
   }
   // Safety net: whatever happens, every entrance animation is complete 2.6 s after it could have ended.
   setTimeout(function () { running.forEach(function (a) { if (a.playState === 'running') a.finish(); }); }, 2600);
@@ -126,6 +136,7 @@
       tiles.forEach(function (t) {
         var show = f === 'all' || t.getAttribute('data-cat') === f;
         t.hidden = !show;
+        if (show && t.classList.contains('is-waiting') && typeof tileIo !== 'undefined') { tileIo.unobserve(t); t.classList.remove('is-waiting'); }
         if (show) anim(t, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: shown++ * 50, easing: EASE, fill: 'backwards' });
       });
     });
@@ -148,6 +159,7 @@
     var title = $('.tx__open', tile).textContent.trim();
     var docs = (tile.getAttribute('data-docs') || '').split(',').filter(Boolean);
     body.innerHTML =
+      ($('.tx__media img', tile) ? '<div class="sheet__pic"><img src="' + esc($('.tx__media img', tile).currentSrc || $('.tx__media img', tile).src) + '" alt="" width="800" height="533"></div>' : '') +
       '<p class="sheet__num" aria-hidden="true">' + esc($('.tx__num', tile).textContent) + '</p>' +
       '<p class="sheet__cat">' + esc($('.tx__cat', tile).textContent) + '</p>' +
       '<h2 class="sheet__title" id="sheet-title">' + esc(title) + '</h2>' +
@@ -202,6 +214,99 @@
       else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
     }
   });
+
+
+  /* ---------- team strip: moves sideways with the page scroll (STD-29DEC) ----------
+     With motion allowed the section pins and the page scroll slides the track left (scrolling up slides it back), then
+     releases. One passive, rAF-throttled scroll listener maps progress 0..1 to a translate3d; the wheel is never
+     intercepted. Drag/swipe and the arrow buttons move the page by the same amount, so all three stay in step.
+     With reduced motion (or no JS) it stays a plain swipeable snap row. */
+  var teamSec = $('#team'), tView = $('#team-view'), tTrack = $('#team-track');
+  if (teamSec && tView && tTrack) {
+    var tPin = $('.team__pin', teamSec), tCards = $$('.doc', tTrack), tNow = $('#team-now'), tBar = $('.team__bar span', teamSec);
+    var tPrev = $('[data-team-prev]', teamSec), tNext = $('[data-team-next]', teamSec);
+    var tPinned = !reduced && typeof requestAnimationFrame === 'function';
+    var tTravel = 0, tX = 0, tTop = 0, tRaf = 0;
+    var tPad = function () { return tCards[0].offsetLeft; };
+    var tPos = function () { return tPinned ? tX : tView.scrollLeft; };
+    var tMax = function () { return tPinned ? tTravel : tView.scrollWidth - tView.clientWidth; };
+    var tCardX = function (i) { return Math.max(0, Math.min(tMax(), tCards[i].offsetLeft - tPad())); };
+    // Pinned, the travel is shorter than the row of cards, so the counter and the arrows follow progress along the
+    // strip (01 at the start, 04 at the end); as a swipe row they follow the snap points.
+    var tStep = function (i) { return i / (tCards.length - 1) * tMax(); };
+    var tCurrent = function () {
+      if (tPinned) return tMax() > 0 ? Math.round(tPos() / tMax() * (tCards.length - 1)) : 0;
+      if (tPos() >= tMax() - 4) return tCards.length - 1;
+      var i = 0; tCards.forEach(function (c, k) { if (tCardX(k) <= tPos() + 8) i = k; }); return i;
+    };
+    var tUi = function () {
+      var m = tMax(), seen = m > 0 ? (tPos() + tView.clientWidth) / (m + tView.clientWidth) : 1;
+      tNow.textContent = ('0' + (tCurrent() + 1)).slice(-2);
+      tBar.style.transform = 'scaleX(' + Math.min(1, seen).toFixed(4) + ')';
+      tPrev.disabled = tPos() <= 4;
+      tNext.disabled = tPos() >= m - 4;
+    };
+    var tGo = function (i) {
+      i = Math.max(0, Math.min(tCards.length - 1, i));
+      if (tPinned) window.scrollTo({ top: window.pageYOffset + teamSec.getBoundingClientRect().top - tTop + tStep(i), behavior: 'smooth' });
+      else tView.scrollTo({ left: tCardX(i), behavior: reduced ? 'auto' : 'smooth' });
+    };
+    tPrev.addEventListener('click', function () { tGo(tCurrent() - 1); });
+    tNext.addEventListener('click', function () { tGo(tCurrent() + 1); });
+
+    if (tPinned) {
+      teamSec.classList.add('is-pinned');
+      // Progress is read from the section's live position, so anything above changing height never knocks it out of step.
+      var tPaint = function () {
+        var p = tTravel ? Math.min(1, Math.max(0, (tTop - teamSec.getBoundingClientRect().top) / tTravel)) : 0;
+        tX = p * tTravel;
+        tTrack.style.transform = 'translate3d(' + (-tX).toFixed(1) + 'px, 0, 0)';
+        tUi();
+      };
+      var tMeasure = function () {
+        tTravel = Math.max(0, tTrack.offsetWidth - tView.clientWidth);
+        // A pin taller than the screen (short phones) sticks by its lower part, so the strip itself stays in view.
+        tTop = Math.min(0, window.innerHeight - tPin.offsetHeight);
+        tPin.style.top = tTop + 'px';
+        teamSec.style.height = (tPin.offsetHeight + tTravel) + 'px';
+        tPaint();
+      };
+      window.addEventListener('scroll', function () { if (!tRaf) tRaf = requestAnimationFrame(function () { tRaf = 0; tPaint(); }); }, { passive: true });
+      window.addEventListener('resize', function () { requestAnimationFrame(tMeasure); });
+      window.addEventListener('load', tMeasure);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(tMeasure);
+      tMeasure();
+      // Drag (mouse) or sideways swipe (touch; vertical pans stay native via touch-action: pan-y): 1 px along the strip
+      // is 1 px of page scroll, so the strip follows the finger and stays in sync with the scroll position.
+      // A touch pointer is already captured by the browser, so capture is only taken for the mouse, and the drag ends on
+      // pointerup/pointercancel only: re-capturing a touch fires lostpointercapture, which used to end the swipe after 15 px.
+      var drag = null, html = document.documentElement;
+      var endDrag = function () { if (!drag) return; drag = null; tView.classList.remove('is-dragging'); html.style.scrollBehavior = ''; };
+      tView.addEventListener('pointerdown', function (e) { if (e.button === 0) drag = { x: e.clientX, y: window.pageYOffset, id: e.pointerId, on: false }; });
+      tView.addEventListener('pointermove', function (e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        if (e.pointerType === 'mouse' && !(e.buttons & 1)) { endDrag(); return; } // button released outside the window
+        var dx = drag.x - e.clientX;
+        if (!drag.on) {
+          if (Math.abs(dx) < 6) return;
+          drag.on = true; html.style.scrollBehavior = 'auto'; tView.classList.add('is-dragging');
+          if (e.pointerType === 'mouse' && !tView.hasPointerCapture(e.pointerId)) {
+            try { tView.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
+          }
+        }
+        window.scrollTo(0, drag.y + dx);
+      });
+      ['pointerup', 'pointercancel'].forEach(function (t) { tView.addEventListener(t, endDrag); });
+      // A sideways trackpad swipe over the strip moves it the same way.
+      tView.addEventListener('wheel', function (e) {
+        if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) window.scrollBy(0, e.deltaX * (e.deltaMode === 1 ? 16 : 1));
+      }, { passive: true });
+    } else {
+      tView.addEventListener('scroll', function () { if (!tRaf) tRaf = requestAnimationFrame(function () { tRaf = 0; tUi(); }); }, { passive: true });
+      window.addEventListener('resize', tUi);
+      tUi();
+    }
+  }
 
   /* ---------- booking widget (sends nothing; ends in a wa.me link) ---------- */
   var form = $('#bk'), steps = $$('.bk__step', form), daysBox = $('#bk-days'), goBtn = $('#wa-go');
