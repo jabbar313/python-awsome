@@ -1,357 +1,433 @@
-/* Medha Dental Care concept preview, vanilla JS, no network calls.
-   Everything here is progressive: with JS off the page is fully readable (see index.html). */
+/* Medha Dental Care, Kadavanthra: concept preview by Tayhami Labs. Vanilla JS, no network calls. */
 (function () {
   'use strict';
+
+  var PHONE = '918301079384';
+  var PHONE_LABEL = '+91 83010 79384';
+  var ADDRESS = '57/85 S A Nivas, Ground Floor, Ponneth Temple Road, Giri Nagar, Kadavanthra, Kochi, Kerala 682020';
+  var MAPS = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Medha Dental Care, Ponneth Temple Road, Kadavanthra, Kochi 682020');
+  var OPEN_MIN = 9 * 60 + 30, CLOSE_MIN = 19 * 60; // Mon to Sat, 9:30 AM to 7 PM; Sunday closed
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var EASE = 'cubic-bezier(.22, 1, .36, 1)';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var EASE = 'cubic-bezier(.16,1,.3,1)';
-  var PHONE = '918301079384';
-  var WA = 'https://wa.me/' + PHONE;
+  function wa(text) { return 'https://wa.me/' + PHONE + '?text=' + encodeURIComponent(text); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function anim(el, frames, opts) { if (reduced || !el || !el.animate) return null; return el.animate(frames, opts); }
 
-  /* WAAPI helper: the hidden state only exists inside the animation (fill: backwards), never in CSS.
-     Safety net: any animation still unfinished 2.6 s after it should have ended is forced to its end. */
-  function anim(el, frames, opts) {
-    if (!el || !el.animate || reduced) return null;
-    var a = el.animate(frames, opts);
-    setTimeout(function () { try { if (a.playState !== 'finished') a.finish(); } catch (e) { /* ignore */ } }, (opts.delay || 0) + opts.duration + 2600);
-    return a;
+  /* ---------- Fixed banner + header heights drive the offsets ---------- */
+  var topbar = $('#topbar'), header = $('#hdr');
+  function setOffsets() {
+    document.documentElement.style.setProperty('--top-h', topbar.offsetHeight + 'px');
+    document.documentElement.style.setProperty('--hdr-h', header.offsetHeight + 'px');
+  }
+  setOffsets();
+  window.addEventListener('resize', setOffsets);
+
+  /* ---------- Header condense (IntersectionObserver, no scroll listener) ---------- */
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (e) { header.classList.toggle('is-condensed', !e[0].isIntersecting); }).observe($('#top-sentinel'));
   }
 
-  /* ---------- banner height -> --bh (the banner wraps to 2-3 lines on phones) ---------- */
-  var bar = $('.preview-bar');
-  var setBh = function () { document.documentElement.style.setProperty('--bh', bar.offsetHeight + 'px'); };
-  setBh();
-  if ('ResizeObserver' in window) new ResizeObserver(setBh).observe(bar); else window.addEventListener('resize', setBh);
+  /* ---------- Mobile menu ---------- */
+  var menuBtn = $('#menuBtn'), nav = $('#nav');
+  function setMenu(open) {
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    nav.classList.toggle('is-open', open);
+    if (open) $$('a', nav).forEach(function (a, i) { anim(a, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: i * 50, easing: EASE, fill: 'backwards' }); });
+  }
+  menuBtn.addEventListener('click', function () { setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'); });
+  $$('a', nav).forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
 
-  /* ---------- header condense ---------- */
-  var header = $('.site-header');
-  var onScroll = function () { header.classList.toggle('is-condensed', window.scrollY > 8); };
-  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
-
-  /* ---------- Open now / Closed badge (Asia/Kolkata, Mon to Sat 9:30 AM to 7 PM, Sunday closed) ---------- */
+  /* ---------- Time in Asia/Kolkata: live Open now / Closed badge, today's row ---------- */
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  var OPEN = 9 * 60 + 30, CLOSE = 19 * 60;
-  function kolkataNow() {
-    var parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
-    var o = {}; parts.forEach(function (p) { o[p.type] = p.value; });
-    var wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(o.weekday);
-    return { day: wd, mins: parseInt(o.hour, 10) * 60 + parseInt(o.minute, 10), y: +o.year, m: +o.month, d: +o.day };
+  function istNow() {
+    var parts = {};
+    try {
+      new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit' })
+        .formatToParts(new Date()).forEach(function (p) { parts[p.type] = p.value; });
+      var wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday);
+      return { day: wd, min: (+parts.hour % 24) * 60 + (+parts.minute), y: +parts.year, m: +parts.month, d: +parts.day };
+    } catch (err) {
+      var n = new Date(); return { day: n.getDay(), min: n.getHours() * 60 + n.getMinutes(), y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() };
+    }
   }
-  function statusText(n) {
-    var openDay = n.day >= 1 && n.day <= 6;
-    if (openDay && n.mins >= OPEN && n.mins < CLOSE) return { open: true, t: 'Open now, until 7 PM' };
-    if (openDay && n.mins < OPEN) return { open: false, t: 'Closed now, opens 9:30 AM today' };
-    if (n.day === 6 || n.day === 0) return { open: false, t: n.day === 0 ? 'Closed now, opens 9:30 AM tomorrow' : 'Closed now, opens Monday 9:30 AM' };
-    return { open: false, t: 'Closed now, opens 9:30 AM tomorrow' };
+  function status() {
+    var t = istNow(), open = t.day !== 0 && t.min >= OPEN_MIN && t.min < CLOSE_MIN;
+    var text;
+    if (open) text = CLOSE_MIN - t.min <= 60 ? 'Open now, closes at 7 PM' : 'Open now until 7 PM';
+    else if (t.day !== 0 && t.min < OPEN_MIN) text = 'Closed now, opens at 9:30 AM';
+    else text = (t.day === 6 || t.day === 0) ? 'Closed now, opens Monday 9:30 AM' : 'Closed now, opens tomorrow 9:30 AM';
+    return { open: open, text: text, day: t.day };
   }
-  function paintStatus() {
-    var n = kolkataNow(), s = statusText(n);
-    var narrow = window.matchMedia('(max-width: 700px)').matches;
+  function renderStatus() {
+    var s = status();
     $$('[data-status]').forEach(function (el) {
-      el.textContent = narrow && el.hasAttribute('data-short') ? (s.open ? 'Open now' : 'Closed now') : s.t;
       el.classList.toggle('is-open', s.open);
       el.classList.toggle('is-closed', !s.open);
+      $('.status__text', el).textContent = s.text;
     });
-    $$('.hours__table tr').forEach(function (tr) { tr.classList.toggle('is-today', +tr.getAttribute('data-day') === n.day); });
-    return s;
+    var today = $('[data-today]');
+    if (today) today.textContent = (s.day === 0 ? 'Sunday: closed today' : DAYS[s.day] + ': 9:30 AM to 7 PM') + (s.open ? ' · open now' : '');
+    $$('.hours__table tr').forEach(function (tr) { tr.classList.toggle('is-today', +tr.getAttribute('data-day') === s.day); });
   }
-  paintStatus();
-  setInterval(paintStatus, 60000);
-  window.matchMedia('(max-width: 700px)').addEventListener('change', paintStatus);
+  renderStatus();
+  setInterval(renderStatus, 60000);
 
-  /* ---------- hero intro ---------- */
+  /* ---------- Hero intro + scroll reveals (no opacity baked in CSS; fill:'backwards' only) ---------- */
   $$('[data-intro]').forEach(function (el, i) {
-    anim(el, [{ opacity: 0, transform: 'translateY(22px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 1000, delay: 60 + i * 140, easing: EASE, fill: 'backwards' });
+    anim(el, [{ opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'none' }], { duration: 950, delay: 80 + i * 90, easing: EASE, fill: 'backwards' });
   });
-  var heroBits = $$('.plate__eyebrow, .plate__name, .plate__creds, .plate__lead, .plate__ctas');
-  heroBits.forEach(function (el, i) {
-    anim(el, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: 260 + i * 110, easing: EASE, fill: 'backwards' });
-  });
-
-  /* ---------- scroll reveals (only for what starts below the fold, so nothing on screen blinks) ---------- */
   if (!reduced && 'IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (!en.isIntersecting) return;
         var el = en.target, sib = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
-        anim(el, [{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 850, delay: Math.min(sib, 5) * 80, easing: EASE, fill: 'backwards' });
+        anim(el, [{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { duration: 850, delay: Math.min(sib, 5) * 80, easing: EASE, fill: 'backwards' });
         io.unobserve(el);
       });
     }, { rootMargin: '0px 0px 10% 0px', threshold: 0 });
+    // Only animate what is still below the fold, so nothing on screen ever blinks.
     $$('.reveal').forEach(function (el) { if (el.getBoundingClientRect().top > window.innerHeight) io.observe(el); });
 
-    /* Treatment tiles rise in one by one, slowly (~260 ms stagger), once each. */
+    // Treatment tiles: slow opener. Each tile rises gently, then its 3D picture is unveiled by a soft curtain,
+    // then its title and line fade in; one after another (Master design standard, 29 Dec 2026). Runs once per tile.
+    // Every below-the-fold tile gets its animations at load, paused at their start, so the "from" state holds from the
+    // very first frame and a tile is never seen at full opacity before it rises (no blink). JS only: with JS off the
+    // tiles simply show. On intersect the stagger is set and the held animations play.
+    var held = [];
     var tileIo = new IntersectionObserver(function (entries) {
       var shown = entries.filter(function (en) { return en.isIntersecting; });
       shown.forEach(function (en, i) {
-        anim(en.target, [{ opacity: 0, transform: 'translateY(44px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 1300, delay: i * 260, easing: EASE, fill: 'backwards' });
-        tileIo.unobserve(en.target);
+        var el = en.target, d = i * 150, parts = el.__held || [];
+        tileIo.unobserve(el);
+        parts.forEach(function (h) { h.a.effect.updateTiming({ delay: h.base + d }); h.a.play(); });
+        el.classList.add('is-opened');
+        // safety net: whatever happens, the tile is fully shown 2.6 s after its own start
+        setTimeout(function () { parts.forEach(function (h) { if (h.a.playState !== 'finished' && h.a.playState !== 'idle') h.a.finish(); }); }, d + 2600);
       });
-    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.12 });
-    $$('.tx').forEach(function (el) { if (el.getBoundingClientRect().top > window.innerHeight) tileIo.observe(el); });
-  }
-
-  /* ---------- doctor timeline line follows the scroll ---------- */
-  var path = $('#path');
-  if (path && !reduced) {
-    var pathRaf = 0;
-    var paintPath = function () {
-      pathRaf = 0;
-      var r = path.getBoundingClientRect(), vh = window.innerHeight;
-      var p = Math.max(0, Math.min(1, (vh * 0.75 - r.top) / Math.max(1, r.height)));
-      path.style.setProperty('--p', p.toFixed(3));
-    };
-    window.addEventListener('scroll', function () { if (!pathRaf) pathRaf = requestAnimationFrame(paintPath); }, { passive: true });
-    paintPath();
-  }
-
-  /* ---------- treatment-room panorama pans with the scroll on narrow screens ---------- */
-  var pano = $('.pano__pic img');
-  if (pano && !reduced) {
-    var panRaf = 0;
-    var paintPan = function () {
-      panRaf = 0;
-      if (window.innerWidth > 700) { pano.style.removeProperty('--pan'); return; }
-      var r = pano.getBoundingClientRect(), vh = window.innerHeight;
-      var t = Math.max(0, Math.min(1, (vh - r.top) / (vh + r.height)));
-      pano.style.setProperty('--pan', (15 + t * 70).toFixed(1) + '%');
-    };
-    window.addEventListener('scroll', function () { if (!panRaf) panRaf = requestAnimationFrame(paintPan); }, { passive: true });
-    window.addEventListener('resize', paintPan);
-    paintPan();
-  }
-
-  /* ---------- treatment filter ---------- */
-  var CAT_NAMES = { care: 'Everyday care', replace: 'Replacing teeth', gums: 'Gums and surgery', smile: 'Smile and cosmetic', family: 'Braces and children' };
-  var tiles = $$('.tx');
-  $$('.chip').forEach(function (chip) {
-    chip.addEventListener('click', function () {
-      var f = chip.getAttribute('data-filter');
-      $$('.chip').forEach(function (c) { var on = c === chip; c.classList.toggle('is-on', on); c.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-      var shown = 0;
-      tiles.forEach(function (t) {
-        var show = f === 'all' || t.getAttribute('data-cat') === f;
-        t.hidden = !show;
-        if (show) {
-          anim(t, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: Math.min(shown, 8) * 40, easing: EASE, fill: 'backwards' });
-          shown++;
-        }
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.1 });
+    $$('.tx-card').forEach(function (el) {
+      if (el.getBoundingClientRect().top <= window.innerHeight) return;
+      var steps = [
+        [el, [{ opacity: 0, transform: 'translateY(46px) scale(.97)' }, { opacity: 1, transform: 'none' }], 1000, 0],
+        [$('.tx-card__curtain', el), [{ transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }], 950, 260],
+        [$('.tx-card__pic img', el), [{ transform: 'scale(1.12)' }, { transform: 'scale(1)' }], 1300, 260]
+      ];
+      $$('.tx-card__title, .tx-card__line, .tx-card__more', el).forEach(function (t, k) {
+        steps.push([t, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], 700, 700 + k * 90]);
       });
+      el.__held = steps.map(function (st) {
+        var a = anim(st[0], st[1], { duration: st[2], delay: st[3], easing: EASE, fill: 'backwards' });
+        if (!a) return null;
+        a.pause(); held.push(a);
+        return { a: a, base: st[3] };
+      }).filter(Boolean);
+      tileIo.observe(el);
     });
-  });
+    // Printing: drop the held start state so every tile prints in full.
+    window.addEventListener('beforeprint', function () { held.forEach(function (a) { if (a.playState === 'paused') a.cancel(); }); });
+  }
 
-  /* ---------- side sheet ---------- */
-  var sheet = $('#sheet'), panel = $('.sheet__panel', sheet), lastFocus = null, current = null, closing = false;
-  function openSheet(tile) {
-    current = tile;
-    var name = $('.tx__name', tile).textContent;
-    $('#sheet-no').textContent = $('.tx__no', tile).textContent + ' / 20';
-    $('#sheet-cat').textContent = CAT_NAMES[tile.getAttribute('data-cat')] || '';
-    $('#sheet-title').textContent = name;
-    $('#sheet-desc').textContent = $('.tx__desc', tile).textContent;
-    var who = $('.tx__who', tile), docs = $('#sheet-docs');
-    docs.innerHTML = '';
-    if (who) { var b = document.createElement('b'); b.textContent = 'Who sees it'; docs.appendChild(b); docs.appendChild(document.createTextNode(who.textContent)); }
-    $('#sheet-ico').setAttribute('href', $('.tx__ico use', tile).getAttribute('href'));
-    $('#sheet-wa').href = WA + '?text=' + encodeURIComponent('Hello Medha Dental Care, I have a question about ' + name + '.');
-    lastFocus = document.activeElement;
-    closing = false;
+  /* ---------- The AI receptionist button steps aside while the treatments strip is on screen ---------- */
+  function aiDodge() {
+    var pinEl = $('#treatments .car__pin'); if (!pinEl) return;
+    var r = pinEl.getBoundingClientRect(), vh = window.innerHeight;
+    document.documentElement.classList.toggle('car-live', r.top < vh - 24 && r.bottom > vh - 160);
+  }
+
+  /* ---------- Treatments carousel: horizontal slides linked to page scroll ----------
+     With motion allowed the section pins, and page scroll slides the track left (scrolling up slides it back).
+     Prev/next, dots, drag/swipe and arrow keys move the page to the matching point, so everything stays in step.
+     With reduced motion it is a plain swipeable snap row. */
+  var car = $('#treatments');
+  if (car) {
+    var stage = $('.car__stage', car), pin = $('.car__pin', car), viewport = $('#car-viewport'), track = $('#car-track');
+    var slides = $$('.slide', track), dots = $$('[data-dot]', car), carNow = $('#car-now'), carBar = $('#car-bar');
+    var prevB = $('[data-car-prev]', car), nextB = $('[data-car-next]', car);
+    var pinned = !reduced && typeof requestAnimationFrame === 'function';
+    var K = 0.9; // page pixels scrolled per pixel of sideways travel
+    var travel = 0, curX = 0, raf = 0, last = -1;
+    // The pin sticks below the banner and header: the strip travels exactly while the pin is stuck.
+    var stickTop = function () { return parseFloat(getComputedStyle(pin).top) || 0; };
+    $('#car-total').textContent = ('0' + slides.length).slice(-2);
+    var padL = function () { return slides[0].offsetLeft; };
+    var posX = function () { return pinned ? curX : viewport.scrollLeft; };
+    var maxX = function () { return pinned ? travel : viewport.scrollWidth - viewport.clientWidth; };
+    function slideX(i) { return Math.max(0, Math.min(maxX(), slides[i].offsetLeft - padL())); }
+    function current() {
+      if (posX() >= maxX() - 4) return slides.length - 1;
+      var x = posX() + slides[0].offsetWidth * 0.45, i = 0;
+      slides.forEach(function (s, k) { if (slideX(k) <= x) i = k; });
+      return i;
+    }
+    function paintCar() {
+      var i = current(), m = maxX();
+      if (i !== last) {
+        last = i;
+        carNow.textContent = ('0' + (i + 1)).slice(-2);
+        dots.forEach(function (d, k) { d.setAttribute('aria-selected', String(k === i)); d.tabIndex = k === i ? 0 : -1; });
+      }
+      carBar.style.transform = 'scaleX(' + (m ? Math.max(1 / slides.length, posX() / m) : 1).toFixed(4) + ')';
+      prevB.disabled = posX() <= 4;
+      nextB.disabled = posX() >= m - 4;
+    }
+    function go(i, instant) {
+      i = Math.max(0, Math.min(slides.length - 1, i));
+      if (pinned) {
+        var top = window.pageYOffset + stage.getBoundingClientRect().top - stickTop() + slideX(i) * K + 1;
+        window.scrollTo({ top: Math.round(top), behavior: (instant || reduced) ? 'auto' : 'smooth' });
+      } else viewport.scrollTo({ left: slides[i].offsetLeft - padL(), behavior: reduced ? 'auto' : 'smooth' });
+    }
+    prevB.addEventListener('click', function () { go(current() - 1); });
+    nextB.addEventListener('click', function () { go(current() + 1); });
+    dots.forEach(function (d) { d.addEventListener('click', function () { go(+d.getAttribute('data-dot')); }); });
+    viewport.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(current() + 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); go(current() - 1); }
+    });
+
+    if (pinned) {
+      car.classList.add('is-pinned');
+      // Progress is read from the stage's live position, so content above changing height never knocks it out of step.
+      // The heading sits in a static intro above the stage; the pin holds only the controls, the track and the foot.
+      var paintPin = function () {
+        var p = travel ? Math.min(1, Math.max(0, (stickTop() - stage.getBoundingClientRect().top) / (travel * K))) : 0;
+        curX = p * travel;
+        track.style.transform = 'translate3d(' + (-curX).toFixed(1) + 'px, 0, 0)';
+        paintCar();
+        aiDodge();
+      };
+      var measure = function () {
+        travel = Math.max(0, track.offsetWidth - pin.clientWidth);
+        stage.style.height = Math.round(pin.offsetHeight + travel * K) + 'px';
+        paintPin();
+      };
+      window.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; paintPin(); }); }, { passive: true });
+      window.addEventListener('resize', function () { requestAnimationFrame(measure); });
+      window.addEventListener('load', measure);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+      measure();
+      // Drag or sideways swipe: turn horizontal movement into page scroll (vertical touch scroll stays native).
+      // The strip follows the finger 1:1 (smooth scrolling is switched off while held), and on release a move of more
+      // than 40 px always lands on the next or previous slide from where the drag began; a longer drag can go further.
+      var drag = null, moved = false, root = document.documentElement, prevSB = '';
+      var nearest = function () {
+        var x = posX(), best = 0;
+        slides.forEach(function (s, k) { if (Math.abs(slideX(k) - x) < Math.abs(slideX(best) - x)) best = k; });
+        return best;
+      };
+      viewport.addEventListener('pointerdown', function (e) {
+        if (e.button !== 0) return;
+        drag = { x: e.clientX, y: e.clientY, dx: 0, top: window.pageYOffset, start: current(), id: e.pointerId, horiz: e.pointerType === 'mouse' };
+        moved = false;
+      });
+      window.addEventListener('pointermove', function (e) {
+        if (!drag || e.pointerId !== drag.id) return;
+        var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (!drag.horiz && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) drag.horiz = true;
+        if (!drag.horiz) return;
+        drag.dx = dx;
+        if (!moved && Math.abs(dx) > 6) { moved = true; viewport.classList.add('is-drag'); prevSB = root.style.scrollBehavior; root.style.scrollBehavior = 'auto'; }
+        if (moved) window.scrollTo(0, drag.top - dx * K);
+      }, { passive: true });
+      var endDrag = function () {
+        if (!drag) return;
+        var d = drag; drag = null;
+        viewport.classList.remove('is-drag');
+        if (!moved) return;
+        root.style.scrollBehavior = prevSB;
+        var to = d.start;
+        if (d.dx < -40) to = Math.max(d.start + 1, nearest());
+        else if (d.dx > 40) to = Math.min(d.start - 1, nearest());
+        go(to, false);
+      };
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
+      viewport.addEventListener('click', function (e) { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+      viewport.addEventListener('dragstart', function (e) { e.preventDefault(); });
+      // Off-screen slides sit behind the pin's clip; load their pictures once the section is near.
+      if ('IntersectionObserver' in window) {
+        var near = new IntersectionObserver(function (en) {
+          if (!en[0].isIntersecting) return;
+          $$('img', track).forEach(function (im) { im.loading = 'eager'; });
+          near.disconnect();
+        }, { rootMargin: '150% 0px' });
+        near.observe(car);
+      } else $$('img', track).forEach(function (im) { im.loading = 'eager'; });
+      // Keyboard: tabbing onto an off-screen slide's button moves the page to that slide.
+      track.addEventListener('focusin', function (e) {
+        var li = e.target.closest('.slide'); if (!li) return;
+        viewport.scrollLeft = 0; pin.scrollLeft = 0;
+        var r = li.getBoundingClientRect();
+        if (r.left < 0 || r.right > pin.clientWidth) go(slides.indexOf(li), true);
+      });
+    } else {
+      viewport.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; paintCar(); }); }, { passive: true });
+      window.addEventListener('scroll', function () { requestAnimationFrame(aiDodge); }, { passive: true });
+      window.addEventListener('resize', paintCar);
+      paintCar(); aiDodge();
+    }
+  }
+
+  /* ---------- Treatment side sheet (opens slowly; Close works at any moment) ---------- */
+  var sheet = $('#sheet'), panel = $('.sheet__panel', sheet), lastFocus = null, sheetId = null, closing = false;
+  var BOOK = { implants: 'dental implants', rootcanal: 'root canal treatment', orthodontics: 'orthodontics (braces)', smile: 'smile design or whitening', whitening: 'smile design or whitening', crowns: 'crowns, bridges or dentures', dentures: 'crowns, bridges or dentures', gums: 'gum treatment', kids: "my child's teeth", fillings: 'a check-up', extraction: 'an extraction', cleaning: 'a check-up' };
+  var mobile = function () { return window.matchMedia('(max-width: 600px)').matches; };
+  function openSheet(id, trigger) {
+    var card = $('.tx-card[data-id="' + id + '"]'); if (!card) return;
+    var title = card.getAttribute('data-title');
+    sheetId = id; lastFocus = trigger || document.activeElement; closing = false;
+    $('#sheet-title').textContent = title;
+    $('#sheet-text').innerHTML = $('.tx-card__detail', card).innerHTML;
+    var pic = $('picture', card).cloneNode(true), img = $('img', pic);
+    img.alt = 'Soft 3D illustration for ' + title; img.loading = 'eager';
+    $('#sheet-pic').innerHTML = ''; $('#sheet-pic').appendChild(pic);
+    $('#sheet-wa').href = wa('Hello Medha Dental Care, I would like to ask about ' + title + '.');
     sheet.hidden = false;
     document.documentElement.style.overflow = 'hidden';
-    anim($('.sheet__backdrop', sheet), [{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out', fill: 'backwards' });
-    anim(panel, [{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: 520, easing: EASE, fill: 'backwards' });
-    panel.scrollTop = 0;
+    anim($('.sheet__scrim', sheet), [{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: EASE });
+    anim(panel, mobile() ? [{ transform: 'translateY(100%)' }, { transform: 'none' }] : [{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: 560, easing: EASE });
+    anim($('#sheet-pic img'), [{ transform: 'scale(1.1)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 900, delay: 160, easing: EASE, fill: 'backwards' });
+    $$('.sheet__body > *', sheet).forEach(function (el, i) { anim(el, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 260 + i * 80, easing: EASE, fill: 'backwards' }); });
     $('.sheet__close', sheet).focus({ preventScroll: true });
   }
   function closeSheet() {
     if (sheet.hidden || closing) return;
     closing = true;
-    var done = function () { sheet.hidden = true; closing = false; document.documentElement.style.overflow = ''; if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); };
-    if (reduced || !panel.animate) { done(); return; }
-    var a = panel.animate([{ transform: 'none' }, { transform: 'translateX(100%)' }], { duration: 260, easing: 'cubic-bezier(.4,0,1,1)' });
-    $('.sheet__backdrop', sheet).animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260 });
-    var t = setTimeout(done, 400);
-    a.onfinish = function () { clearTimeout(t); done(); };
+    // stop the slow opening animations first, so Close works even while the panel is still opening
+    if (sheet.getAnimations) sheet.getAnimations({ subtree: true }).forEach(function (x) { x.cancel(); });
+    var done = false, finish = function () { if (done) return; done = true; sheet.hidden = true; closing = false; document.documentElement.style.overflow = ''; if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); };
+    var a = anim(panel, mobile() ? [{ transform: 'none' }, { transform: 'translateY(100%)' }] : [{ transform: 'none' }, { transform: 'translateX(100%)' }], { duration: 380, easing: 'cubic-bezier(.4, 0, .9, .4)', fill: 'forwards' });
+    anim($('.sheet__scrim', sheet), [{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'forwards' });
+    if (a) { a.onfinish = function () { finish(); if (sheet.getAnimations) sheet.getAnimations({ subtree: true }).forEach(function (x) { x.cancel(); }); }; setTimeout(finish, 520); } else finish();
   }
-  tiles.forEach(function (t) { $('.tx__btn', t).addEventListener('click', function () { openSheet(t); }); });
-  $$('[data-close]', sheet).forEach(function (el) { el.addEventListener('click', closeSheet); });
+  $$('.tx-card').forEach(function (card) {
+    $('.tx-card__btn', card).addEventListener('click', function (e) { openSheet(card.getAttribute('data-id'), e.currentTarget); });
+  });
+  $$('[data-open]').forEach(function (b) { b.addEventListener('click', function () { openSheet(b.getAttribute('data-open'), b); }); });
+  sheet.addEventListener('click', function (e) { if (e.target.closest('[data-close]')) closeSheet(); });
+  $('#sheet-book').addEventListener('click', function () { var id = sheetId; closeSheet(); setTimeout(function () { bookTreatment(BOOK[id]); }, 420); });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { if (!sheet.hidden) closeSheet(); else if (chatOpen) toggleChat(false); }
-    if (e.key === 'Tab' && !sheet.hidden) {
-      var f = $$('button, a[href], input, select', panel).filter(function (x) { return x.offsetParent !== null; });
-      if (!f.length) return;
-      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
-      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+    if (sheet.hidden) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeSheet(); }
+    else if (e.key === 'Tab') {
+      var f = $$('a[href], button', panel), first = f[0], lastEl = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastEl.focus(); }
+      else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); first.focus(); }
     }
   });
 
-  /* ---------- quick booking card in the hero ---------- */
-  var quick = $('#quick'), quickGo = $('#quick-go');
-  function paintQuick() {
-    var tx = $('#q-tx').value, when = (quick.querySelector('input[name="q-when"]:checked') || {}).value || 'Morning';
-    var msg = 'Hello Medha Dental Care, I would like to book an appointment.\nFor: ' + tx + '\nPreferred time: ' + when + '\n(Sent from the website preview)';
-    quickGo.href = WA + '?text=' + encodeURIComponent(msg);
-  }
-  quick.addEventListener('change', paintQuick);
-  quick.addEventListener('submit', function (e) { e.preventDefault(); });
-  paintQuick();
-
-  /* ---------- 3-step booking (sends nothing; ends in a wa.me link) ---------- */
-  var booker = $('#booker'), steps = $$('.step', booker), stepNo = 1;
-  var daysBox = $('#days');
-  (function buildDays() {
-    var n = kolkataNow();
-    var base = new Date(Date.UTC(n.y, n.m - 1, n.d));
-    var html = '';
-    var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    var firstPicked = false;
-    for (var i = 0; i < 14; i++) {
-      var d = new Date(base.getTime() + i * 864e5), wd = d.getUTCDay();
-      var label = DAYS[wd] + ' ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()];
-      var closed = wd === 0 || (i === 0 && n.mins >= CLOSE - 30);
-      var checked = !closed && !firstPicked; if (checked) firstPicked = true;
-      html += '<label class="day"><input type="radio" name="day" value="' + label + '"' + (closed ? ' disabled' : '') + (checked ? ' checked' : '') + '><span><small>' + (i === 0 ? 'Today' : i === 1 ? 'Tmrw' : DAYS[wd].slice(0, 3)) + '</small><b>' + d.getUTCDate() + '</b><small>' + MON[d.getUTCMonth()] + '</small></span></label>';
+  /* ---------- Booking widget: builds a wa.me link, sends nothing ---------- */
+  var form = $('#bk-form'), steps = $$('.bk__step', form), inds = $$('[data-step-ind]'), daysBox = $('#bk-days');
+  var nameIn = form.querySelector('input[name="name"]'), phoneIn = form.querySelector('input[name="phone"]'), send = $('#bk-send'), summary = $('#bk-summary');
+  var step = 1;
+  function buildDays() {
+    var t = istNow(), base = Date.UTC(t.y, t.m - 1, t.d), out = [], k = 0;
+    while (out.length < 6 && k < 10) {
+      var dt = new Date(base + k * 86400000), wd = dt.getUTCDay();
+      var lateToday = k === 0 && t.min >= CLOSE_MIN - 30;
+      if (wd !== 0 && !lateToday) {
+        var label = k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : DAYS[wd].slice(0, 3);
+        var date = dt.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][dt.getUTCMonth()];
+        out.push({ v: (k < 2 ? label + ', ' : DAYS[wd] + ' ') + date, label: label, date: date, today: k === 0 });
+      }
+      k++;
     }
-    daysBox.innerHTML = html;
-  })();
-
-  function val(name) { var el = booker.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : ''; }
-  function paintBooking() {
-    var name = $('#b-name').value.trim(), phone = $('#b-phone').value.trim();
-    var lines = ['Hello Medha Dental Care, I would like to book an appointment.', 'Treatment: ' + val('treatment'), 'Day: ' + val('day'), 'Session: ' + val('session')];
-    if (name) lines.push('Name: ' + name);
-    if (phone) lines.push('Phone: ' + phone);
-    lines.push('(Sent from the website preview)');
-    $('#wa-go').href = WA + '?text=' + encodeURIComponent(lines.join('\n'));
-    var sum = $('#summary');
-    sum.innerHTML = '';
-    [['Treatment', val('treatment')], ['Day', val('day')], ['Time of day', val('session')]].forEach(function (r) {
-      var p = document.createElement('span'); p.textContent = r[0] + ': ' + r[1]; sum.appendChild(p);
+    daysBox.innerHTML = out.map(function (d) {
+      return '<label><input type="radio" name="day" value="' + esc(d.v) + '"' + (d.today ? ' data-today' : '') + '><span>' + esc(d.label) + '<small>' + esc(d.date) + '</small></span></label>';
+    }).join('');
+  }
+  buildDays();
+  function sessionGuard() {
+    var d = form.querySelector('input[name="day"]:checked'), t = istNow(), ends = [12 * 60, 16 * 60, CLOSE_MIN];
+    $$('input[name="session"]', form).forEach(function (s, i) {
+      var off = !!(d && d.hasAttribute('data-today') && t.min > ends[i] - 30);
+      s.disabled = off; s.parentElement.style.display = off ? 'none' : '';
+      if (off && s.checked) s.checked = false;
     });
   }
-  function goStep(n, focus) {
-    stepNo = n;
+  function val(name) { var el = form.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : ''; }
+  function phoneDigits() { var d = phoneIn.value.replace(/\D/g, ''); if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2); if (d.length === 11 && d[0] === '0') d = d.slice(1); return d; }
+  function phoneOk() { return !phoneIn.value.trim() || /^[6-9]\d{9}$/.test(phoneDigits()); }
+  function nameOk() { return nameIn.value.trim().length >= 2; }
+  function message() {
+    var m = 'Hello Medha Dental Care, I would like to book a visit for ' + val('tx') + '. Preferred day: ' + val('day') + ', ' + val('session') + '. Name: ' + nameIn.value.trim() + '.';
+    if (phoneIn.value.trim()) m += ' Mobile: ' + phoneDigits() + '.';
+    return m;
+  }
+  function updateNext() {
+    var s1 = $('[data-step="1"] [data-next]', form), s2 = $('[data-step="2"] [data-next]', form);
+    s1.disabled = !val('tx');
+    s2.disabled = !(val('day') && val('session'));
+  }
+  function updateFinal() {
+    var ok = nameOk() && phoneOk() && val('tx') && val('day') && val('session');
+    send.setAttribute('aria-disabled', String(!ok));
+    send.href = ok ? wa(message()) : 'https://wa.me/' + PHONE;
+    summary.innerHTML = (val('tx') ? '<strong>Your request:</strong> ' + esc(val('tx')) + ', ' + esc(val('day')) + ', ' + esc(val('session')) + '.' : '') +
+      (!phoneOk() ? '<br>Please check the mobile number: 10 digits starting with 6, 7, 8 or 9.' : '');
+  }
+  function go2(n) {
+    step = n;
     steps.forEach(function (s) { s.classList.toggle('is-active', +s.getAttribute('data-step') === n); });
-    $$('.booker__steps li', booker).forEach(function (li) { li.classList.toggle('is-on', +li.getAttribute('data-dot') <= n); });
-    $('#prog').style.width = (n / 3 * 100) + '%';
-    var active = steps[n - 1];
-    anim(active, [{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: EASE, fill: 'backwards' });
-    paintBooking();
-    if (focus) { var f = active.querySelector('input:checked, input:not([disabled])'); if (f) f.focus({ preventScroll: true }); }
+    inds.forEach(function (li) { var k = +li.getAttribute('data-step-ind'); li.classList.toggle('is-current', k === n); li.classList.toggle('is-done', k < n); });
+    var cur = $('.bk__step.is-active', form);
+    anim(cur, [{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: EASE });
+    if (n === 3) { updateFinal(); }
   }
-  $$('[data-next]', booker).forEach(function (b) { b.addEventListener('click', function () { goStep(Math.min(3, stepNo + 1), true); }); });
-  $$('[data-back]', booker).forEach(function (b) { b.addEventListener('click', function () { goStep(Math.max(1, stepNo - 1), true); }); });
-  booker.addEventListener('input', paintBooking);
-  booker.addEventListener('change', paintBooking);
-  booker.addEventListener('submit', function (e) { e.preventDefault(); });
-  goStep(1, false);
-
-  /* Sheet "Book this treatment": pre-select it (adding it as an option if the short list lacks it), jump to step 2. */
-  $('#sheet-book').addEventListener('click', function () {
-    if (!current) return;
-    var name = $('.tx__name', current).textContent;
-    var input = $$('input[name="treatment"]', booker).filter(function (i) { return i.value === name; })[0];
-    if (!input) {
-      var lab = document.createElement('label'); lab.className = 'opt';
-      lab.innerHTML = '<input type="radio" name="treatment"><span></span>';
-      input = lab.querySelector('input'); input.value = name; lab.querySelector('span').textContent = name;
-      $('#tx-opts').insertBefore(lab, $('#tx-opts').firstChild);
-    }
-    input.checked = true;
-    closeSheet();
-    goStep(2, false);
-    setTimeout(function () { $('#book').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); }, 120);
+  form.addEventListener('change', function (e) {
+    if (e.target.name === 'day') sessionGuard();
+    updateNext(); if (step === 3) updateFinal();
   });
+  form.addEventListener('input', function () { if (step === 3) updateFinal(); });
+  form.addEventListener('click', function (e) {
+    if (e.target.closest('[data-next]') && !e.target.closest('[data-next]').disabled) go2(step + 1);
+    else if (e.target.closest('[data-back]')) go2(step - 1);
+  });
+  form.addEventListener('submit', function (e) { e.preventDefault(); });
+  send.addEventListener('click', function (e) { if (send.getAttribute('aria-disabled') === 'true') { e.preventDefault(); (nameOk() ? phoneIn : nameIn).focus(); updateFinal(); } });
+  function bookTreatment(v) {
+    var r = v && form.querySelector('input[name="tx"][value="' + v + '"]');
+    if (r) { r.checked = true; updateNext(); }
+    go2(r ? 2 : 1);
+    var target = $('#book');
+    window.scrollTo({ top: window.pageYOffset + target.getBoundingClientRect().top - (topbar.offsetHeight + header.offsetHeight + 16), behavior: reduced ? 'auto' : 'smooth' });
+  }
+  updateNext();
 
-  /* ---------- AI receptionist demo (scripted, answers only from the clinic's own facts) ---------- */
-  var chat = $('#chat'), fab = $('#chat-fab'), cpanel = $('#chat-panel'), log = $('#chat-log'), chatOpen = false;
-  function toggleChat(open) {
-    chatOpen = open;
-    chat.classList.toggle('is-open', open);
-    cpanel.hidden = !open;
-    fab.setAttribute('aria-expanded', open ? 'true' : 'false');
+  /* ---------- AI receptionist demo (scripted, offline, answers only from the clinic's own facts) ---------- */
+  var fab = $('#ai-fab'), aiPanel = $('#ai-panel'), aiBox = fab.closest('.ai'), log = $('#ai-log'), greeted = false;
+  var ANSWERS = {
+    hours: function () { var s = status(); return (s.open ? 'Yes, we are open now, until 7 PM today.' : 'We are closed right now.') + ' Medha Dental Care is open Monday to Saturday, 9:30 AM to 7 PM. Sunday is closed.'; },
+    where: function () { return 'We are at ' + esc(ADDRESS) + '. <a href="' + MAPS + '" target="_blank" rel="noopener">Open in Google Maps</a>'; },
+    doctors: function () { return 'Dr Vidhya Parameswaran, MDS, Prosthodontist and Implantologist, is our Chief Consultant. With her: Dr Shobitha, MDS, Oral and Maxillofacial Surgeon; Dr Jerry Jose, MDS, Consultant Orthodontist; and Dr Dileep Kumar, MDS, Pediatric Dentist.'; },
+    implants: function () { return 'Yes, dental implants are one of our treatments. Dr Vidhya Parameswaran, our Chief Consultant, is a prosthodontist and implantologist. A check-up comes first to see whether an implant suits you.'; },
+    kids: function () { return 'Yes. Pediatric dentistry is one of our treatments, and Dr Dileep Kumar, MDS, is the pediatric dentist on our team.'; },
+    book: function () { return 'You can WhatsApp or call us on ' + PHONE_LABEL + ', or use the three-step booking on this page. <a href="' + wa('Hello Medha Dental Care, I would like to book a visit.') + '" target="_blank" rel="noopener">WhatsApp the clinic</a>'; }
+  };
+  function say(html, who) {
+    var m = document.createElement('div');
+    m.className = 'msg msg--' + who; m.innerHTML = html;
+    log.appendChild(m); log.scrollTop = log.scrollHeight;
+    anim(m, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: EASE });
+  }
+  function setAi(open) {
+    aiPanel.hidden = !open; fab.setAttribute('aria-expanded', String(open));
+    aiBox.classList.toggle('is-open', open);
     if (open) {
-      anim(cpanel, [{ opacity: 0, transform: 'translateY(16px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: EASE, fill: 'backwards' });
-      $('#chat-in').focus({ preventScroll: true });
-    } else fab.focus({ preventScroll: true });
-  }
-  fab.addEventListener('click', function () { toggleChat(!chatOpen); });
-  $('#chat-x').addEventListener('click', function () { toggleChat(false); });
-
-  var MAPS = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Medha Dental Care, S A Nivas, Ponneth Temple Road, Kadavanthra, Kochi 682020');
-  var FALLBACK = "I'll pass this to the front desk, or tap WhatsApp to ask them directly.";
-  var RULES = [
-    [/\b(fee|fees|cost|costs|charge|charges|price|prices|rate|rates|discount|offer price|insurance)\b/, null],
-    [/\bsunday\b/, function () { return 'Sunday closed. The clinic is open Monday to Saturday, 9:30 AM to 7:00 PM.'; }],
-    [/\b(time|timing|timings|hour|hours|open|opening|close|closing|today|when)\b/, function () { return 'Monday to Saturday, 9:30 AM to 7:00 PM. Sunday closed.\nRight now: ' + statusText(kolkataNow()).t + '.'; }],
-    [/\b(where|address|location|located|map|maps|direction|directions|reach|landmark)\b/, function () { return { t: '57/85, S A Nivas, Ground Floor, Ponneth Temple Road, Tagore Nagar, Giri Nagar, Kadavanthra, Kochi, Kerala 682020.', link: [MAPS, 'Open in Google Maps'] }; }],
-    [/\b(vidhya|chief|prosthodontist|implantologist)\b/, function () { return 'Dr. Vidhya Parameswaran, MDS, is the Prosthodontist and Implantologist and Chief Consultant. She did her BDS at Government Dental College, Thiruvananthapuram (2009) and her post-graduation in Prosthodontics at Government Dental College, Kottayam (2014).'; }],
-    [/\b(implant|implants|denture|dentures|crown|crowns|bridge|bridges|missing)\b/, function () { return 'Dental implants, crowns, bridges and dentures are among the treatments listed. Dr. Vidhya Parameswaran, MDS, is the clinic\'s Prosthodontist and Implantologist.'; }],
-    [/\b(brace|braces|orthodontic|orthodontics|orthodontist|align|aligners|crooked)\b/, function () { return 'Orthodontics is listed, including fixed orthodontics. Dr. Jerry Jose, MDS, is the Consultant Orthodontist.'; }],
-    [/\b(child|children|kid|kids|son|daughter|pediatric|paediatric|baby)\b/, function () { return 'Pediatric Dentistry is listed. Dr. Dileep Kumar, MDS, is the Pediatric Dentist.'; }],
-    [/\b(extraction|extractions|wisdom|remove|removal|surgery|surgeon|maxillofacial)\b/, function () { return 'Extractions and tooth surgery are listed. Dr. Shobitha, MDS, is the Oral and Maxillofacial Surgeon.'; }],
-    [/\b(root canal|rct|canal)\b/, function () { return 'Root canal treatment is offered. You can pick a day in the booking form, or tap WhatsApp.'; }],
-    [/\b(gum|gums|bleeding)\b/, function () { return 'Treatment of gum diseases and gum surgeries are both listed.'; }],
-    [/\b(whiten|whitening|clean|cleaning|scaling|smile|veneer|veneers|cosmetic)\b/, function () { return 'Teeth whitening, teeth cleaning, smile design, veneers, cosmetic dentistry and cosmetic correction are listed.'; }],
-    [/\b(doctor|doctors|dentist|dentists|team|specialist|specialists|who)\b/, function () { return 'The doctors listed are:\nDr. Vidhya Parameswaran, MDS, Prosthodontist and Implantologist, Chief Consultant\nDr. Shobitha, MDS, Oral and Maxillofacial Surgeon\nDr. Jerry Jose, MDS, Consultant Orthodontist\nDr. Dileep Kumar, MDS, Pediatric Dentist'; }],
-    [/\b(treatment|treatments|service|services|offer|do you do|procedure)\b/, function () { return 'Listed treatments include General Dentistry, Root Canal Treatment, Dental Implants, Crowns, Bridges & Dentures, Orthodontics, Pediatric Dentistry, Extractions, Gum treatment, Teeth Cleaning, Teeth Whitening, Smile Design and Veneers. See the Treatments section for all of them.'; }],
-    [/\b(book|booking|appointment|appoint|slot|visit|consult|consultation)\b/, function () { return { t: 'Use the booking form on this page: pick a treatment, a day and a time of day, and it opens WhatsApp with your request ready to send. Or call +91 83010 79384.', link: ['#book', 'Go to booking'] }; }],
-    [/\b(phone|call|number|contact|whatsapp|mobile)\b/, function () { return { t: 'Call or WhatsApp the clinic on +91 83010 79384.', link: ['tel:+918301079384', 'Call now'] }; }],
-    [/\b(email|mail|e-mail)\b/, function () { return { t: 'Email: medhadentalcare@gmail.com', link: ['mailto:medhadentalcare@gmail.com', 'Write an email'] }; }],
-    [/^(hi|hello|hey|namaste|good (morning|afternoon|evening))\b/, function () { return 'Hello! Ask me about timings, location, doctors, treatments or booking.'; }]
-  ];
-  function answer(q) {
-    var s = q.toLowerCase();
-    for (var i = 0; i < RULES.length; i++) {
-      if (RULES[i][0].test(s)) return RULES[i][1] ? RULES[i][1]() : null;
+      anim(aiPanel, [{ opacity: 0, transform: 'translateY(14px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: EASE });
+      if (!greeted) { greeted = true; say('Hello, welcome to Medha Dental Care. How can I help? Tap a question below.', 'bot'); }
     }
-    return null;
   }
-  function addMsg(cls, text, link) {
-    var m = document.createElement('div'); m.className = 'msg ' + cls; m.textContent = text;
-    if (link) {
-      m.appendChild(document.createElement('br'));
-      var a = document.createElement('a'); a.href = link[0]; a.textContent = link[1];
-      if (/^https?:/.test(link[0])) { a.target = '_blank'; a.rel = 'noopener'; }
-      if (link[0] === '#book') a.addEventListener('click', function () { toggleChat(false); });
-      m.appendChild(a);
-    }
-    log.appendChild(m); log.scrollTop = log.scrollHeight; return m;
-  }
-  function ask(q) {
-    q = q.trim(); if (!q) return;
-    addMsg('msg--me', q);
-    var typing = document.createElement('div'); typing.className = 'msg msg--bot msg--typing'; typing.setAttribute('aria-label', 'Typing');
-    typing.innerHTML = '<i></i><i></i><i></i>'; log.appendChild(typing); log.scrollTop = log.scrollHeight;
-    setTimeout(function () {
-      typing.remove();
-      var r = answer(q);
-      if (!r) addMsg('msg--bot', FALLBACK, [WA + '?text=' + encodeURIComponent('Hello Medha Dental Care, ' + q), 'Open WhatsApp']);
-      else if (typeof r === 'string') addMsg('msg--bot', r);
-      else addMsg('msg--bot', r.t, r.link);
-    }, reduced ? 150 : 650);
-  }
-  $('#chat-form').addEventListener('submit', function (e) { e.preventDefault(); var i = $('#chat-in'); ask(i.value); i.value = ''; });
-  $$('#chat-quick button').forEach(function (b) { b.addEventListener('click', function () { ask(b.getAttribute('data-q')); }); });
-
-  /* Tuck the bubble away while the booking form is on screen, so it never covers the form (phones). */
-  /* On phones it also waits until the hero plate has scrolled away, so it never sits on the hero buttons. */
-  if ('IntersectionObserver' in window) {
-    var onScreen = { plate: false, booker: false };
-    var tuck = function () { chat.classList.toggle('is-tucked', (onScreen.plate || onScreen.booker) && window.innerWidth <= 760); };
-    new IntersectionObserver(function (e) { onScreen.booker = e[0].isIntersecting; tuck(); }, { rootMargin: '-10% 0px -10% 0px' }).observe(booker);
-    new IntersectionObserver(function (e) { onScreen.plate = e[0].isIntersecting; tuck(); }, { rootMargin: '0px 0px -35% 0px' }).observe($('.plate'));
-    window.addEventListener('resize', tuck);
-  }
-
-  /* Team cards: "Treatment: ..." opens that treatment's sheet (plain #treatments link without JS). */
-  $$('[data-open]').forEach(function (a) {
-    a.addEventListener('click', function (e) {
-      var t = $('.tx[data-id="' + a.getAttribute('data-open') + '"]');
-      if (!t) return;
-      e.preventDefault();
-      openSheet(t);
-    });
+  fab.addEventListener('click', function () { setAi(aiPanel.hidden); });
+  $('#ai-x').addEventListener('click', function () { setAi(false); fab.focus(); });
+  $('#ai-qs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-q]'); if (!b) return;
+    say(esc(b.textContent), 'me');
+    var q = b.getAttribute('data-q');
+    setTimeout(function () { say(ANSWERS[q](), 'bot'); }, reduced ? 0 : 550);
   });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !aiPanel.hidden && sheet.hidden) setAi(false); });
 })();

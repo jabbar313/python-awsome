@@ -1,541 +1,502 @@
 <!doctype html>
-<html lang="en-IN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Medha Dental Care, Kadavanthra, Kochi | Concept preview by Tayhami Labs</title>
-<meta name="description" content="Concept preview of a new website for Dr. Vidhya's Medha Dental Care, Kadavanthra, Kochi. Built by Tayhami Labs from the clinic's current website, for the clinic's review.">
-<meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#165C7D">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Medha Dental Care, Kadavanthra | Concept preview">
-<meta property="og:description" content="Dr. Vidhya Parameswaran's Medha Dental Care in Kadavanthra, Kochi. Concept preview by Tayhami Labs, not the official site.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Medha Dental Care, Kadavanthra: bringing smiles to life (concept preview)</title>
+<meta name="description" content="Medha Dental Care, Kadavanthra, Kochi. Dr Vidhya Parameswaran's specialist dental clinic: implants, root canal treatment, orthodontics, children's dentistry and more. Mon to Sat, 9:30 AM to 7 PM.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#3B1A0C">
+<meta property="og:title" content="Medha Dental Care, Kadavanthra (concept preview by Tayhami Labs)">
+<meta property="og:description" content="A concept website for Medha Dental Care, for the clinic's review. Not the official site.">
 <meta property="og:image" content="og.jpg">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Karla:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<link rel="preload" as="image" href="assets/clinic/reception.webp" type="image/webp">
-<script>document.documentElement.classList.add('js');
-/* Image guard: if a WebP fails, fall back to the JPG; if that fails too, show a soft brand gradient, never a broken icon. */
-window.addEventListener('error', function (e) {
-  var i = e.target; if (!i || i.tagName !== 'IMG') return;
-  var p = i.parentNode, src = p && p.tagName === 'PICTURE' ? p.querySelectorAll('source') : [];
-  if (src.length) { for (var k = src.length - 1; k >= 0; k--) p.removeChild(src[k]); return; }
-  if (i.getAttribute('data-guarded')) return; i.setAttribute('data-guarded', '1');
-  i.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 2'%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ECF4F7'/%3E%3Cstop offset='1' stop-color='%23165C7D'/%3E%3C/linearGradient%3E%3Crect width='3' height='2' fill='url(%23g)'/%3E%3C/svg%3E";
-}, true);</script>
+<script>document.documentElement.classList.add('js');</script>
 </head>
 <body>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <defs>
-    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
-    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.6 3.5h2.6l1.4 4-2 1.3a11 11 0 0 0 6.6 6.6l1.3-2 4 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2Z"/></symbol>
-    <symbol id="i-wa" viewBox="0 0 24 24"><path d="M4.5 19.5 5.6 16A8 8 0 1 1 8.3 18.6Z"/><path d="M9.2 8.6c.2-.4.5-.5.8-.5h.5l.9 2.1-.6.8c.5 1 1.3 1.8 2.3 2.3l.8-.6 2.1.9v.5c0 .3-.1.6-.5.8-.8.5-1.8.5-2.7.1a8 8 0 0 1-3.8-3.8c-.3-.9-.3-1.9.2-2.6Z"/></symbol>
-    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.4"/></symbol>
-    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
-    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
-    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="m4.5 7 7.5 6 7.5-6"/></symbol>
-    <symbol id="i-fb" viewBox="0 0 24 24"><path d="M14 8.5h2.5V5H14a3.5 3.5 0 0 0-3.5 3.5V11H8v3.5h2.5V21H14v-6.5h2.5L17 11h-3V9a.5.5 0 0 1 .5-.5Z"/></symbol>
-    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 5.5h14a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 19 17h-8l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5V7A1.5 1.5 0 0 1 5 5.5Z"/><path d="M8 10h8M8 13h5"/></symbol>
-    <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-2.5-6.5Z"/></symbol>
-    <symbol id="c-care" viewBox="0 0 24 24"><path d="M12 4.6c-1.6-1-3.6-1.4-5-.6C5.3 5 5 7.3 5.6 9.4c.4 1.5.8 2.6.9 4.2.2 2.4.6 5.6 1.9 5.9 1.4.3 1.6-2.6 2.1-4.2.3-.9.8-1.3 1.5-1.3s1.2.4 1.5 1.3c.5 1.6.7 4.5 2.1 4.2 1.3-.3 1.7-3.5 1.9-5.9.1-1.6.5-2.7.9-4.2.6-2.1.3-4.4-1.4-5.4-1.4-.8-3.4-.4-5 .6Z"/></symbol>
-    <symbol id="c-replace" viewBox="0 0 24 24"><path d="M8.5 3.5h7l-1 4h-5Z"/><path d="M10 7.5v3M14 7.5v3M9 10.5h6M10.2 13h3.6M10.6 15.5h2.8M11 18h2l-1 2.5Z"/></symbol>
-    <symbol id="c-gums" viewBox="0 0 24 24"><path d="M3.5 9c2.5 2 5.3 3 8.5 3s6-1 8.5-3"/><path d="M6.5 10.8v3.4c0 1.6.9 2.8 2 2.8s2-1.2 2-2.8v-2.4M13.5 11.8v2.4c0 1.6.9 2.8 2 2.8s2-1.2 2-2.8v-3.4"/></symbol>
-    <symbol id="c-smile" viewBox="0 0 24 24"><path d="M12 3.5 13.6 8l4.9.2-3.9 3 1.4 4.7L12 13.2l-4 2.7 1.4-4.7-3.9-3 4.9-.2Z"/><path d="M5 19.5h14"/></symbol>
-    <symbol id="c-family" viewBox="0 0 24 24"><circle cx="8.5" cy="7.5" r="2.5"/><circle cx="16" cy="9.5" r="2"/><path d="M4 19.5c0-3 2-5 4.5-5s4.5 2 4.5 5M12.5 19.5c.3-2.4 1.6-4 3.5-4s3.2 1.6 3.5 4"/></symbol>
-  </defs>
-</svg>
-
-<a class="skip" href="#main">Skip to content</a>
-
-<div class="preview-bar">
-  <p class="preview-banner">Concept preview by Tayhami Labs, built from Medha Dental Care's current website for the clinic's review. Not the official site.</p>
+<div class="topbar" id="topbar" role="note">
+  <p>Concept preview by Tayhami Labs, a concept website for Medha Dental Care, for the clinic's review. Not the official site.</p>
 </div>
 
-<header class="site-header" id="top">
-  <div class="wrap header__row">
-    <a class="brand" href="#top" aria-label="Medha Dental Care, back to top">
-      <span class="brand__mark" aria-hidden="true">M</span>
-      <span class="brand__text"><span class="brand__name">Medha Dental Care</span><span class="brand__sub">Kadavanthra, Kochi</span></span>
+<header class="hdr" id="hdr">
+  <div class="hdr__in wrap">
+    <a class="hdr__logo" href="#top" aria-label="Medha Dental Care, back to top">
+      <img src="assets/logo.png" width="252" height="98" alt="Medha Dental Care logo: Bringing smiles to life">
     </a>
-    <nav class="nav" aria-label="Sections">
-      <a href="#doctor">Dr. Vidhya</a>
-      <a href="#clinic">The clinic</a>
+    <nav class="hdr__nav" id="nav" aria-label="Main">
       <a href="#treatments">Treatments</a>
-      <a href="#team">Team</a>
+      <a href="#explained">Explained</a>
+      <a href="#doctors">Doctors</a>
+      <a href="#hours">Hours</a>
       <a href="#visit">Visit</a>
+      <a class="hdr__navbook" href="#book">Book a visit</a>
     </nav>
-    <div class="header__actions">
-      <span class="status" data-status data-short>Mon to Sat</span>
-      <a class="btn btn--ink btn--sm header__book" href="#book">Book a visit</a>
+    <div class="hdr__actions">
+      <a class="hdr__call" href="tel:+918301079384"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg><span>+91 83010 79384</span></a>
+      <a class="btn btn--brand hdr__book" href="#book">Book a visit</a>
+      <button class="hdr__menu" id="menuBtn" type="button" aria-expanded="false" aria-controls="nav" aria-label="Open menu"><span></span><span></span></button>
     </div>
   </div>
 </header>
+<div id="top-sentinel" aria-hidden="true"></div>
 
-<main id="main">
+<main id="top">
 
-  <!-- ================= HERO: doctor first ================= -->
-  <section class="hero" aria-labelledby="hero-name">
-    <div class="wrap hero__grid">
-
-      <div class="plate" data-intro>
-        <div class="plate__glow" aria-hidden="true"></div>
-        <svg class="plate__seal" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
-          <defs><path id="ring" d="M200 200m-158 0a158 158 0 1 1 316 0a158 158 0 1 1-316 0"/></defs>
-          <circle cx="200" cy="200" r="194" class="seal__line"/>
-          <circle cx="200" cy="200" r="132" class="seal__line seal__line--dash"/>
-          <g class="seal__spin"><text class="seal__ring"><textPath href="#ring" textLength="986" lengthAdjust="spacing">DR VIDHYA PARAMESWARAN · MDS · PROSTHODONTIST AND IMPLANTOLOGIST · CHIEF CONSULTANT ·</textPath></text></g>
-          <text x="200" y="246" text-anchor="middle" class="seal__mono">VP</text>
-        </svg>
-
-        <p class="plate__eyebrow"><span class="dot" aria-hidden="true"></span>Dr. Vidhya's Medha Dental Care</p>
-        <h1 class="plate__name" id="hero-name">Dr. Vidhya <span>Parameswaran</span></h1>
-        <p class="plate__creds"><span class="mds">MDS</span> Prosthodontist and Implantologist, Chief Consultant</p>
-        <p class="plate__lead">A versatile dental clinic in Kadavanthra, Kochi, offering specialised treatments such as root canal treatment, orthodontics, implants, tooth surgery, tooth whitening and smile design.</p>
-        <div class="plate__ctas">
-          <a class="btn btn--amber" href="https://wa.me/918301079384?text=Hello%20Medha%20Dental%20Care%2C%20I%20would%20like%20to%20book%20an%20appointment." target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Book on WhatsApp</a>
-          <a class="btn btn--ghost-light" href="#treatments">See treatments<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+  <!-- HERO: typographic, on their deep brown -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero__grain" aria-hidden="true"></div>
+    <div class="hero__in wrap">
+      <div class="hero__copy">
+        <h1 id="hero-title" class="hero__title" data-intro>
+          <span class="hero__name">Dr Vidhya's Medha Dental Care <i>Kadavanthra, Kochi</i></span>
+          <span class="hero__promise">Bringing smiles <em>to life.</em></span>
+        </h1>
+        <p class="hero__lede" data-intro>A specialist-led dental clinic on Ponneth Temple Road. A prosthodontist and implantologist, an oral and maxillofacial surgeon, an orthodontist and a pediatric dentist, all MDS, under one roof.</p>
+        <div class="hero__cta" data-intro>
+          <a class="btn btn--gold btn--lg" href="https://wa.me/918301079384?text=Hello%20Medha%20Dental%20Care%2C%20I%20would%20like%20to%20book%20a%20visit." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.3-.5 0-1 .3-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg>Book on WhatsApp</a>
+          <a class="btn btn--ghost-light btn--lg" href="tel:+918301079384">Call +91 83010 79384</a>
         </div>
+        <ul class="hero__facts" data-intro>
+          <li><strong>4</strong><span>MDS specialists</span></li>
+          <li><strong>6</strong><span>days a week</span></li>
+          <li><strong>20</strong><span>treatments offered</span></li>
+        </ul>
       </div>
-
-      <div class="hero__side">
-        <figure class="hero-photo" data-intro>
-          <picture class="hero-photo__pic">
-            <source srcset="assets/clinic/reception.webp" type="image/webp">
-            <img src="assets/clinic/reception.jpg" width="1360" height="904" alt="Medha Dental Care's own reception, with the clinic's name on the wall" fetchpriority="high" loading="eager" decoding="async">
-          </picture>
-          <figcaption><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg>Reception, S A Nivas, Kadavanthra</figcaption>
-        </figure>
-
-        <form class="quick" id="quick" aria-labelledby="quick-title" data-intro>
-          <div class="quick__top">
-            <h2 class="quick__title" id="quick-title">Book a visit</h2>
-            <span class="status status--card" data-status>Mon to Sat, 9:30 AM to 7 PM</span>
-          </div>
-          <label class="field">
-            <span class="field__label">What do you need?</span>
-            <select id="q-tx" name="q-tx">
-              <option>A check-up</option>
-              <option>General Dentistry</option>
-              <option>Root Canal Treatment</option>
-              <option>Dental Implants</option>
-              <option>Crowns, Bridges &amp; Dentures</option>
-              <option>Orthodontics</option>
-              <option>Pediatric Dentistry</option>
-              <option>Extractions</option>
-              <option>Teeth Cleaning</option>
-              <option>Teeth Whitening</option>
-              <option>Smile Design</option>
-              <option>Something else</option>
-            </select>
-          </label>
-          <fieldset class="field">
-            <legend class="field__label">Preferred time</legend>
-            <div class="seg">
-              <label><input type="radio" name="q-when" value="Morning" checked><span>Morning</span></label>
-              <label><input type="radio" name="q-when" value="Afternoon"><span>Afternoon</span></label>
-              <label><input type="radio" name="q-when" value="Evening"><span>Evening</span></label>
-            </div>
-          </fieldset>
-          <a class="btn btn--accent btn--block" id="quick-go" href="https://wa.me/918301079384?text=Hello%20Medha%20Dental%20Care%2C%20I%20would%20like%20to%20book%20an%20appointment." target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Book on WhatsApp</a>
-          <p class="quick__foot"><a href="tel:+918301079384"><svg class="ico" aria-hidden="true"><use href="#i-phone"/></svg>+91 83010 79384</a><a href="#book">Pick a day<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a></p>
-        </form>
-      </div>
-
-    </div>
-    <ul class="ribbon wrap" aria-label="Qualifications">
-      <li><b>BDS, 2009</b><span>Government Dental College, Thiruvananthapuram</span></li>
-      <li><b>MDS Prosthodontics, 2014</b><span>Government Dental College, Kottayam</span></li>
-      <li><b>Joint Secretary</b><span>Indian Dental Association, Kochi branch</span></li>
-    </ul>
-  </section>
-
-  <!-- ================= CLINIC ================= -->
-  <section class="clinic" id="clinic" aria-labelledby="clinic-title">
-    <div class="wrap">
-      <div class="clinic__head reveal">
-        <p class="eyebrow">Who we are</p>
-        <h2 class="h2" id="clinic-title">A specialist team, on the ground floor of S A Nivas.</h2>
-        <div class="clinic__copy">
-          <p>Dr. Vidhya's Medha Dental Care is a versatile dental facility in Kadavanthra. The clinic offers specialised dental treatments such as root canal treatment, orthodontics, implants, tooth surgery, tooth whitening and smile design, with specialist doctors associated with the clinic.</p>
-          <p>Qualified doctors are available six days a week. Please feel free to contact the friendly reception staff with any general or appointment enquiry.</p>
-        </div>
-      </div>
-
-      <figure class="pano reveal">
-        <div class="pano__frame">
-          <picture class="pano__pic">
-            <source srcset="assets/clinic/treatment-room.webp" type="image/webp">
-            <img src="assets/clinic/treatment-room.jpg" width="1600" height="406" alt="A treatment room, photo from Medha Dental Care's own website" loading="lazy" decoding="async">
+      <figure class="hero__photo" data-intro>
+        <div class="hero__arch">
+          <picture>
+            <source type="image/webp" srcset="assets/img/reception-800.webp 800w, assets/img/reception.webp 1360w" sizes="(max-width: 900px) 92vw, 520px">
+            <img src="assets/img/reception.jpg" srcset="assets/img/reception-800.jpg 800w, assets/img/reception.jpg 1360w" sizes="(max-width: 900px) 92vw, 520px" width="1360" height="904" alt="The reception at Medha Dental Care, Kadavanthra, with the clinic's logo and 'Bringing smiles to life' on the wall" fetchpriority="high" onerror="this.closest('.hero__arch').classList.add('is-fallback')">
           </picture>
         </div>
-        <figcaption>Inside the clinic: a treatment room, from the clinic's own website.</figcaption>
+        <figcaption class="hero__status">
+          <span class="status" data-status><span class="status__dot"></span><span class="status__text">Mon to Sat, 9:30 AM to 7 PM</span></span>
+          <span class="hero__where">Our reception, S A Nivas, Kadavanthra</span>
+        </figcaption>
       </figure>
-
-      <div class="facts">
-        <div class="fact fact--deep reveal">
-          <svg class="ico ico--lg" aria-hidden="true"><use href="#i-clock"/></svg>
-          <p class="fact__k">Open six days</p>
-          <p class="fact__v">Monday to Saturday<br>9:30 AM to 7:00 PM</p>
-          <p class="fact__s">Sunday closed</p>
-        </div>
-        <div class="fact reveal">
-          <p class="fact__k">Specialists on the team</p>
-          <ul class="fact__list">
-            <li>Prosthodontics and implants</li>
-            <li>Oral and maxillofacial surgery</li>
-            <li>Orthodontics</li>
-            <li>Children's dentistry</li>
-          </ul>
-        </div>
-        <div class="fact reveal">
-          <p class="fact__k">Qualified doctors</p>
-          <p class="fact__v">Available six days a week</p>
-          <p class="fact__s">Call the reception for the doctors' time slots.</p>
-        </div>
-        <div class="fact fact--warm reveal">
-          <svg class="ico ico--lg" aria-hidden="true"><use href="#i-pin"/></svg>
-          <p class="fact__k">Ground floor</p>
-          <p class="fact__v">S A Nivas, Ponneth Temple Road, Kadavanthra</p>
-          <a class="fact__link" href="#visit">How to reach<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-        </div>
-      </div>
     </div>
-  </section>
 
-  <!-- ================= DOCTOR ================= -->
-  <section class="doctor" id="doctor" aria-labelledby="doctor-title">
-    <div class="wrap doctor__grid">
-      <aside class="doc-card reveal">
-        <div class="doc-card__mono" aria-hidden="true">VP</div>
-        <p class="doc-card__name">Dr. Vidhya Parameswaran, MDS</p>
-        <p class="doc-card__role">Prosthodontist and Implantologist<br>Chief Consultant</p>
-        <p class="doc-card__inst">Govt Dental College, Kottayam</p>
-        <a class="btn btn--accent btn--block" href="#book"><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg>Book with the clinic</a>
-      </aside>
-
-      <div class="doctor__body">
-        <p class="eyebrow reveal">Meet the chief consultant</p>
-        <h2 class="h2 reveal" id="doctor-title">Trained in government dental colleges across Kerala.</h2>
-
-        <ol class="path" id="path">
-          <li class="path__item reveal"><span class="path__yr">2009</span><div><p class="path__t">BDS</p><p class="path__d">Government Dental College, Thiruvananthapuram</p></div></li>
-          <li class="path__item reveal"><span class="path__yr">2014</span><div><p class="path__t">Post-graduation in Prosthodontics</p><p class="path__d">Government Dental College, Kottayam</p></div></li>
-          <li class="path__item reveal"><span class="path__yr">2014 to 2015</span><div><p class="path__t">Senior Resident</p><p class="path__d">Government Dental College, Alappuzha</p></div></li>
-          <li class="path__item reveal"><span class="path__yr">2020 to 2022</span><div><p class="path__t">Editor, JIDAK</p><p class="path__d">Served as editor for JIDAK</p></div></li>
-          <li class="path__item reveal"><span class="path__yr">Now</span><div><p class="path__t">Joint Secretary</p><p class="path__d">Indian Dental Association, Kochi branch</p></div></li>
-        </ol>
-
-        <div class="doctor__cols">
-          <div class="reveal">
-            <h3 class="h3">Clinical expertise</h3>
-            <ul class="tags">
-              <li>Full Mouth Rehabilitation</li>
-              <li>Dental Implantology</li>
-              <li>Maxillofacial Prosthetics</li>
-              <li>Fixed and Removable Prosthodontics</li>
-              <li>Management of Interdisciplinary cases</li>
-              <li>Restorative and Aesthetic dentistry</li>
-              <li>Post endodontic restorations</li>
-            </ul>
-          </div>
-          <div class="reveal">
-            <h3 class="h3">Memberships</h3>
-            <ul class="members">
-              <li>Member, Indian Prosthodontic Society</li>
-              <li>Member, Association of Prosthodontics and Implantologists of Kerala</li>
-            </ul>
-          </div>
-        </div>
-      </div>
+    <!-- Their own strength, kept and improved: the three quick cards under the banner -->
+    <div class="dock wrap" data-intro>
+      <a class="dock__item" href="#book">
+        <span class="dock__k">Book an appointment</span>
+        <span class="dock__v">Three taps, ends in WhatsApp</span>
+      </a>
+      <a class="dock__item" href="https://www.chikilza.com/clinic-book-appointment/medha-dental-care-kadavanthra/27" target="_blank" rel="noopener">
+        <span class="dock__k">Doctors' time slots</span>
+        <span class="dock__v">View the timetable</span>
+      </a>
+      <a class="dock__item" href="#hours">
+        <span class="dock__k">Opening hours</span>
+        <span class="dock__v" data-today>Mon to Sat 9:30 AM to 7 PM · Sun closed</span>
+      </a>
     </div>
-  </section>
 
-  <!-- ================= TREATMENTS ================= -->
-  <section class="treat" id="treatments" aria-labelledby="treat-title">
-    <div class="wrap">
-      <div class="treat__head">
-        <div class="reveal">
-          <p class="eyebrow">Our treatments</p>
-          <h2 class="h2" id="treat-title">Everything the clinic lists, in one place.</h2>
-        </div>
-        <p class="treat__intro reveal">Every treatment listed on the clinic's current website. Tap one for a plain explanation and, where the team has a matching specialist, who that is.</p>
-      </div>
-
-      <div class="chips" role="toolbar" aria-label="Filter treatments">
-        <button type="button" class="chip is-on" data-filter="all" aria-pressed="true">All</button>
-        <button type="button" class="chip" data-filter="care" aria-pressed="false">Everyday care</button>
-        <button type="button" class="chip" data-filter="replace" aria-pressed="false">Replacing teeth</button>
-        <button type="button" class="chip" data-filter="gums" aria-pressed="false">Gums and surgery</button>
-        <button type="button" class="chip" data-filter="smile" aria-pressed="false">Smile and cosmetic</button>
-        <button type="button" class="chip" data-filter="family" aria-pressed="false">Braces and children</button>
-      </div>
-
-      <ul class="tx-grid" id="tx-grid">
-        <li class="tx" data-id="general" data-cat="care"><button type="button" class="tx__btn" aria-haspopup="dialog"><span class="tx__no">01</span><svg class="tx__ico" aria-hidden="true"><use href="#c-care"/></svg><span class="tx__name">General Dentistry</span><span class="tx__desc">Check-ups, examinations and everyday dental care, and the first stop when something feels wrong.</span><span class="tx__more">Details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></button></li>
-        <li class="tx" data-id="crowns" data-cat="replace"><button type="button" class="tx__btn" aria-haspopup="dialog"><span class="tx__no">02</span><svg class="tx__ico" aria-hidden="true"><use href="#c-replace"/></svg><span class="tx__name">Crowns, Bridges &amp; Dentures</span><span class="tx__desc">A crown covers and protects a weakened tooth. A bridge or a denture fills the gap where teeth are missing.</span><span class="tx__who">On the team: Dr. Vidhya Parameswaran, MDS, Prosthodontist and Implantologist. Fixed and Removable Prosthodontics is among her listed areas.</span><span class="tx__more">Details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></button></li>
-        <li class="tx" data-id="gum-disease" data-cat="gums"><button type="button" class="tx__btn" aria-haspopup="dialog"><span class="tx__no">03</span><svg class="tx__ico" aria-hidden="true"><use href="#c-gums"/></svg><span class="tx__name">Treatment of Gum Diseases</span><span class="tx__desc">Care for bleeding, swollen or receding gums, from deep cleaning to ongoing gum care.</span><span class="tx__more">Details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></button></li>
-        <li class="tx" data-id="whitening" data-cat="smile"><button type="button" class="tx__btn" aria-haspopup="dialog"><span class="tx__no">04</span><svg class="tx__ico" aria-hidden="true"><use href="#c-smile"/></svg><span class="tx__name">Teeth Whitening</span><span class="tx__desc">A procedure done under a dentist's care to lighten the shade of natural teeth.</span><span class="tx__more">Details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></button></li>
-        <li class="tx" data-id="cleaning" data-cat="care"><button type="button" class="tx__btn" aria-haspopup="dialog"><span class="tx__no">05</span><svg class="tx__ico" aria-hidden="true"><use href="#c-care"/></svg><span class="tx__name">Teeth Cleaning</span><span class="tx__desc">Professional scaling and polishing to remove the plaque and tartar that brushing leaves behind.</span><span class="tx__more">Details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></button></li>
-        <li class="tx" data-id="pediatric" data-cat="family"><button type="button" class="tx__btn" aria-haspopup="dialog"><span class="tx__no">06</span><svg class="tx__ico" aria-hidden="true"><use href="#c-family"/></svg><span class="tx__name">Pediatric Dentistry</span><span class="tx__desc">Dental care for children, from first check-ups to fillings and preventive care.</span><span class="tx__who">On the team: Dr. Dileep Kumar, MDS, Pediatric Dentist.</span><span class="tx__more">Details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></button></li>
-        <li class="tx" data-id="replacement" data-cat="replace"><button type="button" class="tx__btn" aria-haspopup="dialog"><span class="tx__no">07</span><svg class="tx__ico" aria-hidden="true"><use href="#c-replace"/></svg><span class="tx__name">Replacement of Teeth</span><span class="tx__desc">Ways to replace missing teeth, such as implants, bridges or dentures, chosen after an examination.</span><span class="tx__who">On the team: Dr. Vidhya Parameswaran, MDS, Prosthodontist and Implantologist.</span><span class="tx__more">Details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></button></li>
-        <li class="tx" data-id="extractions" data-cat="gums"><button type="button" class="tx__btn" aria-haspopup="dialog"><span class="tx__no">08</span><svg class="tx__ico" aria-hidden="true"><use href="#c-gums"/></svg><span class="tx__name">Extractions</span><span class="tx__desc">Removal of a tooth that cannot be saved or is causing problems, such as an impacted wisdom tooth.</span><span class="tx__who">On the team: Dr. Shobitha, MDS, Oral and Maxillofacial Surgeon.</span><span class="tx__more">Details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></button></li>
-        <li class="tx" data-id="complete-dentures" data-cat="replace"><button type="button" class="tx__btn" aria-haspopup="dialog"><span class="tx__no">09</span><svg class="tx__ico" aria-hidden="true"><use href="#c-replace"/></svg><span class="tx__name">Complete Dentures</span><span class="tx__desc">A full set of removable teeth for an upper or lower jaw that has no natural teeth left.</span><span class="tx__who">On the team: Dr. Vidhya Parameswaran, MDS, Prosthodontist and Implantologist.</span><span class="tx__more">Details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></button></li>
-        <li class="tx" data-id="implants" data-cat="replace"><button type="button" class="tx__btn" aria-haspopup="dialog"><span class="tx__no">10</span><svg class="tx__ico" aria-hidden="true"><use href="#c-replace"/></svg><span class="tx__name">Dental Implants</span><span class="tx__desc">A small post placed in the jaw to hold a crown, bridge or denture in place of a missing tooth.</span><span class="tx__who">On the team: Dr. Vidhya Parameswaran, MDS, Prosthodontist and Implantologist. Dental Implantology is among her listed areas.</span><span class="tx__more">Details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></button></li>
-        <li class="tx" data-id="gum-surgery" data-cat="gums"><button type="button" class="tx__btn" aria-haspopup="dialog"><span class="tx__no">11</span><svg class="tx__ico" aria-hidden="true"><use href="#c-gums"/></svg><span class="tx__name">Gum Surgeries</span><span class="tx__desc">Surgical procedures on the gums and the bone that supports the teeth, when cleaning alone is not enough.</span><span class="tx__more">Details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></button></li>
-        <li class="tx" data-id="orthodontics" data-cat="family"><button type="button" class="tx__btn" aria-haspopup="dialog"><span class="tx__no">12</span><svg class="tx__ico" aria-hidden="true"><use href="#c-family"/></svg><span class="tx__name">Orthodontics</span><span class="tx__desc">Braces and other appliances that move teeth into better alignment over time, including fixed orthodontics.</span><span class="tx__who">On the team: Dr. Jerry Jose, MDS, Consultant Orthodontist.</span><span class="tx__more">Details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></button></li>
-        <li class="tx" data-id="fillings-sealants" data-cat="care"><button type="button" class="tx__btn" aria-haspopup="dialog"><span class="tx__no">13</span><svg class="tx__ico" aria-hidden="true"><use href="#c-care"/></svg><span class="tx__name">Filling and Sealants</span><span class="tx__desc">A filling repairs a tooth damaged by decay. A sealant is a thin coating that protects the grooves of back teeth.</span><span class="tx__more">Details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></button></li>
-        <li class="tx" data-id="root-canal" data-cat="care"><button type="button" class="tx__btn" aria-haspopup="dialog"><span class="tx__no">14</span><svg class="tx__ico" aria-hidden="true"><use href="#c-care"/></svg><span class="tx__name">Root Canal Treatment</span><span class="tx__desc">Removes infected or inflamed pulp from inside a tooth, then cleans and seals it, with the aim of keeping the natural tooth.</span><span class="tx__who">Post endodontic restorations, rebuilding a tooth after root canal treatment, are among Dr. Vidhya Parameswaran's listed areas.</span><span class="tx__more">Details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></button></li>
-        <li class="tx" data-id="cosmetic" data-cat="smile"><button type="button" class="tx__btn" aria-haspopup="dialog"><span class="tx__no">15</span><svg class="tx__ico" aria-hidden="true"><use href="#c-smile"/></svg><span class="tx__name">Cosmetic Dentistry</span><span class="tx__desc">Treatments that change how teeth look: their colour, shape, size or alignment.</span><span class="tx__who">Restorative and Aesthetic dentistry is among Dr. Vidhya Parameswaran's listed areas.</span><span class="tx__more">Details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></button></li>
-        <li class="tx" data-id="smile-design" data-cat="smile"><button type="button" class="tx__btn" aria-haspopup="dialog"><span class="tx__no">16</span><svg class="tx__ico" aria-hidden="true"><use href="#c-smile"/></svg><span class="tx__name">Smile Design</span><span class="tx__desc">A planned approach to the look of your smile, which may combine whitening, veneers or crowns after an assessment.</span><span class="tx__more">Details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></button></li>
-        <li class="tx" data-id="veneers" data-cat="smile"><button type="button" class="tx__btn" aria-haspopup="dialog"><span class="tx__no">17</span><svg class="tx__ico" aria-hidden="true"><use href="#c-smile"/></svg><span class="tx__name">Veneers</span><span class="tx__desc">Thin shells bonded to the front of teeth to change their colour or shape.</span><span class="tx__more">Details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></button></li>
-        <li class="tx" data-id="preventive" data-cat="care"><button type="button" class="tx__btn" aria-haspopup="dialog"><span class="tx__no">18</span><svg class="tx__ico" aria-hidden="true"><use href="#c-care"/></svg><span class="tx__name">Preventive Dentistry</span><span class="tx__desc">Regular check-ups, cleaning and advice that help catch problems early.</span><span class="tx__more">Details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></button></li>
-        <li class="tx" data-id="cosmetic-correction" data-cat="smile"><button type="button" class="tx__btn" aria-haspopup="dialog"><span class="tx__no">19</span><svg class="tx__ico" aria-hidden="true"><use href="#c-smile"/></svg><span class="tx__name">Cosmetic Correction</span><span class="tx__desc">Correcting chipped, worn, gapped or discoloured teeth with cosmetic procedures.</span><span class="tx__more">Details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></button></li>
-        <li class="tx" data-id="tooth-coloured" data-cat="care"><button type="button" class="tx__btn" aria-haspopup="dialog"><span class="tx__no">20</span><svg class="tx__ico" aria-hidden="true"><use href="#c-care"/></svg><span class="tx__name">Tooth Coloured Fillings</span><span class="tx__desc">Fillings matched to the shade of your natural teeth.</span><span class="tx__more">Details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></span></button></li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- ================= TEAM ================= -->
-  <section class="team" id="team" aria-labelledby="team-title">
-    <div class="wrap">
-      <div class="team__head reveal">
-        <p class="eyebrow">The doctors</p>
-        <h2 class="h2" id="team-title">The specialists at Medha.</h2>
-        <p class="team__intro">As listed on the clinic's current website.</p>
-      </div>
-      <ul class="people">
-        <li class="person person--lead reveal">
-          <span class="person__mono" aria-hidden="true">VP</span>
-          <p class="person__tag">Chief Consultant</p>
-          <h3 class="person__name">Dr. Vidhya Parameswaran</h3>
-          <p class="person__deg">MDS</p>
-          <p class="person__role">Prosthodontist and Implantologist</p>
-          <a class="person__link" href="#doctor">Her training<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-        </li>
-        <li class="person reveal">
-          <span class="person__mono person__mono--b" aria-hidden="true">S</span>
-          <h3 class="person__name">Dr. Shobitha</h3>
-          <p class="person__deg">MDS</p>
-          <p class="person__role">Oral and Maxillofacial Surgeon</p>
-          <a class="person__tx" href="#treatments" data-open="extractions">Treatment: Extractions<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-        </li>
-        <li class="person reveal">
-          <span class="person__mono person__mono--c" aria-hidden="true">JJ</span>
-          <h3 class="person__name">Dr. Jerry Jose</h3>
-          <p class="person__deg">MDS</p>
-          <p class="person__role">Consultant Orthodontist</p>
-          <a class="person__tx" href="#treatments" data-open="orthodontics">Treatment: Orthodontics<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-        </li>
-        <li class="person reveal">
-          <span class="person__mono person__mono--d" aria-hidden="true">DK</span>
-          <h3 class="person__name">Dr. Dileep Kumar</h3>
-          <p class="person__deg">MDS</p>
-          <p class="person__role">Pediatric Dentist</p>
-          <a class="person__tx" href="#treatments" data-open="pediatric">Treatment: Pediatric Dentistry<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-        </li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- ================= BOOKING ================= -->
-  <section class="book" id="book" aria-labelledby="book-title">
-    <div class="wrap book__grid">
-      <div class="book__intro reveal">
-        <p class="eyebrow eyebrow--light">Appointment</p>
-        <h2 class="h2 h2--light" id="book-title">Three taps, then WhatsApp.</h2>
-        <p>Choose a treatment, a day and a time of day. Your request opens in WhatsApp, addressed to the clinic, ready for you to send.</p>
-        <ul class="book__points">
-          <li><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg>Monday to Saturday, 9:30 AM to 7:00 PM</li>
-          <li><svg class="ico" aria-hidden="true"><use href="#i-phone"/></svg>Prefer to talk? <a href="tel:+918301079384">+91 83010 79384</a></li>
+    <div class="ticker" aria-label="Treatments at Medha Dental Care">
+      <div class="ticker__track">
+        <ul class="ticker__list">
+          <li>Dental Implants</li><li>Root Canal Treatment</li><li>Orthodontics</li><li>Smile Design</li><li>Veneers</li><li>Teeth Whitening</li><li>Crowns, Bridges &amp; Dentures</li><li>Gum Surgeries</li><li>Pediatric Dentistry</li><li>Extractions</li><li>Tooth Coloured Fillings</li><li>Preventive Dentistry</li>
+        </ul>
+        <ul class="ticker__list" aria-hidden="true">
+          <li>Dental Implants</li><li>Root Canal Treatment</li><li>Orthodontics</li><li>Smile Design</li><li>Veneers</li><li>Teeth Whitening</li><li>Crowns, Bridges &amp; Dentures</li><li>Gum Surgeries</li><li>Pediatric Dentistry</li><li>Extractions</li><li>Tooth Coloured Fillings</li><li>Preventive Dentistry</li>
         </ul>
       </div>
+    </div>
+  </section>
 
-      <div class="booker-shell reveal">
-        <form class="booker" id="booker" novalidate aria-label="Booking request">
-          <div class="booker__progress" aria-hidden="true"><span id="prog"></span></div>
-          <ol class="booker__steps" aria-hidden="true"><li class="is-on" data-dot="1">Treatment</li><li data-dot="2">Day</li><li data-dot="3">Details</li></ol>
+  <!-- TREATMENTS: horizontal slides, scroll-linked -->
+  <section class="car" id="treatments" aria-labelledby="car-title">
+    <div class="car__intro wrap">
+      <p class="eyebrow">Care by specialists</p>
+      <h2 id="car-title" class="h2">Eight kinds of care, <em class="keep">one clinic.</em></h2>
+    </div>
+    <div class="car__stage">
+    <div class="car__pin">
+      <div class="car__head wrap">
+        <p class="car__hint">Scroll, swipe or use the arrows</p>
+        <p class="car__label" aria-hidden="true"><span class="car__label-k">Care by specialists</span><span class="car__label-t">Eight kinds of care, <em>one clinic.</em></span></p>
+        <div class="car__ctrl">
+          <p class="car__count" aria-live="polite"><span id="car-now">01</span> / <span id="car-total">08</span></p>
+          <button class="round" type="button" data-car-prev aria-label="Previous treatment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <button class="round" type="button" data-car-next aria-label="Next treatment"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+        </div>
+      </div>
+      <div class="car__viewport" id="car-viewport" tabindex="0" aria-roledescription="carousel" aria-label="Treatments, use the arrow keys to move">
+        <ol class="car__track" id="car-track">
+          <li class="slide" aria-roledescription="slide" aria-label="1 of 8">
+            <div class="slide__pic"><picture><source type="image/webp" srcset="assets/3d/implants.webp"><img src="assets/3d/implants.jpg" width="1200" height="800" alt="Soft 3D model of a dental implant with a crown, on a copper stand" decoding="async"></picture></div>
+            <div class="slide__body"><span class="slide__n">01</span><h3>Implants and full mouth rehabilitation</h3><p>Fixed replacements for missing teeth, planned by a prosthodontist.</p><p class="slide__who">Dr Vidhya Parameswaran, MDS</p><button class="link" type="button" data-open="implants">How it works</button></div>
+          </li>
+          <li class="slide" aria-roledescription="slide" aria-label="2 of 8">
+            <div class="slide__pic"><picture><source type="image/webp" srcset="assets/3d/crowns.webp"><img src="assets/3d/crowns.jpg" width="1200" height="800" alt="Soft 3D model of a three-tooth dental bridge on a copper stand" loading="lazy" decoding="async"></picture></div>
+            <div class="slide__body"><span class="slide__n">02</span><h3>Crowns, bridges and dentures</h3><p>Fixed and removable ways to rebuild and replace teeth.</p><p class="slide__who">Dr Vidhya Parameswaran, MDS</p><button class="link" type="button" data-open="crowns">How it works</button></div>
+          </li>
+          <li class="slide" aria-roledescription="slide" aria-label="3 of 8">
+            <div class="slide__pic"><picture><source type="image/webp" srcset="assets/3d/extraction.webp"><img src="assets/3d/extraction.jpg" width="1200" height="800" alt="Soft 3D model of a tooth lifting out, beside an upward arrow" loading="lazy" decoding="async"></picture></div>
+            <div class="slide__body"><span class="slide__n">03</span><h3>Oral and maxillofacial surgery</h3><p>Extractions and tooth surgery by an MDS oral surgeon.</p><p class="slide__who">Dr Shobitha, MDS</p><button class="link" type="button" data-open="extraction">How it works</button></div>
+          </li>
+          <li class="slide" aria-roledescription="slide" aria-label="4 of 8">
+            <div class="slide__pic"><picture><source type="image/webp" srcset="assets/3d/orthodontics.webp"><img src="assets/3d/orthodontics.jpg" width="1200" height="800" alt="Soft 3D model of three teeth with braces on a copper stand" loading="lazy" decoding="async"></picture></div>
+            <div class="slide__body"><span class="slide__n">04</span><h3>Orthodontics</h3><p>Fixed braces to straighten teeth and correct the bite.</p><p class="slide__who">Dr Jerry Jose, MDS</p><button class="link" type="button" data-open="orthodontics">How it works</button></div>
+          </li>
+          <li class="slide" aria-roledescription="slide" aria-label="5 of 8">
+            <div class="slide__pic"><picture><source type="image/webp" srcset="assets/3d/kids.webp"><img src="assets/3d/kids.jpg" width="1200" height="800" alt="Soft 3D model of a small baby tooth beside a toothbrush" loading="lazy" decoding="async"></picture></div>
+            <div class="slide__body"><span class="slide__n">05</span><h3>Children's dentistry</h3><p>Check-ups, fillings and care planned for young patients.</p><p class="slide__who">Dr Dileep Kumar, MDS</p><button class="link" type="button" data-open="kids">How it works</button></div>
+          </li>
+          <li class="slide" aria-roledescription="slide" aria-label="6 of 8">
+            <div class="slide__pic"><picture><source type="image/webp" srcset="assets/3d/rootcanal.webp"><img src="assets/3d/rootcanal.jpg" width="1200" height="800" alt="Soft 3D glass tooth showing the root canals inside" loading="lazy" decoding="async"></picture></div>
+            <div class="slide__body"><span class="slide__n">06</span><h3>Root canal treatment</h3><p>Saving a decayed or infected tooth instead of removing it.</p><p class="slide__who">With the Medha team</p><button class="link" type="button" data-open="rootcanal">How it works</button></div>
+          </li>
+          <li class="slide" aria-roledescription="slide" aria-label="7 of 8">
+            <div class="slide__pic"><picture><source type="image/webp" srcset="assets/3d/smile.webp"><img src="assets/3d/smile.jpg" width="800" height="533" alt="Soft 3D model of a front tooth with a thin veneer shell floating beside it" loading="lazy" decoding="async"></picture></div>
+            <div class="slide__body"><span class="slide__n">07</span><h3>Smile design and whitening</h3><p>Whitening, veneers and tooth-coloured fillings, planned together.</p><p class="slide__who">Dr Vidhya Parameswaran, MDS</p><button class="link" type="button" data-open="smile">How it works</button></div>
+          </li>
+          <li class="slide" aria-roledescription="slide" aria-label="8 of 8">
+            <div class="slide__pic"><picture><source type="image/webp" srcset="assets/3d/gums.webp"><img src="assets/3d/gums.jpg" width="1200" height="800" alt="Soft 3D model of a tooth set in a smooth gum line" loading="lazy" decoding="async"></picture></div>
+            <div class="slide__body"><span class="slide__n">08</span><h3>Gum care</h3><p>Cleaning, gum surgery and treatment of gum disease.</p><p class="slide__who">With the Medha team</p><button class="link" type="button" data-open="gums">How it works</button></div>
+          </li>
+        </ol>
+      </div>
+      <div class="car__foot wrap">
+        <div class="car__dots" role="tablist" aria-label="Choose a treatment">
+          <button type="button" role="tab" aria-label="Treatment 1" data-dot="0"></button><button type="button" role="tab" aria-label="Treatment 2" data-dot="1"></button><button type="button" role="tab" aria-label="Treatment 3" data-dot="2"></button><button type="button" role="tab" aria-label="Treatment 4" data-dot="3"></button><button type="button" role="tab" aria-label="Treatment 5" data-dot="4"></button><button type="button" role="tab" aria-label="Treatment 6" data-dot="5"></button><button type="button" role="tab" aria-label="Treatment 7" data-dot="6"></button><button type="button" role="tab" aria-label="Treatment 8" data-dot="7"></button>
+        </div>
+        <div class="car__bar" aria-hidden="true"><span id="car-bar"></span></div>
+      </div>
+    </div>
+    </div>
+  </section>
 
-          <fieldset class="step is-active" data-step="1">
-            <legend class="step__title">1. What is it for?</legend>
-            <div class="opts" id="tx-opts">
-              <label class="opt"><input type="radio" name="treatment" value="A check-up" checked><span>A check-up</span></label>
-              <label class="opt"><input type="radio" name="treatment" value="Root Canal Treatment"><span>Root Canal Treatment</span></label>
-              <label class="opt"><input type="radio" name="treatment" value="Dental Implants"><span>Dental Implants</span></label>
-              <label class="opt"><input type="radio" name="treatment" value="Crowns, Bridges &amp; Dentures"><span>Crowns, Bridges &amp; Dentures</span></label>
-              <label class="opt"><input type="radio" name="treatment" value="Orthodontics"><span>Orthodontics</span></label>
-              <label class="opt"><input type="radio" name="treatment" value="Pediatric Dentistry"><span>Pediatric Dentistry</span></label>
-              <label class="opt"><input type="radio" name="treatment" value="Extractions"><span>Extractions</span></label>
-              <label class="opt"><input type="radio" name="treatment" value="Treatment of Gum Diseases"><span>Gum care</span></label>
-              <label class="opt"><input type="radio" name="treatment" value="Teeth Cleaning"><span>Teeth Cleaning</span></label>
-              <label class="opt"><input type="radio" name="treatment" value="Teeth Whitening"><span>Teeth Whitening</span></label>
-              <label class="opt"><input type="radio" name="treatment" value="Smile Design"><span>Smile Design</span></label>
-              <label class="opt"><input type="radio" name="treatment" value="Something else"><span>Something else</span></label>
+  <!-- TREATMENT TILES: slow opener + side sheet -->
+  <section class="tx section" id="explained" aria-labelledby="tx-title">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">Every treatment, explained</p>
+        <h2 id="tx-title" class="h2">Know what happens <em>before you sit in the chair.</em></h2>
+        <p class="sec-head__lede">Tap any treatment for a plain explanation, the specialist on the team for it, and a one-tap WhatsApp question to the clinic.</p>
+      </div>
+      <div class="tx__grid">
+        <article class="tx-card" data-id="implants" data-title="Dental Implants">
+          <button class="tx-card__btn" type="button" aria-haspopup="dialog">
+            <span class="tx-card__pic"><picture><source media="(max-width: 600px)" type="image/webp" srcset="assets/3d/sq/implants.webp"><source media="(max-width: 600px)" srcset="assets/3d/sq/implants.jpg"><source type="image/webp" srcset="assets/3d/implants.webp"><img src="assets/3d/implants.jpg" width="1200" height="800" alt="" loading="lazy" decoding="async"></picture><span class="tx-card__curtain" aria-hidden="true"></span></span>
+            <span class="tx-card__txt"><span class="tx-card__title">Dental Implants</span><span class="tx-card__line">A fixed tooth where one is missing.</span><span class="tx-card__more">Read more</span></span>
+          </button>
+          <div class="tx-card__detail"><p>An implant is a small titanium post placed in the jawbone where a tooth is missing. Once it has settled, a crown is fixed on top, so you have a fixed tooth instead of a gap. The doctor first checks your gums and bone to see whether an implant suits you.</p><p class="tx-card__who">Specialist on the team: Dr Vidhya Parameswaran, MDS, Prosthodontist and Implantologist, Chief Consultant.</p></div>
+        </article>
+        <article class="tx-card" data-id="rootcanal" data-title="Root Canal Treatment">
+          <button class="tx-card__btn" type="button" aria-haspopup="dialog">
+            <span class="tx-card__pic"><picture><source media="(max-width: 600px)" type="image/webp" srcset="assets/3d/sq/rootcanal.webp"><source media="(max-width: 600px)" srcset="assets/3d/sq/rootcanal.jpg"><source type="image/webp" srcset="assets/3d/rootcanal.webp"><img src="assets/3d/rootcanal.jpg" width="1200" height="800" alt="" loading="lazy" decoding="async"></picture><span class="tx-card__curtain" aria-hidden="true"></span></span>
+            <span class="tx-card__txt"><span class="tx-card__title">Root Canal Treatment</span><span class="tx-card__line">Keeps an infected tooth instead of removing it.</span><span class="tx-card__more">Read more</span></span>
+          </button>
+          <div class="tx-card__detail"><p>When decay or infection reaches the nerve inside a tooth, root canal treatment cleans the inside of the tooth, disinfects it and seals it. The tooth is then usually protected with a crown so it can keep working. It may take one visit or a few, depending on the tooth.</p></div>
+        </article>
+        <article class="tx-card" data-id="orthodontics" data-title="Orthodontics">
+          <button class="tx-card__btn" type="button" aria-haspopup="dialog">
+            <span class="tx-card__pic"><picture><source media="(max-width: 600px)" type="image/webp" srcset="assets/3d/sq/orthodontics.webp"><source media="(max-width: 600px)" srcset="assets/3d/sq/orthodontics.jpg"><source type="image/webp" srcset="assets/3d/orthodontics.webp"><img src="assets/3d/orthodontics.jpg" width="1200" height="800" alt="" loading="lazy" decoding="async"></picture><span class="tx-card__curtain" aria-hidden="true"></span></span>
+            <span class="tx-card__txt"><span class="tx-card__title">Orthodontics</span><span class="tx-card__line">Fixed braces to straighten teeth and the bite.</span><span class="tx-card__more">Read more</span></span>
+          </button>
+          <div class="tx-card__detail"><p>Orthodontic treatment moves teeth slowly into better positions over a number of months, using fixed braces. Straighter teeth are easier to keep clean, and a corrected bite can make chewing more comfortable. It starts with an assessment of your teeth and jaws.</p><p class="tx-card__who">Specialist on the team: Dr Jerry Jose, MDS, Consultant Orthodontist.</p></div>
+        </article>
+        <article class="tx-card" data-id="smile" data-title="Smile Design and Veneers">
+          <button class="tx-card__btn" type="button" aria-haspopup="dialog">
+            <span class="tx-card__pic"><picture><source media="(max-width: 600px)" type="image/webp" srcset="assets/3d/sq/smile.webp"><source media="(max-width: 600px)" srcset="assets/3d/sq/smile.jpg"><source type="image/webp" srcset="assets/3d/smile.webp"><img src="assets/3d/smile.jpg" width="800" height="533" alt="" loading="lazy" decoding="async"></picture><span class="tx-card__curtain" aria-hidden="true"></span></span>
+            <span class="tx-card__txt"><span class="tx-card__title">Smile Design and Veneers</span><span class="tx-card__line">The look of your smile, planned as a whole.</span><span class="tx-card__more">Read more</span></span>
+          </button>
+          <div class="tx-card__detail"><p>Smile design looks at the shape, colour and line of your teeth together and plans the changes that suit your face. It can bring together treatments such as veneers, whitening and tooth-coloured fillings. You see and discuss the plan before any work begins.</p><p class="tx-card__who">Restorative and aesthetic dentistry is among the listed expertise of Dr Vidhya Parameswaran, MDS.</p></div>
+        </article>
+        <article class="tx-card" data-id="whitening" data-title="Teeth Whitening">
+          <button class="tx-card__btn" type="button" aria-haspopup="dialog">
+            <span class="tx-card__pic"><picture><source media="(max-width: 600px)" type="image/webp" srcset="assets/3d/sq/whitening.webp"><source media="(max-width: 600px)" srcset="assets/3d/sq/whitening.jpg"><source type="image/webp" srcset="assets/3d/whitening.webp"><img src="assets/3d/whitening.jpg" width="900" height="600" alt="" loading="lazy" decoding="async"></picture><span class="tx-card__curtain" aria-hidden="true"></span></span>
+            <span class="tx-card__txt"><span class="tx-card__title">Teeth Whitening</span><span class="tx-card__line">Lightens stains on natural teeth.</span><span class="tx-card__more">Read more</span></span>
+          </button>
+          <div class="tx-card__detail"><p>Whitening lightens the colour of natural teeth that have been stained by food, drinks or time. The dentist checks your teeth and gums first, because whitening works only on natural enamel, not on crowns or fillings. You will be told what shade change to expect for your teeth.</p></div>
+        </article>
+        <article class="tx-card" data-id="crowns" data-title="Crowns and Bridges">
+          <button class="tx-card__btn" type="button" aria-haspopup="dialog">
+            <span class="tx-card__pic"><picture><source media="(max-width: 600px)" type="image/webp" srcset="assets/3d/sq/crowns.webp"><source media="(max-width: 600px)" srcset="assets/3d/sq/crowns.jpg"><source type="image/webp" srcset="assets/3d/crowns.webp"><img src="assets/3d/crowns.jpg" width="1200" height="800" alt="" loading="lazy" decoding="async"></picture><span class="tx-card__curtain" aria-hidden="true"></span></span>
+            <span class="tx-card__txt"><span class="tx-card__title">Crowns and Bridges</span><span class="tx-card__line">Rebuilds a weak tooth or bridges a gap.</span><span class="tx-card__more">Read more</span></span>
+          </button>
+          <div class="tx-card__detail"><p>A crown is a cap that covers and protects a weak, broken or root-canal-treated tooth. A bridge replaces a missing tooth by joining a false tooth to crowns on the teeth beside the gap. Both are fixed in place and made to match your bite.</p><p class="tx-card__who">Specialist on the team: Dr Vidhya Parameswaran, MDS, Prosthodontist.</p></div>
+        </article>
+        <article class="tx-card" data-id="dentures" data-title="Dentures and Replacement of Teeth">
+          <button class="tx-card__btn" type="button" aria-haspopup="dialog">
+            <span class="tx-card__pic"><picture><source media="(max-width: 600px)" type="image/webp" srcset="assets/3d/sq/dentures.webp"><source media="(max-width: 600px)" srcset="assets/3d/sq/dentures.jpg"><source type="image/webp" srcset="assets/3d/dentures.webp"><img src="assets/3d/dentures.jpg" width="800" height="533" alt="" loading="lazy" decoding="async"></picture><span class="tx-card__curtain" aria-hidden="true"></span></span>
+            <span class="tx-card__txt"><span class="tx-card__title">Dentures</span><span class="tx-card__line">Complete or partial replacement of teeth.</span><span class="tx-card__more">Read more</span></span>
+          </button>
+          <div class="tx-card__detail"><p>Dentures replace several or all missing teeth. A complete denture replaces a full arch, and a partial denture fills the gaps between your remaining teeth. They are made from impressions of your mouth and adjusted at fitting visits.</p><p class="tx-card__who">Specialist on the team: Dr Vidhya Parameswaran, MDS, Prosthodontist.</p></div>
+        </article>
+        <article class="tx-card" data-id="gums" data-title="Gum Treatment and Gum Surgery">
+          <button class="tx-card__btn" type="button" aria-haspopup="dialog">
+            <span class="tx-card__pic"><picture><source media="(max-width: 600px)" type="image/webp" srcset="assets/3d/sq/gums.webp"><source media="(max-width: 600px)" srcset="assets/3d/sq/gums.jpg"><source type="image/webp" srcset="assets/3d/gums.webp"><img src="assets/3d/gums.jpg" width="1200" height="800" alt="" loading="lazy" decoding="async"></picture><span class="tx-card__curtain" aria-hidden="true"></span></span>
+            <span class="tx-card__txt"><span class="tx-card__title">Gum Treatment</span><span class="tx-card__line">For bleeding, swollen or receding gums.</span><span class="tx-card__more">Read more</span></span>
+          </button>
+          <div class="tx-card__detail"><p>Gum disease often starts with bleeding or swollen gums and can loosen teeth if it is left alone. Treatment ranges from a deep cleaning below the gum line to gum surgery when it is needed. The dentist measures your gums first and explains which step you need.</p></div>
+        </article>
+        <article class="tx-card" data-id="kids" data-title="Pediatric Dentistry">
+          <button class="tx-card__btn" type="button" aria-haspopup="dialog">
+            <span class="tx-card__pic"><picture><source media="(max-width: 600px)" type="image/webp" srcset="assets/3d/sq/kids.webp"><source media="(max-width: 600px)" srcset="assets/3d/sq/kids.jpg"><source type="image/webp" srcset="assets/3d/kids.webp"><img src="assets/3d/kids.jpg" width="1200" height="800" alt="" loading="lazy" decoding="async"></picture><span class="tx-card__curtain" aria-hidden="true"></span></span>
+            <span class="tx-card__txt"><span class="tx-card__title">Pediatric Dentistry</span><span class="tx-card__line">Dental care for children, by a pediatric dentist.</span><span class="tx-card__more">Read more</span></span>
+          </button>
+          <div class="tx-card__detail"><p>Children's teeth need their own kind of care, from the first check-up to fillings and treatment of milk teeth. Regular visits help catch decay early and get children used to the dental chair. Parents stay involved in every step.</p><p class="tx-card__who">Specialist on the team: Dr Dileep Kumar, MDS, Pediatric Dentist.</p></div>
+        </article>
+        <article class="tx-card" data-id="fillings" data-title="Fillings and Sealants">
+          <button class="tx-card__btn" type="button" aria-haspopup="dialog">
+            <span class="tx-card__pic"><picture><source media="(max-width: 600px)" type="image/webp" srcset="assets/3d/sq/fillings.webp"><source media="(max-width: 600px)" srcset="assets/3d/sq/fillings.jpg"><source type="image/webp" srcset="assets/3d/fillings.webp"><img src="assets/3d/fillings.jpg" width="1200" height="800" alt="" loading="lazy" decoding="async"></picture><span class="tx-card__curtain" aria-hidden="true"></span></span>
+            <span class="tx-card__txt"><span class="tx-card__title">Fillings and Sealants</span><span class="tx-card__line">Tooth-coloured repairs for decay.</span><span class="tx-card__more">Read more</span></span>
+          </button>
+          <div class="tx-card__detail"><p>A filling removes decay and rebuilds the tooth, and tooth-coloured fillings blend with your natural teeth. Sealants are thin protective coatings on the chewing surfaces of back teeth, often used for children. Both are usually done in a single visit.</p></div>
+        </article>
+        <article class="tx-card" data-id="extraction" data-title="Extractions and Tooth Surgery">
+          <button class="tx-card__btn" type="button" aria-haspopup="dialog">
+            <span class="tx-card__pic"><picture><source media="(max-width: 600px)" type="image/webp" srcset="assets/3d/sq/extraction.webp"><source media="(max-width: 600px)" srcset="assets/3d/sq/extraction.jpg"><source type="image/webp" srcset="assets/3d/extraction.webp"><img src="assets/3d/extraction.jpg" width="1200" height="800" alt="" loading="lazy" decoding="async"></picture><span class="tx-card__curtain" aria-hidden="true"></span></span>
+            <span class="tx-card__txt"><span class="tx-card__title">Extractions</span><span class="tx-card__line">When a tooth cannot be saved, or a wisdom tooth.</span><span class="tx-card__more">Read more</span></span>
+          </button>
+          <div class="tx-card__detail"><p>Sometimes a tooth is too damaged to save, or a wisdom tooth has no room to come through. An extraction removes it under local anaesthesia, and you get clear care instructions for the days after. The doctor can also talk you through ways to replace the tooth later.</p><p class="tx-card__who">Specialist on the team: Dr Shobitha, MDS, Oral and Maxillofacial Surgeon.</p></div>
+        </article>
+        <article class="tx-card" data-id="cleaning" data-title="Teeth Cleaning and Preventive Dentistry">
+          <button class="tx-card__btn" type="button" aria-haspopup="dialog">
+            <span class="tx-card__pic"><picture><source media="(max-width: 600px)" type="image/webp" srcset="assets/3d/sq/cleaning.webp"><source media="(max-width: 600px)" srcset="assets/3d/sq/cleaning.jpg"><source type="image/webp" srcset="assets/3d/cleaning.webp"><img src="assets/3d/cleaning.jpg" width="800" height="533" alt="" loading="lazy" decoding="async"></picture><span class="tx-card__curtain" aria-hidden="true"></span></span>
+            <span class="tx-card__txt"><span class="tx-card__title">Cleaning and Prevention</span><span class="tx-card__line">Check-ups and cleaning that keep problems small.</span><span class="tx-card__more">Read more</span></span>
+          </button>
+          <div class="tx-card__detail"><p>A professional cleaning removes the tartar that brushing at home cannot reach. At a check-up the dentist looks for early decay and gum problems, when they are simplest to treat. You also get advice on brushing and cleaning between your teeth.</p></div>
+        </article>
+      </div>
+      <p class="tx__all reveal">Also at Medha: General Dentistry, Cosmetic Dentistry, Cosmetic Correction, Complete Dentures and Treatment of Gum Diseases. <a href="#book">Ask about any of them</a>.</p>
+    </div>
+  </section>
+
+  <!-- DOCTORS -->
+  <section class="docs section section--cream" id="doctors" aria-labelledby="docs-title">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">The doctors</p>
+        <h2 id="docs-title" class="h2">Four MDS specialists, <em>led by <span class="keep">Dr Vidhya.</span></em></h2>
+      </div>
+      <div class="docs__grid">
+        <article class="lead-doc reveal">
+          <div class="lead-doc__pic">
+            <picture><source type="image/webp" srcset="assets/img/dr-vidhya.webp"><img src="assets/img/dr-vidhya.jpg" width="346" height="458" alt="Dr Vidhya Parameswaran, MDS, Chief Consultant at Medha Dental Care" loading="lazy" decoding="async"></picture>
+            <p class="lead-doc__ask"><a class="btn btn--brand" href="https://wa.me/918301079384?text=Hello%20Medha%20Dental%20Care%2C%20I%20would%20like%20to%20book%20a%20visit%20with%20Dr%20Vidhya%20Parameswaran." target="_blank" rel="noopener">Book with Dr Vidhya</a></p>
+          </div>
+          <div class="lead-doc__body">
+            <p class="lead-doc__role">Prosthodontist and Implantologist<span class="lead-doc__dot"> · </span><span class="lead-doc__chief">Chief Consultant</span></p>
+            <h3 class="lead-doc__name">Dr Vidhya Parameswaran, MDS</h3>
+            <ul class="creds">
+              <li><span>2009</span>BDS, Government Dental College, Thiruvananthapuram</li>
+              <li><span>2014</span>Post-graduation (MDS) in Prosthodontics, Government Dental College, Kottayam</li>
+              <li><span>2014 to 2015</span>Senior Resident, Government Dental College, Alappuzha</li>
+              <li><span>Now</span>Joint Secretary, Indian Dental Association, Kochi branch</li>
+              <li><span>2020 to 2022</span>Editor, JIDAK</li>
+              <li><span>Member</span>Indian Prosthodontic Society; Association of Prosthodontics and Implantologists of Kerala</li>
+            </ul>
+          </div>
+          <p class="lead-doc__exp"><strong>Clinical expertise:</strong> full mouth rehabilitation, dental implantology, maxillofacial prosthetics, fixed and removable prosthodontics, interdisciplinary cases, restorative and aesthetic dentistry, post endodontic restorations.</p>
+        </article>
+        <div class="team">
+          <article class="mini-doc reveal">
+            <picture><source type="image/webp" srcset="assets/img/dr-shobitha.webp"><img src="assets/img/dr-shobitha.jpg" width="346" height="458" alt="Dr Shobitha, MDS" loading="lazy" decoding="async"></picture>
+            <div><h3>Dr Shobitha, MDS</h3><p>Oral and Maxillofacial Surgeon</p><button class="link" type="button" data-open="extraction">Oral surgery, explained</button></div>
+          </article>
+          <article class="mini-doc reveal">
+            <picture><source type="image/webp" srcset="assets/img/dr-jerry-jose.webp"><img src="assets/img/dr-jerry-jose.jpg" width="346" height="458" alt="Dr Jerry Jose, MDS" loading="lazy" decoding="async"></picture>
+            <div><h3>Dr Jerry Jose, MDS</h3><p>Consultant Orthodontist</p><button class="link" type="button" data-open="orthodontics">Braces, explained</button></div>
+          </article>
+          <article class="mini-doc reveal">
+            <picture><source type="image/webp" srcset="assets/img/dr-dileep-kumar.webp"><img src="assets/img/dr-dileep-kumar.jpg" width="346" height="458" alt="Dr Dileep Kumar, MDS" loading="lazy" decoding="async"></picture>
+            <div><h3>Dr Dileep Kumar, MDS</h3><p>Pediatric Dentist</p><button class="link" type="button" data-open="kids">Children's care, explained</button></div>
+          </article>
+          <a class="team__slots reveal" href="https://www.chikilza.com/clinic-book-appointment/medha-dental-care-kadavanthra/27" target="_blank" rel="noopener">
+            <span>Qualified doctors available six days a week.</span>
+            <strong>View the doctors' time slots</strong>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOURS + HOW TO BOOK + BOOKING WIDGET -->
+  <section class="booking section" id="hours" aria-labelledby="hours-title">
+    <div class="wrap booking__grid">
+      <div class="booking__side">
+        <div class="card hours reveal">
+          <div class="hours__top">
+            <h2 id="hours-title" class="h3">Opening hours</h2>
+            <span class="status status--dark" data-status><span class="status__dot"></span><span class="status__text">Mon to Sat, 9:30 AM to 7 PM</span></span>
+          </div>
+          <table class="hours__table">
+            <caption class="sr-only">Opening hours of Medha Dental Care</caption>
+            <tbody>
+              <tr data-day="1"><th scope="row">Monday</th><td>9:30 AM to 7:00 PM</td></tr>
+              <tr data-day="2"><th scope="row">Tuesday</th><td>9:30 AM to 7:00 PM</td></tr>
+              <tr data-day="3"><th scope="row">Wednesday</th><td>9:30 AM to 7:00 PM</td></tr>
+              <tr data-day="4"><th scope="row">Thursday</th><td>9:30 AM to 7:00 PM</td></tr>
+              <tr data-day="5"><th scope="row">Friday</th><td>9:30 AM to 7:00 PM</td></tr>
+              <tr data-day="6"><th scope="row">Saturday</th><td>9:30 AM to 7:00 PM</td></tr>
+              <tr data-day="0"><th scope="row">Sunday</th><td>Closed</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card howto reveal">
+          <h3 class="h3">How to book</h3>
+          <ol class="howto__list">
+            <li><strong>WhatsApp the clinic</strong> on +91 83010 79384 with the treatment and a day that suits you.</li>
+            <li><strong>Or call reception</strong> on the same number, Monday to Saturday, 9:30 AM to 7 PM.</li>
+            <li><strong>Visit</strong> S A Nivas, Ground Floor, Ponneth Temple Road, Kadavanthra.</li>
+          </ol>
+          <div class="howto__btns">
+            <a class="btn btn--brand" href="https://wa.me/918301079384?text=Hello%20Medha%20Dental%20Care%2C%20I%20would%20like%20to%20book%20a%20visit." target="_blank" rel="noopener">WhatsApp</a>
+            <a class="btn btn--line" href="tel:+918301079384">Call now</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card bk reveal" id="book">
+        <p class="eyebrow">Book in three steps</p>
+        <h2 class="h2 bk__title">Request a visit</h2>
+        <ol class="bk__steps" aria-label="Booking steps">
+          <li class="is-current" data-step-ind="1"><span>1</span>Treatment</li>
+          <li data-step-ind="2"><span>2</span>Day and time</li>
+          <li data-step-ind="3"><span>3</span>Your details</li>
+        </ol>
+        <form class="bk__form" id="bk-form" novalidate>
+          <fieldset class="bk__step is-active" data-step="1">
+            <legend>What would you like to come in for?</legend>
+            <div class="chips">
+              <label><input type="radio" name="tx" value="a check-up"><span>Check-up</span></label>
+              <label><input type="radio" name="tx" value="dental implants"><span>Implants</span></label>
+              <label><input type="radio" name="tx" value="root canal treatment"><span>Root canal</span></label>
+              <label><input type="radio" name="tx" value="orthodontics (braces)"><span>Braces</span></label>
+              <label><input type="radio" name="tx" value="crowns, bridges or dentures"><span>Crowns and dentures</span></label>
+              <label><input type="radio" name="tx" value="smile design or whitening"><span>Smile design</span></label>
+              <label><input type="radio" name="tx" value="gum treatment"><span>Gums</span></label>
+              <label><input type="radio" name="tx" value="my child's teeth"><span>For my child</span></label>
+              <label><input type="radio" name="tx" value="an extraction"><span>Extraction</span></label>
+              <label><input type="radio" name="tx" value="tooth pain"><span>Tooth pain</span></label>
             </div>
-            <div class="step__nav"><button type="button" class="btn btn--accent" data-next>Next: pick a day<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+            <div class="bk__nav"><span></span><button class="btn btn--brand" type="button" data-next disabled>Next</button></div>
           </fieldset>
-
-          <fieldset class="step" data-step="2">
-            <legend class="step__title">2. Which day suits you?</legend>
-            <div class="days" id="days"><p class="days__fallback">Monday to Saturday. Mention your preferred day in the message.</p></div>
-            <p class="step__sub">Time of day</p>
-            <div class="opts opts--3">
-              <label class="opt opt--session"><input type="radio" name="session" value="Morning" checked><span>Morning</span></label>
-              <label class="opt opt--session"><input type="radio" name="session" value="Afternoon"><span>Afternoon</span></label>
-              <label class="opt opt--session"><input type="radio" name="session" value="Evening"><span>Evening</span></label>
+          <fieldset class="bk__step" data-step="2">
+            <legend>Which day and time suit you?</legend>
+            <div class="chips chips--days" id="bk-days"></div>
+            <div class="chips chips--sessions">
+              <label><input type="radio" name="session" value="morning (9:30 AM to 12 PM)"><span>Morning</span></label>
+              <label><input type="radio" name="session" value="afternoon (12 PM to 4 PM)"><span>Afternoon</span></label>
+              <label><input type="radio" name="session" value="evening (4 PM to 7 PM)"><span>Evening</span></label>
             </div>
-            <div class="step__nav"><button type="button" class="btn btn--line" data-back>Back</button><button type="button" class="btn btn--accent" data-next>Next: your details<svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+            <div class="bk__nav"><button class="btn btn--line" type="button" data-back>Back</button><button class="btn btn--brand" type="button" data-next disabled>Next</button></div>
           </fieldset>
-
-          <fieldset class="step" data-step="3">
-            <legend class="step__title">3. Who is the visit for?</legend>
-            <label class="field"><span class="field__label">Name</span><input id="b-name" name="name" autocomplete="name" placeholder="Your name"></label>
-            <label class="field"><span class="field__label">Phone</span><input id="b-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="Your mobile number"></label>
-            <div class="summary" id="summary" aria-live="polite"></div>
-            <div class="step__nav"><button type="button" class="btn btn--line" data-back>Back</button><a class="btn btn--amber" id="wa-go" href="https://wa.me/918301079384?text=Hello%20Medha%20Dental%20Care%2C%20I%20would%20like%20to%20book%20an%20appointment." target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Continue on WhatsApp</a></div>
+          <fieldset class="bk__step" data-step="3">
+            <legend>Who is the visit for?</legend>
+            <label class="field"><span>Name</span><input type="text" name="name" autocomplete="name" placeholder="Your name"></label>
+            <label class="field"><span>Mobile (optional)</span><input type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="10-digit mobile"></label>
+            <div class="bk__summary" id="bk-summary" aria-live="polite"></div>
+            <div class="bk__nav"><button class="btn btn--line" type="button" data-back>Back</button><a class="btn btn--gold" id="bk-send" href="https://wa.me/918301079384" target="_blank" rel="noopener" aria-disabled="true">Send on WhatsApp</a></div>
           </fieldset>
         </form>
-        <p class="booker__note">Preview: nothing is sent from this page</p>
+        <p class="bk__note">Preview: nothing is sent from this page. The last step opens WhatsApp with your message ready, addressed to the clinic's number.</p>
       </div>
     </div>
   </section>
 
-  <!-- ================= VISIT ================= -->
-  <section class="visit" id="visit" aria-labelledby="visit-title">
+  <!-- VISIT -->
+  <section class="visit section section--dark" id="visit" aria-labelledby="visit-title">
+    <div class="hero__grain" aria-hidden="true"></div>
     <div class="wrap visit__grid">
-      <div class="visit__main reveal">
-        <p class="eyebrow">Visit</p>
-        <h2 class="h2" id="visit-title">Off Ponneth Temple Road, Kadavanthra.</h2>
-        <address class="addr">
-          Medha Dental Care<br>
-          57/85, S A Nivas, Ground Floor<br>
-          Ponneth Temple Road, Tagore Nagar, Giri Nagar<br>
-          Kadavanthra, Kochi, Kerala 682020
-        </address>
-        <div class="visit__btns">
-          <a class="btn btn--accent" href="https://www.google.com/maps/search/?api=1&amp;query=Medha%20Dental%20Care%2C%20S%20A%20Nivas%2C%20Ponneth%20Temple%20Road%2C%20Kadavanthra%2C%20Kochi%20682020" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-pin"/></svg>Open in Google Maps</a>
-          <a class="btn btn--line" href="tel:+918301079384"><svg class="ico" aria-hidden="true"><use href="#i-phone"/></svg>Call +91 83010 79384</a>
-          <a class="btn btn--line" href="https://wa.me/918301079384?text=Hello%20Medha%20Dental%20Care%2C%20I%20have%20a%20question." target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp</a>
-        </div>
-        <ul class="contact-list">
-          <li><svg class="ico" aria-hidden="true"><use href="#i-mail"/></svg><a href="mailto:medhadentalcare@gmail.com">medhadentalcare@gmail.com</a></li>
-          <li><svg class="ico" aria-hidden="true"><use href="#i-fb"/></svg><a href="https://www.facebook.com/medhadentalcare" target="_blank" rel="noopener">facebook.com/medhadentalcare</a></li>
+      <div class="visit__copy reveal">
+        <p class="eyebrow eyebrow--gold">Visit the clinic</p>
+        <h2 id="visit-title" class="h2 h2--light">Ground floor, <em class="keep">S A Nivas.</em></h2>
+        <address class="visit__addr">57/85 S A Nivas, Ground Floor, Ponneth Temple Road,<br>Tagore Nagar, Giri Nagar, Kadavanthra,<br>Kochi, Kerala 682020</address>
+        <ul class="visit__list">
+          <li><span>Phone and WhatsApp</span><a href="tel:+918301079384">+91 83010 79384</a></li>
+          <li><span>Email</span><a href="mailto:medhadentalcare@gmail.com">medhadentalcare@gmail.com</a></li>
+          <li><span>Hours</span>Mon to Sat, 9:30 AM to 7 PM · Sunday closed</li>
         </ul>
-      </div>
-
-      <div class="hours reveal">
-        <div class="hours__top">
-          <h3 class="h3">Opening hours</h3>
-          <span class="status status--card" data-status>Mon to Sat, 9:30 AM to 7 PM</span>
-        </div>
-        <table class="hours__table">
-          <caption class="sr-only">Opening hours, India Standard Time</caption>
-          <tbody>
-            <tr data-day="1"><th scope="row">Monday</th><td>9:30 AM to 7:00 PM</td></tr>
-            <tr data-day="2"><th scope="row">Tuesday</th><td>9:30 AM to 7:00 PM</td></tr>
-            <tr data-day="3"><th scope="row">Wednesday</th><td>9:30 AM to 7:00 PM</td></tr>
-            <tr data-day="4"><th scope="row">Thursday</th><td>9:30 AM to 7:00 PM</td></tr>
-            <tr data-day="5"><th scope="row">Friday</th><td>9:30 AM to 7:00 PM</td></tr>
-            <tr data-day="6"><th scope="row">Saturday</th><td>9:30 AM to 7:00 PM</td></tr>
-            <tr data-day="0"><th scope="row">Sunday</th><td>Closed</td></tr>
-          </tbody>
-        </table>
-        <div class="map-art" aria-hidden="true">
-          <svg viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice" focusable="false">
-            <rect width="400" height="150" class="map__bg"/>
-            <path d="M-10 108 C 80 96, 150 120, 230 96 S 360 70, 420 82" class="map__road map__road--big"/>
-            <path d="M120 -10 C 128 40, 150 80, 168 160" class="map__road"/>
-            <path d="M268 -10 C 262 50, 280 100, 300 160" class="map__road"/>
-            <path d="M-10 40 C 60 46, 140 30, 220 44 S 340 38, 420 30" class="map__road"/>
-            <circle cx="214" cy="98" r="22" class="map__halo"/>
-            <circle cx="214" cy="98" r="8" class="map__pin"/>
-          </svg>
-          <span class="map-art__label">S A Nivas, Kadavanthra</span>
+        <div class="visit__btns">
+          <a class="btn btn--gold" href="https://www.google.com/maps/search/?api=1&amp;query=Medha%20Dental%20Care%2C%20Ponneth%20Temple%20Road%2C%20Kadavanthra%2C%20Kochi%20682020" target="_blank" rel="noopener">Open in Google Maps</a>
+          <a class="btn btn--ghost-light" href="https://wa.me/918301079384?text=Hello%2C%20could%20you%20share%20directions%20to%20Medha%20Dental%20Care%3F" target="_blank" rel="noopener">Ask for directions</a>
         </div>
       </div>
+      <figure class="visit__photo reveal">
+        <picture><source type="image/webp" srcset="assets/img/reception-800.webp"><img src="assets/img/reception-800.jpg" width="800" height="532" alt="Reception desk at Medha Dental Care" loading="lazy" decoding="async"></picture>
+        <figcaption>Walk in to the reception on the ground floor. Our friendly reception staff take general and appointment enquiries.</figcaption>
+      </figure>
     </div>
   </section>
 
 </main>
 
-<footer class="footer">
-  <div class="wrap footer__grid">
-    <div>
-      <p class="footer__brand">Medha Dental Care</p>
-      <p>57/85, S A Nivas, Ground Floor, Ponneth Temple Road, Tagore Nagar, Giri Nagar, Kadavanthra, Kochi, Kerala 682020</p>
+<footer class="ftr">
+  <div class="wrap ftr__grid">
+    <div class="ftr__brand">
+      <span class="ftr__plate"><img src="assets/logo.png" width="252" height="98" alt="Medha Dental Care logo" loading="lazy"></span>
+      <p>Dr Vidhya's Medha Dental Care, a specialist dental clinic in Kadavanthra, Kochi.</p>
     </div>
     <div>
-      <p class="footer__h">Contact</p>
-      <p><a href="tel:+918301079384">+91 83010 79384</a><br><a href="mailto:medhadentalcare@gmail.com">medhadentalcare@gmail.com</a></p>
+      <h3 class="ftr__h">Clinic</h3>
+      <ul class="ftr__links"><li><a href="#treatments">Treatments</a></li><li><a href="#doctors">Doctors</a></li><li><a href="#hours">Hours</a></li><li><a href="#visit">Visit</a></li></ul>
     </div>
     <div>
-      <p class="footer__h">Hours</p>
-      <p>Monday to Saturday, 9:30 AM to 7:00 PM<br>Sunday closed</p>
+      <h3 class="ftr__h">Contact</h3>
+      <ul class="ftr__links"><li><a href="tel:+918301079384">+91 83010 79384</a></li><li><a href="mailto:medhadentalcare@gmail.com">medhadentalcare@gmail.com</a></li><li><a href="https://facebook.com/178892119134862" target="_blank" rel="noopener">Facebook</a></li></ul>
     </div>
   </div>
-  <div class="wrap footer__base">
+  <div class="wrap ftr__base">
     <p>Concept preview by Tayhami Labs · <a href="https://tayhamilabs.in" target="_blank" rel="noopener">tayhamilabs.in</a></p>
-    <p>Clinic photos are Medha Dental Care's own, from its current website. No patient photos are used.</p>
+    <p>Information on this page comes from the clinic's own website and listing.</p>
   </div>
 </footer>
 
+<!-- Mobile bottom bar -->
+<nav class="mbar" aria-label="Quick actions">
+  <a href="tel:+918301079384"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>Call</a>
+  <a href="https://wa.me/918301079384?text=Hello%20Medha%20Dental%20Care%2C%20I%20would%20like%20to%20book%20a%20visit." target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z"/></svg>WhatsApp</a>
+  <a class="mbar__book" href="#book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zm-2 8h14v10H5V10z"/></svg>Book</a>
+</nav>
+
 <!-- Treatment side sheet -->
 <div class="sheet" id="sheet" hidden>
-  <div class="sheet__backdrop" data-close></div>
-  <div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1">
-    <div class="sheet__bar">
-      <span class="sheet__no" id="sheet-no"></span>
-      <button type="button" class="sheet__close" data-close aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg><span>Close</span></button>
-    </div>
-    <div class="sheet__art" aria-hidden="true"><svg class="sheet__ico"><use id="sheet-ico" href="#c-care"/></svg></div>
-    <p class="sheet__cat" id="sheet-cat"></p>
-    <h3 class="sheet__title" id="sheet-title"></h3>
-    <p class="sheet__desc" id="sheet-desc"></p>
-    <div class="sheet__docs" id="sheet-docs"></div>
-    <p class="sheet__fine">A plain explanation for general information. The doctor will advise what suits you after an examination.</p>
-    <div class="sheet__ctas">
-      <button type="button" class="btn btn--accent" id="sheet-book"><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg>Book this treatment</button>
-      <a class="btn btn--line" id="sheet-wa" href="https://wa.me/918301079384" target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>Ask on WhatsApp</a>
+  <div class="sheet__scrim" data-close></div>
+  <div class="sheet__panel" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <button class="sheet__close round" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="sheet__pic" id="sheet-pic"></div>
+    <div class="sheet__body">
+      <p class="eyebrow">Treatment at Medha</p>
+      <h2 class="h2" id="sheet-title">Treatment</h2>
+      <div class="sheet__text" id="sheet-text"></div>
+      <div class="sheet__btns">
+        <a class="btn btn--brand" id="sheet-wa" href="https://wa.me/918301079384" target="_blank" rel="noopener">Ask about this on WhatsApp</a>
+        <button class="btn btn--line" type="button" id="sheet-book">Book this</button>
+      </div>
     </div>
   </div>
 </div>
 
 <!-- AI receptionist demo -->
-<div class="chat" id="chat">
-  <button type="button" class="chat__fab" id="chat-fab" aria-expanded="false" aria-controls="chat-panel"><svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg><span>Ask the clinic</span></button>
-  <div class="chat__panel" id="chat-panel" role="dialog" aria-label="AI receptionist demo" hidden>
-    <div class="chat__head">
-      <div><p class="chat__title">Medha front desk</p><p class="chat__demo">Demo of an AI receptionist Tayhami Labs can set up for you</p></div>
-      <button type="button" class="chat__x" id="chat-x" aria-label="Close chat"><svg class="ico" aria-hidden="true"><use href="#i-close"/></svg></button>
+<div class="ai" id="ai">
+  <button class="ai__fab" id="ai-fab" type="button" aria-expanded="false" aria-controls="ai-panel" aria-label="Ask Medha, AI receptionist demo"><span class="ai__dot"></span><span class="ai__lbl">Ask Medha</span> <small>demo</small></button>
+  <div class="ai__panel" id="ai-panel" role="dialog" aria-label="AI receptionist demo" hidden>
+    <div class="ai__head">
+      <div><strong>Medha reception</strong><span>Demo of an AI receptionist Tayhami Labs can set up for you</span></div>
+      <button class="ai__x" type="button" id="ai-x" aria-label="Close the demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-    <div class="chat__log" id="chat-log" aria-live="polite">
-      <div class="msg msg--bot">Hello! I can answer questions about Medha Dental Care's timings, location, doctors and treatments.</div>
+    <div class="ai__log" id="ai-log" aria-live="polite"></div>
+    <div class="ai__qs" id="ai-qs">
+      <button type="button" data-q="hours">Are you open today?</button>
+      <button type="button" data-q="where">Where is the clinic?</button>
+      <button type="button" data-q="doctors">Who are the doctors?</button>
+      <button type="button" data-q="implants">Do you do implants?</button>
+      <button type="button" data-q="kids">Do you see children?</button>
+      <button type="button" data-q="book">How do I book?</button>
     </div>
-    <div class="chat__quick" id="chat-quick">
-      <button type="button" data-q="What are your timings?">Timings</button>
-      <button type="button" data-q="Where is the clinic?">Location</button>
-      <button type="button" data-q="Which doctors are there?">Doctors</button>
-      <button type="button" data-q="How do I book?">Booking</button>
-    </div>
-    <form class="chat__form" id="chat-form">
-      <label class="sr-only" for="chat-in">Your question</label>
-      <input id="chat-in" autocomplete="off" placeholder="Ask a question">
-      <button type="submit" aria-label="Send"><svg class="ico" aria-hidden="true"><use href="#i-send"/></svg></button>
-    </form>
+    <p class="ai__foot">Scripted and offline. Answers come only from the clinic's published facts.</p>
   </div>
 </div>
-
-<!-- Mobile bottom bar -->
-<nav class="bbar" aria-label="Quick actions">
-  <a href="tel:+918301079384"><svg class="ico" aria-hidden="true"><use href="#i-phone"/></svg>Call</a>
-  <a href="https://wa.me/918301079384?text=Hello%20Medha%20Dental%20Care%2C%20I%20would%20like%20to%20book%20an%20appointment." target="_blank" rel="noopener"><svg class="ico" aria-hidden="true"><use href="#i-wa"/></svg>WhatsApp</a>
-  <a class="bbar__book" href="#book"><svg class="ico" aria-hidden="true"><use href="#i-cal"/></svg>Book</a>
-</nav>
 
 <script src="app.js" defer></script>
 </body>
