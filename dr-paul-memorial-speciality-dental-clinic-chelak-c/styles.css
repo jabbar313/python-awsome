@@ -572,3 +572,9 @@ em { font-style: italic; color: var(--red-ink); }
 @media (prefers-reduced-motion: reduce) {
   .tx-card.is-opening .tx-card__media::after, .tx-card.is-opening .tx-card__media img { animation: none; }
 }
+
+/* Their own logo (King, 30 Dec): their wordmark file, on its own white ground as a neat tile */
+.brand__logo{height:50px;width:auto;flex:none;display:block;box-sizing:border-box;padding:4px 8px;background:#fff;border-radius:8px;box-shadow:0 0 0 1px rgba(35,26,27,.08)}
+@media (max-width:600px){.brand__logo{height:42px;padding:3px 6px}.brand__txt{display:none}}
+.foot-logo-tile{display:inline-block;background:#FFFFFF;border-radius:12px;padding:10px 14px;margin-bottom:18px}
+.site-foot__logo{height:52px;width:auto;display:block}
