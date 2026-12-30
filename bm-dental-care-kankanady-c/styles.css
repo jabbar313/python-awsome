@@ -151,18 +151,21 @@ p { margin: 0; }
 .treatments { background-color: var(--indigo-900); background-image: radial-gradient(900px 500px at 85% 0%, rgba(142, 211, 242, .16), transparent 60%), linear-gradient(160deg, var(--indigo-deep) 0%, var(--indigo-900) 100%); color: #fff; padding-bottom: 96px; }
 .treatments h2 { color: #fff; }
 .treatments .section-lead { color: #C9CCEB; }
-.car-track { --pad: max(24px, calc((100% - 1200px) / 2)); display: flex; gap: 24px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding: 8px var(--pad) 40px; scroll-padding-inline: var(--pad); scrollbar-width: thin; scrollbar-color: var(--sky-light) transparent; }
+.car-track { --pad: max(24px, calc((100% - 1200px) / 2)); container-type: inline-size; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--pad); scrollbar-width: thin; scrollbar-color: var(--sky-light) transparent; }
+.car-rail { position: relative; display: flex; gap: 24px; width: max-content; padding: 8px var(--pad) 40px; }
 .car-track { --fade: linear-gradient(90deg, transparent 0, rgba(0, 0, 0, .08) calc(var(--pad) * .6), #000 var(--pad), #000 calc(100% - var(--pad)), transparent 100%); -webkit-mask-image: var(--fade); mask-image: var(--fade); }
 .car-track:focus-visible { outline-offset: -4px; border-radius: 24px; }
 .is-enhanced .car-track { scrollbar-width: none; cursor: grab; }
 .is-enhanced .car-track::-webkit-scrollbar { display: none; }
 .car-track.is-dragging { scroll-snap-type: none; cursor: grabbing; user-select: none; }
-.slide { flex: 0 0 min(820px, 80%); scroll-snap-align: start; }
+.slide { flex: 0 0 min(820px, 80cqw); scroll-snap-align: start; }
 .slide:last-child { scroll-snap-align: end; }
 .slide-card { height: 100%; display: grid; grid-template-columns: 1.1fr .9fr; padding: 10px; border-radius: 32px; background: #fff; box-shadow: 0 40px 60px -40px rgba(0, 0, 0, .6); transition: transform .7s var(--ease); }
-.slide-pic { position: relative; overflow: hidden; aspect-ratio: 4 / 3; border-radius: 24px; background-color: var(--indigo); background-image: radial-gradient(circle at 78% 18%, rgba(142, 211, 242, .3), transparent 55%), linear-gradient(145deg, #4A4DAA 0%, var(--indigo) 50%, #2A2C70 100%); }
-.slide-pic svg { position: absolute; inset: 6% 4%; width: 92%; height: 88%; }
-.slide-num { position: absolute; left: 22px; top: 18px; font: 400 15px/1 var(--serif); letter-spacing: .1em; color: #fff; }
+/* 3D pictures (STD-29DEC): soft renders on the brand-blue disc, never line art */
+.slide-pic { position: relative; overflow: hidden; aspect-ratio: 4 / 3; border-radius: 24px; background: linear-gradient(160deg, #F4F8FC, var(--sky-50)); }
+.slide-pic picture, .slide-pic img { display: block; width: 100%; height: 100%; }
+.slide-pic img { object-fit: cover; }
+.slide-num { position: absolute; z-index: 1; left: 16px; top: 14px; padding: 7px 11px 6px; border-radius: 999px; background: rgba(255, 255, 255, .88); font: 400 14px/1 var(--serif); letter-spacing: .1em; color: var(--indigo); box-shadow: 0 6px 16px -10px rgba(35, 36, 94, .5); }
 .slide-cap { display: flex; flex-direction: column; justify-content: center; padding: 32px 36px 32px 40px; }
 .slide-cap::before { content: ""; width: 44px; height: 4px; border-radius: 4px; background: var(--sky); margin-bottom: 24px; }
 .slide-cap h3 { font-size: clamp(26px, 2.6vw, 36px); color: var(--indigo-900); letter-spacing: -.01em; }
@@ -170,12 +173,6 @@ p { margin: 0; }
 .slide-cap .text-link { margin-top: 22px; }
 @media (hover: hover) { .slide:hover .slide-card { transform: translateY(-4px); } }
 
-/* line art */
-.ill { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.ill path, .ill circle, .ill use { vector-effect: non-scaling-stroke; }
-.ill .ill-soft { stroke: rgba(255, 255, 255, .55); }
-.ill .ill-sky { stroke: var(--sky-light); stroke-width: 2.6; }
-.ill .ill-dash { stroke: rgba(142, 211, 242, .55); stroke-dasharray: 2 9; }
 
 .car-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
 .car-controls[hidden], .strip-buttons[hidden] { display: none; }
@@ -200,11 +197,14 @@ p { margin: 0; }
 .tile:hover { border-color: var(--indigo-100); box-shadow: var(--shadow); }
 .tile.is-open { border-color: var(--indigo); box-shadow: 0 34px 60px -38px rgba(35, 36, 94, .6); }
 .tile-h { font: inherit; flex: 1 0 auto; display: flex; }
-.tile-btn { flex: 1; align-content: start; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "ico plus" "title title" "line line"; gap: 0; width: 100%; padding: 20px 20px 22px; text-align: left; background: none; border: 0; cursor: pointer; color: inherit; font: inherit; }
-.tile-ico { grid-area: ico; display: block; width: 92px; height: 72px; border-radius: 16px; background: linear-gradient(145deg, #4A4DAA, var(--indigo) 55%, #2A2C70); padding: 6px; margin-bottom: 18px; }
-.tile-ico svg { width: 100%; height: 100%; }
-.tile-ico .ill { stroke-width: 1.6; }
-.tile-plus { grid-area: plus; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--indigo-50); color: var(--indigo); transition: transform .55s var(--ease), background-color .4s var(--ease), color .4s var(--ease); }
+.tile-btn { flex: 1; align-content: start; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "ico ico" "title plus" "line line"; gap: 0 12px; width: 100%; padding: 20px 20px 22px; text-align: left; background: none; border: 0; cursor: pointer; color: inherit; font: inherit; }
+.tile-ico { grid-area: ico; position: relative; display: block; overflow: hidden; aspect-ratio: 3 / 2; border-radius: 16px; background: linear-gradient(160deg, #F4F8FC, var(--sky-50)); margin-bottom: 16px; }
+.tile-ico picture, .tile-ico img { display: block; width: 100%; height: 100%; }
+.tile-ico img { object-fit: cover; }
+/* Slow opener (STD-29DEC): app.js adds this curtain and lifts it with the Web Animations API. Its resting place is
+   above the picture, so with JS off, reduced motion or after the opener the picture is always fully visible. */
+.tile-curtain { position: absolute; left: 0; right: 0; top: 0; height: 140%; background: linear-gradient(180deg, #DDEBF8 0%, var(--sky-50) 70%, rgba(234, 246, 253, 0) 100%); transform: translateY(-101%); pointer-events: none; }
+.tile-plus { grid-area: plus; align-self: start; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--indigo-50); color: var(--indigo); transition: transform .55s var(--ease), background-color .4s var(--ease), color .4s var(--ease); }
 .tile.is-open .tile-plus { transform: rotate(45deg); background: var(--indigo); color: #fff; }
 .tile-title { grid-area: title; font: 400 21px/1.25 var(--serif); color: var(--indigo-900); }
 .tile-line { grid-area: line; margin-top: 6px; font-size: 15px; color: var(--muted); }
@@ -220,7 +220,7 @@ p { margin: 0; }
 /* Open tile on tablets and desktops: full row, the tile's own card on the left, the explanation on the right */
 .tile.is-wide { grid-column: 1 / -1; display: grid; grid-template-columns: var(--tile-col) minmax(0, 1fr); align-items: start; }
 .tile.is-wide .tile-h { align-self: stretch; }
-.tile.is-wide .tile-plus { position: absolute; top: 20px; right: 20px; }
+.tile.is-wide .tile-plus { position: absolute; top: 20px; right: 20px; grid-area: auto; } /* the open tile is a grid with no "plus" area: without grid-area auto the close button was placed below the tile and clipped */
 .tile.is-wide .tile-more { align-self: start; }
 .tile.is-wide .tile-inner { padding: 0 84px 0 12px; }
 .tile.is-wide.is-open .tile-inner { padding-top: 24px; padding-bottom: 26px; }
@@ -252,7 +252,8 @@ p { margin: 0; }
 .clinic { background: var(--indigo-50); }
 .clinic .car-btn { border-color: var(--indigo); color: var(--indigo); }
 .clinic .car-btn:hover { background: var(--indigo); color: #fff; }
-.strip { --pad: max(24px, calc((100% - 1200px) / 2)); display: flex; gap: 20px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 6px var(--pad) 26px; scroll-padding-inline: var(--pad); scrollbar-width: thin; scrollbar-color: var(--indigo) transparent; }
+.strip { --pad: max(24px, calc((100% - 1200px) / 2)); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--pad); scrollbar-width: thin; scrollbar-color: var(--indigo) transparent; }
+.strip-rail { position: relative; display: flex; gap: 20px; width: max-content; padding: 6px var(--pad) 26px; }
 .strip:focus-visible { outline-offset: -4px; }
 .shot { flex: 0 0 auto; height: clamp(320px, 34vw, 460px); aspect-ratio: 4 / 5; margin: 0; scroll-snap-align: start; display: flex; flex-direction: column; }
 .shot-wide { aspect-ratio: 4 / 3.4; }
@@ -426,7 +427,7 @@ html:not(.js) .chat, html:not(.js) [data-chat-open] { display: none; }
   .doctor-grid { gap: 48px; }
   .doctor-photos { max-width: 520px; }
   .faq-grid { gap: 28px; }
-  .slide { flex-basis: 86%; }
+  .slide { flex-basis: 86cqw; }
   .slide-card { grid-template-columns: 1fr; }
   .slide-cap { padding: 24px 22px 26px; }
 }
@@ -461,8 +462,9 @@ html:not(.js) .chat, html:not(.js) [data-chat-open] { display: none; }
   .hero-facts span { font-size: 13px; }
   .info-card { border-radius: 26px; padding: 8px; }
   .info-body { padding: 12px 12px 10px; }
-  .car-track { --pad: 18px; gap: 14px; padding-bottom: 30px; }
-  .slide { flex-basis: 88%; }
+  .car-track { --pad: 18px; }
+  .car-rail { gap: 14px; padding-bottom: 30px; }
+  .slide { flex-basis: 88cqw; }
   .slide-card { border-radius: 26px; padding: 8px; }
   .slide-pic { border-radius: 20px; }
   .slide-cap { padding: 20px 14px 18px; }
@@ -477,14 +479,16 @@ html:not(.js) .chat, html:not(.js) [data-chat-open] { display: none; }
   .car-dot[aria-current="true"]::before { width: 26px; }
   .tiles { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .tile-btn { grid-template-columns: auto 1fr auto; grid-template-areas: "ico title plus" "ico line plus"; column-gap: 14px; align-items: center; padding: 14px 14px 14px 14px; }
-  .tile-ico { width: 64px; height: 52px; margin: 0; border-radius: 13px; padding: 4px; }
+  .tile-ico { width: 84px; height: 56px; margin: 0; border-radius: 13px; }
+  .tile-plus { align-self: center; }
   .tile-title { font-size: 18px; }
   .tile-line { margin-top: 2px; font-size: 14px; }
   .tile-inner { padding: 0 16px 18px; }
   .doctor-photos { padding-right: 36px; padding-bottom: 44px; }
   .doctor-lead { font-size: 19px; }
   .facts { grid-template-columns: 1fr; }
-  .strip { --pad: 18px; gap: 14px; }
+  .strip { --pad: 18px; }
+  .strip-rail { gap: 14px; }
   .shot { height: 340px; }
   .card { padding: 22px; border-radius: 24px; }
   .booker { padding: 22px 18px; }
@@ -519,4 +523,35 @@ html:not(.js) .chat, html:not(.js) [data-chat-open] { display: none; }
   .hero-ctas { margin-top: 16px; gap: 22px; } /* the Call button then starts behind the bar, not as a sliver above it */
   .hero-facts strong { font-size: 24px; }
   .opts { grid-template-columns: 1fr; }
+}
+
+/* ---------- STD-29DEC: scroll-linked strips ----------
+   app.js adds .is-pinned only with JS on and motion allowed. The section is made as tall as the pin plus the rail's
+   travel; the pin sticks under the header and the page scroll moves the rail with translate3d (down = forward,
+   up = back). Swipe, drag and the buttons move the page, so the rail and the page always agree. Without .is-pinned
+   (no JS, reduced motion) both rows stay the plain swipeable snap rows above. */
+.is-pinned { padding-block: 0; }
+.is-pinned > .pin { position: sticky; top: var(--pin-top, calc(var(--bar-h) + var(--head-h))); min-height: calc(100vh - var(--bar-h) - var(--head-h)); display: flex; flex-direction: column; justify-content: center; padding-block: 28px; }
+.is-pinned .car-track, .is-pinned .strip { overflow: hidden; overflow: clip; scroll-snap-type: none; touch-action: pan-y; cursor: grab; }
+.is-pinned .car-rail, .is-pinned .strip-rail { will-change: transform; }
+.is-pinned .section-head-row { margin-bottom: 26px; }
+.is-pinned .car-toggle { display: none; }
+.is-pinned .slide { flex-basis: min(820px, 80cqw, calc((100vh - var(--bar-h) - var(--head-h) - 330px) * 2.4)); }
+.is-pinned .shot { height: min(clamp(320px, 34vw, 460px), calc(100vh - var(--bar-h) - var(--head-h) - 260px)); }
+@media (hover: hover) { .is-pinned .slide:hover .slide-card { transform: none; } }
+@media (max-width: 960px) {
+  .is-pinned .slide { flex-basis: 86cqw; }
+}
+@media (max-width: 760px) {
+  .is-pinned > .pin { min-height: calc(100vh - var(--bar-h) - var(--head-h)); min-height: calc(100svh - var(--bar-h) - var(--head-h)); padding: 14px 0 84px; }
+  .is-pinned .section-head-row { margin-bottom: 16px; }
+  .is-pinned .eyebrow { margin-bottom: 10px; }
+  .treatments.is-pinned h2 { font-size: 28px; }
+  .treatments.is-pinned .section-lead { display: none; }
+  .is-pinned .slide { flex-basis: 88cqw; }
+  .is-pinned .slide-pic { aspect-ratio: 16 / 10; }
+  .is-pinned .car-rail { padding-bottom: 20px; }
+  .treatments.is-pinned .car-controls { flex-wrap: nowrap; justify-content: space-between; }
+  .treatments.is-pinned .car-dots, .treatments.is-pinned .car-buttons { width: auto; }
+  .is-pinned .shot { height: min(340px, calc(100svh - var(--bar-h) - var(--head-h) - 330px)); }
 }

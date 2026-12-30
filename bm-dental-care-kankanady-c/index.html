@@ -23,67 +23,6 @@
   <svg class="sprite" aria-hidden="true" focusable="false">
     <defs>
       <linearGradient id="g-panel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4A4DAA"/><stop offset=".55" stop-color="#3E4095"/><stop offset="1" stop-color="#2A2C70"/></linearGradient>
-      <symbol id="tooth" viewBox="0 0 32 32"><path vector-effect="non-scaling-stroke" d="M10.5 4.5c-3.3 0-5.5 2.6-5.5 6.2 0 2.9 1 4.8 1.9 6.8 1.2 2.7 1.4 9.6 3.8 9.6 2.2 0 2.1-6.4 5.3-6.4s3.1 6.4 5.3 6.4c2.4 0 2.6-6.9 3.8-9.6.9-2 1.9-3.9 1.9-6.8 0-3.6-2.2-6.2-5.5-6.2-2.4 0-3.4 1.3-5.5 1.3s-3.1-1.3-5.5-1.3Z"/></symbol>
-      <symbol id="spark" viewBox="0 0 20 20"><path vector-effect="non-scaling-stroke" d="M10 1v18M1 10h18M4 4l12 12M16 4 4 16" stroke-width="0"/><path vector-effect="non-scaling-stroke" d="M10 2c.6 4.6 3.4 7.4 8 8-4.6.6-7.4 3.4-8 8-.6-4.6-3.4-7.4-8-8 4.6-.6 7.4-3.4 8-8Z"/></symbol>
-
-      <symbol id="ill-general" viewBox="0 0 400 300"><g class="ill">
-        <use href="#tooth" x="110" y="50" width="150" height="150"/>
-        <path class="ill-soft" d="M150 92c4-14 14-21 27-22"/>
-        <circle cx="285" cy="112" r="30"/><circle class="ill-soft" cx="285" cy="112" r="20"/>
-        <path d="M264 133 196 236"/>
-        <path class="ill-dash" d="M70 250h260"/>
-        <use href="#spark" x="300" y="180" width="26" height="26"/><use href="#spark" x="84" y="74" width="18" height="18"/>
-      </g></symbol>
-      <symbol id="ill-root" viewBox="0 0 400 300"><g class="ill">
-        <use href="#tooth" x="100" y="20" width="200" height="200"/>
-        <path class="ill-soft" d="M176 96c0-14 10-22 24-22s24 8 24 22c0 10-8 16-24 16s-24-6-24-16Z"/>
-        <path class="ill-sky" d="M184 110c-6 24-12 48-16 78M216 110c6 24 12 48 16 78"/>
-        <path class="ill-dash" d="M60 262h280"/>
-      </g></symbol>
-      <symbol id="ill-implant" viewBox="0 0 400 300"><g class="ill">
-        <path d="M150 64c-18 0-30 13-30 33 0 12 4 21 8 29h144c4-8 8-17 8-29 0-20-12-33-30-33-13 0-19 7-30 7s-17-7-30-7Z"/>
-        <path class="ill-soft" d="M146 88c3-8 9-12 17-12"/>
-        <path d="M178 140h44l-6 112h-32Z"/>
-        <path class="ill-sky" d="M172 160h56M174 182h52M176 204h48M178 226h44"/>
-        <path class="ill-dash" d="M70 140h260"/>
-      </g></symbol>
-      <symbol id="ill-crowns" viewBox="0 0 400 300"><g class="ill">
-        <use href="#tooth" x="56" y="78" width="104" height="104"/>
-        <use href="#tooth" x="148" y="78" width="104" height="104"/>
-        <use href="#tooth" x="240" y="78" width="104" height="104"/>
-        <path class="ill-sky" d="M84 104h232"/>
-        <path class="ill-soft" d="M166 98c2-8 7-12 14-13"/>
-        <path class="ill-dash" d="M60 236h280"/>
-      </g></symbol>
-      <symbol id="ill-cosmetic" viewBox="0 0 400 300"><g class="ill">
-        <use href="#tooth" x="120" y="44" width="160" height="160"/>
-        <path class="ill-soft" d="M160 88c4-14 14-21 27-22"/>
-        <use href="#spark" x="276" y="56" width="40" height="40"/><use href="#spark" x="306" y="118" width="22" height="22"/><use href="#spark" x="86" y="150" width="26" height="26"/>
-        <path class="ill-sky" d="M118 238h24v28h-24ZM154 238h24v28h-24ZM190 238h24v28h-24ZM226 238h24v28h-24ZM262 238h24v28h-24Z"/>
-      </g></symbol>
-      <symbol id="ill-children" viewBox="0 0 400 300"><g class="ill">
-        <use href="#tooth" x="84" y="64" width="150" height="150"/>
-        <use href="#tooth" x="224" y="122" width="92" height="92"/>
-        <path class="ill-sky" d="M136 124c8 10 30 10 38 0"/>
-        <circle class="ill-sky" cx="140" cy="104" r="2"/><circle class="ill-sky" cx="170" cy="104" r="2"/>
-        <use href="#spark" x="286" y="70" width="30" height="30"/>
-        <path class="ill-dash" d="M60 250h280"/>
-      </g></symbol>
-      <symbol id="ill-extraction" viewBox="0 0 400 300"><g class="ill">
-        <use href="#tooth" x="130" y="40" width="140" height="140"/>
-        <path class="ill-soft" d="M166 78c3-12 12-18 23-19"/>
-        <path class="ill-sky" d="M320 170V64M300 86l20-22 20 22"/>
-        <path d="M70 226c40-18 80-18 130 0s90 18 130 0"/>
-        <path class="ill-dash" d="M70 256h260"/>
-      </g></symbol>
-      <symbol id="ill-emergency" viewBox="0 0 400 300"><g class="ill">
-        <use href="#tooth" x="80" y="54" width="160" height="160"/>
-        <path class="ill-soft" d="M120 98c4-14 14-21 27-22"/>
-        <circle cx="290" cy="122" r="44"/>
-        <path class="ill-sky" d="M290 98v48M266 122h48"/>
-        <path class="ill-dash" d="M60 254h280"/>
-        <path class="ill-sky" d="M150 120l-14 30h22l-12 30"/>
-      </g></symbol>
 
       <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2.2a9.7 9.7 0 0 0-8.4 14.6L2.3 21.7l5-1.3A9.7 9.7 0 1 0 12 2.2Zm0 17.7c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9Zm4.4-6c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.8.9c-.1.2-.3.2-.5.1-.2-.1-1-.4-2-1.2-.7-.6-1.2-1.4-1.3-1.7-.1-.2 0-.4.1-.5l.4-.4.2-.4v-.4l-.8-1.8c-.2-.5-.4-.4-.5-.4h-.5c-.2 0-.4.1-.7.3-.2.2-.9.9-.9 2.2s.9 2.6 1.1 2.7c.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1l-.4-.3Z"/></symbol>
       <symbol id="i-phone" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M5.2 3.5h3l1.5 4-2 1.3a11 11 0 0 0 7.5 7.5l1.3-2 4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 3.2 5.7a2 2 0 0 1 2-2.2Z"/></symbol>
@@ -200,62 +139,65 @@
 
     <!-- TREATMENTS: horizontal slides -->
     <section class="section treatments" id="treatments" role="region" aria-roledescription="carousel" aria-label="Treatments" data-carousel>
+      <div class="pin">
       <div class="wrap section-head-row">
         <div>
           <p class="eyebrow eyebrow-light" data-reveal>Treatments</p>
           <h2 data-reveal="80">Everything your family needs, under one roof</h2>
         </div>
-        <p class="section-lead" data-reveal="160">Swipe through the eight treatments at BM Dental Care. Open any of them below to read what it involves.</p>
+        <p class="section-lead" data-reveal="160">Scroll or swipe through the eight treatments at BM Dental Care. Open any of them below to read what it involves.</p>
       </div>
 
       <div class="car-track" tabindex="0" role="group" aria-label="Treatment slides">
+        <div class="car-rail">
         <div class="slide" role="group" aria-roledescription="slide" aria-label="General dentistry">
           <div class="slide-card">
-            <div class="slide-pic"><span class="slide-num">01</span><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false"><use href="#ill-general"/></svg></div>
+            <div class="slide-pic"><span class="slide-num">01</span><picture><source srcset="assets/3d/general.webp" type="image/webp"><img src="assets/3d/general.jpg" width="800" height="533" loading="lazy" decoding="async" alt="A soft 3D render of a white molar with a small blue filling on a blue disc"></picture></div>
             <div class="slide-cap"><h3>General dentistry</h3><p>Check-ups, cleaning and fillings to keep teeth healthy.</p><a class="text-link" href="#tile-general">What it involves <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
           </div>
         </div>
         <div class="slide" role="group" aria-roledescription="slide" aria-label="Root canal treatment">
           <div class="slide-card">
-            <div class="slide-pic"><span class="slide-num">02</span><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false"><use href="#ill-root"/></svg></div>
+            <div class="slide-pic"><span class="slide-num">02</span><picture><source srcset="assets/3d/root-canal.webp" type="image/webp"><img src="assets/3d/root-canal.jpg" width="800" height="533" loading="lazy" decoding="async" alt="A soft 3D render of a see-through tooth showing its inner pulp and roots on a blue disc"></picture></div>
             <div class="slide-cap"><h3>Root canal treatment</h3><p>Cleans out an infected tooth so you can keep it.</p><a class="text-link" href="#tile-root">What it involves <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
           </div>
         </div>
         <div class="slide" role="group" aria-roledescription="slide" aria-label="Dental implants">
           <div class="slide-card">
-            <div class="slide-pic"><span class="slide-num">03</span><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false"><use href="#ill-implant"/></svg></div>
+            <div class="slide-pic"><span class="slide-num">03</span><picture><source srcset="assets/3d/implants.webp" type="image/webp"><img src="assets/3d/implants.jpg" width="800" height="533" loading="lazy" decoding="async" alt="A soft 3D render of a dental implant post with a white crown above it on a blue disc"></picture></div>
             <div class="slide-cap"><h3>Dental implants</h3><p>A fixed, long-term replacement for a missing tooth.</p><a class="text-link" href="#tile-implant">What it involves <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
           </div>
         </div>
         <div class="slide" role="group" aria-roledescription="slide" aria-label="Crowns and bridges">
           <div class="slide-card">
-            <div class="slide-pic"><span class="slide-num">04</span><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false"><use href="#ill-crowns"/></svg></div>
+            <div class="slide-pic"><span class="slide-num">04</span><picture><source srcset="assets/3d/crowns-bridges.webp" type="image/webp"><img src="assets/3d/crowns-bridges.jpg" width="800" height="533" loading="lazy" decoding="async" alt="A soft 3D render of a white three-tooth dental bridge on a blue disc"></picture></div>
             <div class="slide-cap"><h3>Crowns &amp; bridges</h3><p>Custom caps for weak teeth and bridges for gaps.</p><a class="text-link" href="#tile-crowns">What it involves <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
           </div>
         </div>
         <div class="slide" role="group" aria-roledescription="slide" aria-label="Cosmetic dentistry">
           <div class="slide-card">
-            <div class="slide-pic"><span class="slide-num">05</span><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false"><use href="#ill-cosmetic"/></svg></div>
+            <div class="slide-pic"><span class="slide-num">05</span><picture><source srcset="assets/3d/cosmetic.webp" type="image/webp"><img src="assets/3d/cosmetic.jpg" width="800" height="533" loading="lazy" decoding="async" alt="A soft 3D render of a gleaming white front tooth on a blue disc"></picture></div>
             <div class="slide-cap"><h3>Cosmetic dentistry</h3><p>Teeth whitening, veneers and smile makeovers.</p><a class="text-link" href="#tile-cosmetic">What it involves <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
           </div>
         </div>
         <div class="slide" role="group" aria-roledescription="slide" aria-label="Children's dentistry">
           <div class="slide-card">
-            <div class="slide-pic"><span class="slide-num">06</span><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false"><use href="#ill-children"/></svg></div>
+            <div class="slide-pic"><span class="slide-num">06</span><picture><source srcset="assets/3d/children.webp" type="image/webp"><img src="assets/3d/children.jpg" width="800" height="533" loading="lazy" decoding="async" alt="A soft 3D render of a small white baby tooth beside a blue toothbrush on a blue disc"></picture></div>
             <div class="slide-cap"><h3>Children's dentistry</h3><p>Gentle care from the first tooth to the teenage years.</p><a class="text-link" href="#tile-children">What it involves <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
           </div>
         </div>
         <div class="slide" role="group" aria-roledescription="slide" aria-label="Tooth extraction">
           <div class="slide-card">
-            <div class="slide-pic"><span class="slide-num">07</span><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false"><use href="#ill-extraction"/></svg></div>
+            <div class="slide-pic"><span class="slide-num">07</span><picture><source srcset="assets/3d/extraction.webp" type="image/webp"><img src="assets/3d/extraction.jpg" width="800" height="533" loading="lazy" decoding="async" alt="A soft 3D render of a white tooth lifting off a blue disc with an upward arrow"></picture></div>
             <div class="slide-cap"><h3>Tooth extraction</h3><p>Careful removal when a tooth cannot be saved.</p><a class="text-link" href="#tile-extraction">What it involves <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
           </div>
         </div>
         <div class="slide" role="group" aria-roledescription="slide" aria-label="Emergency dental care">
           <div class="slide-card">
-            <div class="slide-pic"><span class="slide-num">08</span><svg viewBox="0 0 400 300" aria-hidden="true" focusable="false"><use href="#ill-emergency"/></svg></div>
+            <div class="slide-pic"><span class="slide-num">08</span><picture><source srcset="assets/3d/emergency.webp" type="image/webp"><img src="assets/3d/emergency.jpg" width="800" height="533" loading="lazy" decoding="async" alt="A soft 3D render of a glossy white molar on a blue disc"></picture></div>
             <div class="slide-cap"><h3>Emergency dental care</h3><p>Quick help for sudden pain, a broken tooth or an infection.</p><a class="text-link" href="#tile-emergency">What it involves <svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
           </div>
+        </div>
         </div>
       </div>
 
@@ -277,6 +219,7 @@
         </div>
       </div>
       <p class="sr-only car-status" aria-live="polite" aria-atomic="true"></p>
+      </div>
     </section>
 
     <!-- TREATMENT TILES: slow opening -->
@@ -289,7 +232,7 @@
         </div>
         <div class="tiles" data-tiles>
           <article class="tile" id="tile-general">
-            <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="true" aria-controls="tx-general"><span class="tile-ico"><svg viewBox="40 20 320 260" aria-hidden="true" focusable="false"><use href="#ill-general"/></svg></span><span class="tile-title">General dentistry</span><span class="tile-line">Check-ups, cleaning and fillings</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
+            <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="true" aria-controls="tx-general"><span class="tile-ico"><picture><source srcset="assets/3d/general.webp" type="image/webp"><img src="assets/3d/general.jpg" width="800" height="533" loading="lazy" decoding="async" alt=""></picture></span><span class="tile-title">General dentistry</span><span class="tile-line">Check-ups, cleaning and fillings</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
             <div class="tile-more" id="tx-general"><div class="tile-inner">
               <p>Regular check-ups, teeth cleaning and fillings. The aim is to spot problems early and keep your teeth healthy for the long term.</p>
               <p class="tile-who"><strong>Who:</strong> Dr. Mohammed Rihal B.M, Dental Surgeon</p>
@@ -297,7 +240,7 @@
             </div></div>
           </article>
           <article class="tile" id="tile-root">
-            <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="true" aria-controls="tx-root"><span class="tile-ico"><svg viewBox="40 0 320 280" aria-hidden="true" focusable="false"><use href="#ill-root"/></svg></span><span class="tile-title">Root canal treatment</span><span class="tile-line">Saves an infected tooth</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
+            <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="true" aria-controls="tx-root"><span class="tile-ico"><picture><source srcset="assets/3d/root-canal.webp" type="image/webp"><img src="assets/3d/root-canal.jpg" width="800" height="533" loading="lazy" decoding="async" alt=""></picture></span><span class="tile-title">Root canal treatment</span><span class="tile-line">Saves an infected tooth</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
             <div class="tile-more" id="tx-root"><div class="tile-inner">
               <p>When the soft pulp inside a tooth becomes infected through deep decay or a crack, the infected tissue is cleaned out and the tooth is sealed. The aim is to keep your natural tooth.</p>
               <p class="tile-who"><strong>Who:</strong> Dr. Mohammed Rihal B.M, Dental Surgeon</p>
@@ -305,7 +248,7 @@
             </div></div>
           </article>
           <article class="tile" id="tile-implant">
-            <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="true" aria-controls="tx-implant"><span class="tile-ico"><svg viewBox="40 20 320 260" aria-hidden="true" focusable="false"><use href="#ill-implant"/></svg></span><span class="tile-title">Dental implants</span><span class="tile-line">Replaces a missing tooth</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
+            <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="true" aria-controls="tx-implant"><span class="tile-ico"><picture><source srcset="assets/3d/implants.webp" type="image/webp"><img src="assets/3d/implants.jpg" width="800" height="533" loading="lazy" decoding="async" alt=""></picture></span><span class="tile-title">Dental implants</span><span class="tile-line">Replaces a missing tooth</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
             <div class="tile-more" id="tx-implant"><div class="tile-inner">
               <p>An implant replaces a missing tooth with a small post placed in the jaw and a natural-looking crown on top. It is a long-term alternative to dentures or a bridge.</p>
               <p class="tile-who"><strong>Who:</strong> Dr. Mohammed Rihal B.M plans and places implants at the clinic</p>
@@ -313,7 +256,7 @@
             </div></div>
           </article>
           <article class="tile" id="tile-crowns">
-            <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="true" aria-controls="tx-crowns"><span class="tile-ico"><svg viewBox="40 40 320 220" aria-hidden="true" focusable="false"><use href="#ill-crowns"/></svg></span><span class="tile-title">Crowns &amp; bridges</span><span class="tile-line">Protects and fills gaps</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
+            <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="true" aria-controls="tx-crowns"><span class="tile-ico"><picture><source srcset="assets/3d/crowns-bridges.webp" type="image/webp"><img src="assets/3d/crowns-bridges.jpg" width="800" height="533" loading="lazy" decoding="async" alt=""></picture></span><span class="tile-title">Crowns &amp; bridges</span><span class="tile-line">Protects and fills gaps</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
             <div class="tile-more" id="tx-crowns"><div class="tile-inner">
               <p>A crown covers and protects a weak or broken tooth. A bridge fills the gap left by a missing tooth. Both are custom-made to match the colour and shape of your own teeth.</p>
               <p class="tile-who"><strong>Who:</strong> Dr. Mohammed Rihal B.M, Dental Surgeon</p>
@@ -321,7 +264,7 @@
             </div></div>
           </article>
           <article class="tile" id="tile-cosmetic">
-            <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="true" aria-controls="tx-cosmetic"><span class="tile-ico"><svg viewBox="40 20 320 260" aria-hidden="true" focusable="false"><use href="#ill-cosmetic"/></svg></span><span class="tile-title">Cosmetic dentistry</span><span class="tile-line">Whitening, veneers, smile makeovers</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
+            <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="true" aria-controls="tx-cosmetic"><span class="tile-ico"><picture><source srcset="assets/3d/cosmetic.webp" type="image/webp"><img src="assets/3d/cosmetic.jpg" width="800" height="533" loading="lazy" decoding="async" alt=""></picture></span><span class="tile-title">Cosmetic dentistry</span><span class="tile-line">Whitening, veneers, smile makeovers</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
             <div class="tile-more" id="tx-cosmetic"><div class="tile-inner">
               <p>Treatments that change how your smile looks: teeth whitening, veneers and smile makeovers. They can be planned ahead of a big occasion.</p>
               <p class="tile-who"><strong>Who:</strong> Dr. Mohammed Rihal B.M, Dental Surgeon</p>
@@ -329,7 +272,7 @@
             </div></div>
           </article>
           <article class="tile" id="tile-children">
-            <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="true" aria-controls="tx-children"><span class="tile-ico"><svg viewBox="40 20 320 260" aria-hidden="true" focusable="false"><use href="#ill-children"/></svg></span><span class="tile-title">Children's dentistry</span><span class="tile-line">First tooth to teenage years</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
+            <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="true" aria-controls="tx-children"><span class="tile-ico"><picture><source srcset="assets/3d/children.webp" type="image/webp"><img src="assets/3d/children.jpg" width="800" height="533" loading="lazy" decoding="async" alt=""></picture></span><span class="tile-title">Children's dentistry</span><span class="tile-line">First tooth to teenage years</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
             <div class="tile-more" id="tx-children"><div class="tile-inner">
               <p>Child-friendly dental care that focuses on prevention and good habits, in a relaxed setting. The clinic works to make every visit a positive one, for children and for parents.</p>
               <p class="tile-who"><strong>Who:</strong> Dr. Mohammed Rihal B.M, Dental Surgeon</p>
@@ -337,7 +280,7 @@
             </div></div>
           </article>
           <article class="tile" id="tile-extraction">
-            <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="true" aria-controls="tx-extraction"><span class="tile-ico"><svg viewBox="40 20 320 260" aria-hidden="true" focusable="false"><use href="#ill-extraction"/></svg></span><span class="tile-title">Tooth extraction</span><span class="tile-line">When a tooth cannot be saved</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
+            <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="true" aria-controls="tx-extraction"><span class="tile-ico"><picture><source srcset="assets/3d/extraction.webp" type="image/webp"><img src="assets/3d/extraction.jpg" width="800" height="533" loading="lazy" decoding="async" alt=""></picture></span><span class="tile-title">Tooth extraction</span><span class="tile-line">When a tooth cannot be saved</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
             <div class="tile-more" id="tx-extraction"><div class="tile-inner">
               <p>When a tooth is too damaged to save, or is impacted, it is removed carefully under local anaesthesia with sterile instruments. You go home with clear aftercare instructions.</p>
               <p class="tile-who"><strong>Who:</strong> Dr. Mohammed Rihal B.M, Dental Surgeon</p>
@@ -345,7 +288,7 @@
             </div></div>
           </article>
           <article class="tile" id="tile-emergency">
-            <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="true" aria-controls="tx-emergency"><span class="tile-ico"><svg viewBox="40 20 320 260" aria-hidden="true" focusable="false"><use href="#ill-emergency"/></svg></span><span class="tile-title">Emergency dental care</span><span class="tile-line">Sudden pain or a broken tooth</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
+            <h3 class="tile-h"><button type="button" class="tile-btn" aria-expanded="true" aria-controls="tx-emergency"><span class="tile-ico"><picture><source srcset="assets/3d/emergency.webp" type="image/webp"><img src="assets/3d/emergency.jpg" width="800" height="533" loading="lazy" decoding="async" alt=""></picture></span><span class="tile-title">Emergency dental care</span><span class="tile-line">Sudden pain or a broken tooth</span><span class="tile-plus" aria-hidden="true"><svg class="ico"><use href="#i-plus"/></svg></span></button></h3>
             <div class="tile-more" id="tx-emergency"><div class="tile-inner">
               <p>For severe toothache, a broken tooth, bleeding or an infection, contact the clinic straight away by phone or WhatsApp. The team will fit you in as quickly as possible during clinic hours.</p>
               <p class="tile-who"><strong>Who:</strong> Dr. Mohammed Rihal B.M, Dental Surgeon</p>
@@ -391,6 +334,7 @@
 
     <!-- CLINIC PHOTO STRIP -->
     <section class="section clinic" id="clinic" aria-labelledby="clinic-title" data-strip>
+      <div class="pin">
       <div class="wrap section-head-row">
         <div>
           <p class="eyebrow" data-reveal>The clinic</p>
@@ -402,6 +346,7 @@
         </div>
       </div>
       <div class="strip" tabindex="0" role="group" aria-label="Clinic photos, scroll sideways">
+        <div class="strip-rail">
         <figure class="shot">
           <picture><source srcset="assets/photos/room-glass.webp" type="image/webp"><img src="assets/photos/room-glass.jpg" width="720" height="900" loading="lazy" decoding="async" alt="BM Dental Care's own photo: a treatment room with a glass block wall and dental chair"></picture>
           <figcaption>Treatment room</figcaption>
@@ -422,6 +367,8 @@
           <picture><source srcset="assets/photos/building-corner.webp" type="image/webp"><img src="assets/photos/building-corner.jpg" width="720" height="900" loading="lazy" decoding="async" alt="BM Dental Care's own photo: Millennium Towers with the clinic on the first floor"></picture>
           <figcaption>First floor, Millennium Towers</figcaption>
         </figure>
+        </div>
+      </div>
       </div>
     </section>
 
@@ -582,7 +529,7 @@
     </div>
     <div class="wrap footer-base">
       <p>Concept preview by Tayhami Labs · tayhamilabs.in</p>
-      <p>Clinic photos and logo are BM Dental Care's own, from the clinic's website. Treatment drawings are simple line art made for this concept.</p>
+      <p>Clinic photos and logo are BM Dental Care's own, from the clinic's website. Treatment pictures are soft 3D renders made for this concept.</p>
     </div>
   </footer>
 

@@ -78,16 +78,44 @@
       entries.forEach(function (e) {
         if (!e.isIntersecting) return;
         io.unobserve(e.target);
-        if (e.target.hasAttribute("data-tiles")) {
-          $$(".tile", e.target).forEach(function (t, i) { rise(t, i * 220); });
-        } else rise(e.target, parseFloat(e.target.getAttribute("data-reveal")) || 0);
+        rise(e.target, parseFloat(e.target.getAttribute("data-reveal")) || 0);
       });
     }, { rootMargin: "0px 0px -8% 0px" });
-    $$("[data-reveal], [data-tiles]").forEach(function (el) {
-      if (inView(el) && !el.hasAttribute("data-tiles")) rise(el, parseFloat(el.getAttribute("data-reveal")) || 0);
+    $$("[data-reveal]").forEach(function (el) {
+      if (inView(el)) rise(el, parseFloat(el.getAttribute("data-reveal")) || 0);
       else io.observe(el);
     });
-    var safety = function () { running.forEach(function (a) { if (a.playState !== "finished") a.finish(); }); };
+
+    // Treatment tiles: slow opener (STD-29DEC). Each tile rises gently, then a soft curtain lifts off its 3D picture,
+    // then the title and the one-line explanation fade in: about 1.1 s per tile, one after another 150 ms apart.
+    // Once per tile, and only for tiles still below the fold at load. Nothing is hidden in CSS: the hidden start
+    // is the animations' backwards fill, and the 2.6 s safety net below finishes anything still running.
+    var OPEN_EASE = "cubic-bezier(.22,1,.36,1)", nextOpen = 0;
+    var openTileSlowly = function (t) {
+      var now = performance.now(), start = Math.max(now, nextOpen), d = start - now;
+      nextOpen = start + 150;
+      var pic = $(".tile-ico", t), curtain = document.createElement("span");
+      curtain.className = "tile-curtain";
+      curtain.setAttribute("aria-hidden", "true");
+      pic.appendChild(curtain);
+      t.classList.add("is-opening");
+      var play = function (el, frames, opts) { running.push(el.animate(frames, Object.assign({ fill: "backwards", easing: OPEN_EASE }, opts))); };
+      play(t, [{ opacity: 0, transform: "translateY(40px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 900, delay: d });
+      play(curtain, [{ transform: "translateY(0)" }, { transform: "translateY(-101%)" }], { duration: 760, delay: d + 160, easing: "cubic-bezier(.65,0,.35,1)" });
+      play($("img", pic), [{ transform: "scale(1.08)" }, { transform: "none" }], { duration: 1000, delay: d + 160 });
+      play($(".tile-title", t), [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 560, delay: d + 420 });
+      play($(".tile-line", t), [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 560, delay: d + 520 });
+    };
+    var tileIo = new IntersectionObserver(function (entries) {
+      entries.filter(function (e) { return e.isIntersecting; })
+        .map(function (e) { return e.target; })
+        .sort(function (a, b) { return a.compareDocumentPosition(b) & 4 ? -1 : 1; })
+        .forEach(function (t) { tileIo.unobserve(t); openTileSlowly(t); });
+    }, { rootMargin: "0px 0px -6% 0px", threshold: 0.12 });
+    $$("[data-tiles] .tile").forEach(function (t) {
+      if (t.getBoundingClientRect().top > window.innerHeight) { t.classList.add("is-waiting"); tileIo.observe(t); }
+    });
+    var safety = function () { running.forEach(function (a) { if (a.playState !== "finished") a.finish(); }); running = []; };
     setTimeout(safety, 2600);
     window.addEventListener("scroll", function late() {
       clearTimeout(late.t); late.t = setTimeout(safety, 2600);
@@ -202,12 +230,107 @@
   });
   openFromHash(location.hash, true);
 
+  // ---------- Scroll-linked strips (STD-29DEC) ----------
+  // With motion allowed, the section pins under the header and the page scroll moves the rail sideways with
+  // translate3d: scrolling down moves it forward, scrolling up moves it back. One passive, rAF-throttled scroll
+  // listener reads the section's live position, so content above changing height never knocks it out of step.
+  // The wheel is never intercepted. Swipe, drag, sideways trackpad scrolls and the buttons all move the page,
+  // so the rail and the page always agree. Reduced motion (or no JS): null, and the plain swipeable row stays.
+  // speed > 1 moves the rail that many px per px of page scroll (the long treatments row needs less scrolling).
+  function linkStrip(section, track, rail, speed) {
+    var pin = $(".pin", section);
+    if (reduce.matches || !pin || !window.requestAnimationFrame) return null;
+    section.classList.add("is-pinned");
+    var travel = 0, x = 0, top = 0, raf = 0, movers = [];
+    function paint() {
+      raf = 0;
+      var span = travel / speed;
+      var p = span ? Math.min(1, Math.max(0, (top - section.getBoundingClientRect().top) / span)) : 0;
+      x = p * travel;
+      rail.style.transform = "translate3d(" + (-x).toFixed(1) + "px, 0, 0)";
+      movers.forEach(function (fn) { fn(x); });
+    }
+    function measure() {
+      track.scrollLeft = 0;
+      travel = Math.max(0, rail.offsetWidth - track.clientWidth);
+      // Stick right under the header; if the pin is taller than the screen, stick lower so its bottom stays in view.
+      var under = (bar ? bar.offsetHeight : 0) + header.offsetHeight;
+      top = Math.min(under, window.innerHeight - pin.offsetHeight);
+      section.style.setProperty("--pin-top", top + "px");
+      section.style.height = Math.ceil(pin.offsetHeight + travel / speed) + "px";
+      paint();
+    }
+    window.addEventListener("scroll", function () { if (!raf) raf = requestAnimationFrame(paint); }, { passive: true });
+    window.addEventListener("resize", function () { requestAnimationFrame(measure); }, { passive: true });
+    window.addEventListener("load", measure);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+    if ("ResizeObserver" in window) new ResizeObserver(function () { requestAnimationFrame(measure); }).observe(pin);
+    // Frames off to the side sit behind the clip, where native lazy-loading would fetch them only as they slide in.
+    var imgs = $$("img", rail), eager = function () { imgs.forEach(function (im) { im.loading = "eager"; }); };
+    if ("IntersectionObserver" in window) {
+      var near = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { eager(); near.disconnect(); } }, { rootMargin: "150% 0px" });
+      near.observe(section);
+    } else eager();
+    var link = {
+      x: function () { return x; },
+      max: function () { return travel; },
+      onMove: function (fn) { movers.push(fn); },
+      // Scroll the page to the point where the rail sits at rail position px.
+      toX: function (px, instant) {
+        px = Math.max(0, Math.min(travel, px));
+        window.scrollTo({ top: window.pageYOffset + section.getBoundingClientRect().top - top + px / speed, behavior: instant ? "instant" : "smooth" });
+      }
+    };
+    // Swipe (touch, with pan-y left to the browser) and mouse drag: sideways movement scrolls the page.
+    var drag = null, dragged = false;
+    track.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      drag = { x: e.clientX, y: window.pageYOffset, moved: false, id: e.pointerId };
+    });
+    track.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) > 6) {
+        drag.moved = true; track.classList.add("is-dragging");
+        try { track.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
+      }
+      if (drag.moved) window.scrollTo({ top: drag.y - dx / speed, behavior: "instant" });
+    });
+    var end = function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x, moved = drag.moved;
+      drag = null;
+      if (!moved) return;
+      track.classList.remove("is-dragging");
+      dragged = true; setTimeout(function () { dragged = false; }, 0);
+      if (link.onSwipe) link.onSwipe(Math.abs(dx) > 50 ? (dx < 0 ? 1 : -1) : 0);
+    };
+    track.addEventListener("pointerup", end);
+    track.addEventListener("pointercancel", end);
+    track.addEventListener("click", function (e) { if (dragged) { e.preventDefault(); e.stopPropagation(); } }, true);
+    track.addEventListener("wheel", function (e) {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) window.scrollBy({ top: e.deltaX / speed, behavior: "instant" });
+    }, { passive: true });
+    // Keyboard: tabbing onto an item that is off to the side brings it into view.
+    track.addEventListener("focusin", function (e) {
+      var item = e.target.closest(".slide, .shot"); if (!item) return;
+      track.scrollLeft = 0;
+      var r = item.getBoundingClientRect(), t = track.getBoundingClientRect();
+      if (r.left < t.left || r.right > t.right) link.toX(item.offsetLeft - (parseFloat(getComputedStyle(rail).paddingLeft) || 0), true);
+    });
+    measure();
+    return link;
+  }
+
   // ---------- Treatments carousel (scroll-snap base; JS adds buttons, dots, keys, drag, autoplay) ----------
+  // STD-29DEC: with motion allowed the row is scroll-linked (linkStrip), so there is no autoplay timer.
   var carRoot = $("[data-carousel]");
   if (carRoot) carousel(carRoot);
   function carousel(root) {
     var track = $(".car-track", root);
+    var rail = $(".car-rail", root);
     var slides = $$(".slide", root);
+    var link = linkStrip(root, track, rail, 1.4);
     var dots = $$(".car-dot", root);
     var toggle = $(".car-toggle", root);
     var toggleLabel = $(".car-toggle-label", toggle);
@@ -215,12 +338,14 @@
     var statusEl = $(".car-status", root);
     var DELAY = 6000;
     var index = 0, timer = null, locked = false, lockTimer = 0, lockAt = 0, raf = 0;
-    var playing = !reduce.matches, hovering = false, focused = false, visible = true;
+    var playing = !reduce.matches && !link, hovering = false, focused = false, visible = true;
 
     $(".car-controls", root).hidden = false;
     root.classList.add("is-enhanced");
-    var padStart = function () { return parseFloat(getComputedStyle(track).paddingLeft) || 0; };
-    var targetFor = function (i) { return track.scrollLeft + slides[i].getBoundingClientRect().left - track.getBoundingClientRect().left - padStart(); };
+    var padStart = function () { return parseFloat(getComputedStyle(rail).paddingLeft) || 0; };
+    var targetFor = function (i) { return slides[i].offsetLeft - padStart(); };
+    var pos = function () { return link ? link.x() : track.scrollLeft; };
+    var maxPos = function () { return link ? link.max() : track.scrollWidth - track.clientWidth; };
     function mark(i) {
       index = i;
       dots.forEach(function (d, n) { if (n === i) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); });
@@ -234,25 +359,35 @@
       locked = true;
       clearTimeout(lockTimer);
       lockTimer = setTimeout(unlock, instant ? 120 : 1400);
-      lockAt = Math.max(0, Math.min(targetFor(i), track.scrollWidth - track.clientWidth));
-      track.scrollTo({ left: lockAt, behavior: instant ? "instant" : "smooth" });
+      lockAt = Math.max(0, Math.min(targetFor(i), maxPos()));
+      if (link) link.toX(lockAt, instant);
+      else track.scrollTo({ left: lockAt, behavior: instant ? "instant" : "smooth" });
       mark(i);
       if (byUser) { stop(); announce(); }
     }
-    function unlock() { if (!locked) return; locked = false; clearTimeout(lockTimer); track.classList.remove("is-dragging"); sync(); }
+    function unlock() { if (!locked) return; locked = false; clearTimeout(lockTimer); track.classList.remove("is-dragging"); if (link) { var i = nearest(); if (i !== index) mark(i); } else sync(); }
     track.addEventListener("scrollend", function () { if (Math.abs(track.scrollLeft - lockAt) < 2) unlock(); });
+    function nearest() {
+      var max = maxPos(), at = pos(), i = 0;
+      if (at >= max - 4) return slides.length - 1;
+      var near = Infinity;
+      slides.forEach(function (s, n) { var d = Math.abs(targetFor(n) - at); if (d < near) { near = d; i = n; } });
+      return i;
+    }
     function sync() {
       raf = 0;
       if (locked) return;
-      var max = track.scrollWidth - track.clientWidth, i = 0;
-      if (track.scrollLeft >= max - 4) i = slides.length - 1;
-      else {
-        var near = Infinity;
-        slides.forEach(function (s, n) { var d = Math.abs(targetFor(n) - track.scrollLeft); if (d < near) { near = d; i = n; } });
-      }
+      var i = nearest();
       if (i !== index) { mark(i); stop(); announce(); }
     }
-    track.addEventListener("scroll", function () { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
+    if (link) {
+      // The page scroll moves the row: follow it quietly (no announcement for every slide that passes).
+      link.onMove(function (x) {
+        if (locked) { if (Math.abs(x - lockAt) < 2) unlock(); return; }
+        var i = nearest(); if (i !== index) mark(i);
+      });
+      link.onSwipe = function (step) { go(index + step, true); };
+    } else track.addEventListener("scroll", function () { if (!raf) raf = requestAnimationFrame(sync); }, { passive: true });
     function update() {
       var run = playing && !hovering && !focused && visible && !document.hidden;
       if (run && !timer) timer = setInterval(function () { go(index + 1, false); }, DELAY);
@@ -279,7 +414,7 @@
     root.addEventListener("focusout", function (e) { if (!root.contains(e.relatedTarget)) { focused = false; update(); } });
     document.addEventListener("visibilitychange", update);
     if ("IntersectionObserver" in window) new IntersectionObserver(function (en) { visible = en[0].isIntersecting; update(); }, { threshold: 0.35 }).observe(root);
-    dragScroll(track, function (step) { go(index + step, true); });
+    if (!link) dragScroll(track, function (step) { go(index + step, true); });
     mark(0);
     setPlaying(playing);
   }
@@ -313,26 +448,31 @@
   // ---------- Clinic photo strip ----------
   var stripRoot = $("[data-strip]");
   if (stripRoot) {
-    var strip = $(".strip", stripRoot), shots = $$(".shot", strip);
+    var strip = $(".strip", stripRoot), stripRail = $(".strip-rail", stripRoot), shots = $$(".shot", strip);
+    var stripLink = linkStrip(stripRoot, strip, stripRail, 1);
+    var shotPad = function () { return parseFloat(getComputedStyle(stripRail).paddingLeft) || 0; };
+    var shotPos = function () { return stripLink ? stripLink.x() : strip.scrollLeft; };
     var btns = $(".strip-buttons", stripRoot);
     btns.hidden = false;
     strip.classList.add("is-enhanced");
     var current = function () {
-      var pad = parseFloat(getComputedStyle(strip).paddingLeft) || 0, best = 0, near = Infinity;
-      shots.forEach(function (s, i) { var d = Math.abs(s.offsetLeft - pad - strip.scrollLeft); if (d < near) { near = d; best = i; } });
+      var pad = shotPad(), at = shotPos(), best = 0, near = Infinity;
+      if (stripLink && at >= stripLink.max() - 4) return shots.length - 1;
+      shots.forEach(function (s, i) { var d = Math.abs(s.offsetLeft - pad - at); if (d < near) { near = d; best = i; } });
       return best;
     };
     var goShot = function (i) {
       i = Math.max(0, Math.min(shots.length - 1, i));
-      var pad = parseFloat(getComputedStyle(strip).paddingLeft) || 0;
-      strip.scrollTo({ left: shots[i].offsetLeft - pad, behavior: reduce.matches ? "instant" : "smooth" });
+      if (stripLink) return stripLink.toX(shots[i].offsetLeft - shotPad());
+      strip.scrollTo({ left: shots[i].offsetLeft - shotPad(), behavior: reduce.matches ? "instant" : "smooth" });
     };
     $(".strip-prev", stripRoot).addEventListener("click", function () { goShot(current() - 1); });
     $(".strip-next", stripRoot).addEventListener("click", function () { goShot(current() + 1); });
     strip.addEventListener("keydown", function (e) {
       if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); goShot(current() + (e.key === "ArrowRight" ? 1 : -1)); }
     });
-    dragScroll(strip, function (step) { goShot(current() + step); });
+    if (stripLink) stripLink.onSwipe = function (step) { goShot(current() + step); };
+    else dragScroll(strip, function (step) { goShot(current() + step); });
   }
 
   // ---------- Booking widget: 3 steps, ends in a wa.me link, sends nothing ----------
