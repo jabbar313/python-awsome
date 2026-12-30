@@ -85,37 +85,60 @@
     }, { rootMargin: '0px 0px -6% 0px' });
     $$('.reveal').forEach(function (el) { if (!el.closest('.hero') && el.getBoundingClientRect().top > vh) io.observe(el); });
 
-    // Treatment tiles rise one by one (260 ms stagger) when the grid scrolls in.
-    var grid = $('#tx-grid');
-    if (grid.getBoundingClientRect().top > vh) {
-      var tio = new IntersectionObserver(function (entries) {
-        if (!entries[0].isIntersecting) return;
-        tio.disconnect();
-        $$('.tx', grid).forEach(function (tile, i) {
-          anim(tile, [{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { duration: 950, delay: i * 260, easing: EASE, fill: 'backwards' });
-        });
-      }, { rootMargin: '0px 0px -12% 0px' });
-      tio.observe(grid);
-    }
-
     // Timeline line draws itself once.
     var fill = $('#tl-fill');
     if (fill.getBoundingClientRect().top > vh) {
       var lio = new IntersectionObserver(function (entries) {
         if (!entries[0].isIntersecting) return;
         lio.disconnect();
-        var vertical = window.matchMedia('(max-width: 960px)').matches;
-        anim(fill, [{ transform: vertical ? 'scaleY(0)' : 'scaleX(0)' }, { transform: 'none' }], { duration: 1600, easing: EASE, fill: 'backwards' });
-      }, { rootMargin: '0px 0px -15% 0px' });
+        anim(fill, [{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 1600, easing: EASE, fill: 'backwards' });
+      }, { rootMargin: '0px -20% -15% 0px' });
       lio.observe($('#timeline'));
     }
   }
+
+  /* ---------- STD-29DEC: treatment tiles, slow opener ----------
+     Each tile still below the fold at load waits (held by a paused Web Animation, never by CSS, so JS off shows all).
+     When it scrolls in it rises, the soft curtain lifts off its 3D picture, then the title and the one-line explanation
+     fade in. Tiles open one after another, at least 150 ms apart, once each. Reduced motion: nothing animates. */
+  var openTile = function () {};
+  if (!reduced && 'IntersectionObserver' in window && document.body.animate) {
+    var TILE_GAP = 150, lastStart = 0, waiting = [];
+    var textOf = function (tile) { return $$('.tx__kicker, .tx__name, .tx__plain, .tx__desc, .tx__more', tile); };
+    openTile = function (tile, now) {
+      var i = waiting.indexOf(tile); if (i < 0) return;
+      waiting.splice(i, 1); tio.unobserve(tile);
+      var t = performance.now(), start = now ? t : Math.max(t, lastStart + TILE_GAP), d = Math.round(start - t);
+      lastStart = start;
+      tile.setAttribute('data-open-at', String(Math.round(start)));
+      var rise = tile._rise; tile._rise = null;
+      rise.effect.updateTiming({ delay: d }); rise.currentTime = 0; rise.play();
+      tile.style.setProperty('--tile-delay', (d + 180) + 'ms');
+      tile.classList.add('is-opening');
+      textOf(tile).forEach(function (el, k) {
+        el.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 750, delay: d + 620 + k * 70, easing: EASE, fill: 'backwards' });
+      });
+    };
+    var tio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) openTile(e.target); });
+    }, { rootMargin: '0px 0px -10% 0px' });
+    $$('.tx').forEach(function (tile) {
+      if (tile.getBoundingClientRect().top < window.innerHeight) return;
+      tile._rise = tile.animate([{ opacity: 0, transform: 'translateY(44px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 950, easing: EASE, fill: 'backwards' });
+      tile._rise.pause(); tile._rise.currentTime = 0;
+      waiting.push(tile); tio.observe(tile);
+    });
+    // Printing or a filter change opens anything still waiting at once.
+    window.addEventListener('beforeprint', function () { waiting.slice().forEach(function (t) { openTile(t, true); }); });
+  }
+  var openAllTiles = function () { $$('.tx').forEach(function (t) { openTile(t, true); }); };
 
   /* ---------- Treatment filter ---------- */
   var tiles = $$('.tx');
   $$('.chip').forEach(function (chip) {
     chip.addEventListener('click', function () {
       var f = chip.getAttribute('data-filter');
+      openAllTiles();
       $$('.chip').forEach(function (c) { var on = c === chip; c.classList.toggle('is-on', on); c.setAttribute('aria-pressed', String(on)); });
       $('#tx-grid').classList.toggle('is-filtered', f !== 'all');
       tiles.forEach(function (t, i) {
@@ -258,6 +281,156 @@
     waGo.href = waLink(message());
   });
   refresh();
+
+  /* ---------- STD-29DEC: scroll-linked strips (clinic tour; dentists and Dr. Jojoe's path) ----------
+     With motion allowed, each strip block sticks while the page scroll slides its track sideways (translate3d, 1 px of
+     page scroll = 1 px of strip), forward on the way down and back on the way up, then releases. One passive,
+     rAF-throttled scroll listener per strip; the wheel is never intercepted. A sideways drag or swipe, the arrow keys and
+     the prev/next buttons all move the page scroll, so every input stays in step. Reduced motion (or JS off): the strip
+     is a plain swipeable snap row and the buttons scroll it. */
+  var bottomBar = $('.bottombar');
+  function rootPx(name) { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0; }
+  $$('[data-strip]').forEach(function (strip) {
+    var stick = $('.strip__stick', strip), view = $('.strip__view', strip), track = $('.strip__track', strip);
+    var prevB = $('[data-strip-prev]', strip), nextB = $('[data-strip-next]', strip), barEl = $('.strip__bar span', strip);
+    var snaps = $$('[data-snap]', track), live = !reduced && typeof requestAnimationFrame === 'function';
+    var fitImg = $('.photo__frame img', track);
+    var travel = 0, top = 0, x = 0, raf = 0, points = [0], drag = null, suppress = false;
+
+    function maxX() { return live ? travel : Math.max(0, view.scrollWidth - view.clientWidth); }
+    function posX() { return live ? x : view.scrollLeft; }
+    function measurePoints() {
+      var base = track.getBoundingClientRect().left, m = maxX();
+      points = snaps.map(function (el) { return Math.max(0, Math.min(m, Math.round(el.getBoundingClientRect().left - base))); })
+        .concat([m]).sort(function (a, b) { return a - b; })
+        .filter(function (v, i, a) { return i === 0 || v - a[i - 1] > 4; });
+    }
+    function paint() {
+      var m = maxX(), c = posX();
+      barEl.style.transform = 'scaleX(' + (m > 0 ? Math.min(1, c / m) : 1).toFixed(4) + ')';
+      prevB.disabled = c <= 2;
+      nextB.disabled = c >= m - 2;
+    }
+    function absStart() { return window.pageYOffset + strip.getBoundingClientRect().top - top; }
+    function go(px, instant) {
+      px = Math.max(0, Math.min(maxX(), px));
+      if (live) window.scrollTo({ top: Math.round(absStart() + px), behavior: instant ? 'instant' : 'smooth' });
+      else view.scrollTo({ left: px, behavior: (instant || reduced) ? 'auto' : 'smooth' });
+    }
+    function step(dir) {
+      var c = posX(), i;
+      if (dir > 0) { for (i = 0; i < points.length; i++) if (points[i] > c + 4) return go(points[i]); return go(maxX()); }
+      for (i = points.length - 1; i >= 0; i--) if (points[i] < c - 4) return go(points[i]);
+      go(0);
+    }
+    nextB.addEventListener('click', function () { step(1); });
+    prevB.addEventListener('click', function () { step(-1); });
+    view.addEventListener('keydown', function (e) {
+      if (e.target !== view) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+    });
+
+    if (!live) {
+      view.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; paint(); }); }, { passive: true });
+      window.addEventListener('resize', function () { measurePoints(); paint(); });
+      measurePoints(); paint();
+      return;
+    }
+
+    strip.classList.add('is-live');
+    function update() {
+      var p = travel > 0 ? Math.min(1, Math.max(0, (top - strip.getBoundingClientRect().top) / travel)) : 0;
+      x = p * travel;
+      track.style.transform = 'translate3d(' + (-x).toFixed(1) + 'px, 0, 0)';
+      paint();
+    }
+    function measure() {
+      track.style.transform = 'none';
+      var safeTop = rootPx('--bar') + rootPx('--head');
+      var below = bottomBar && getComputedStyle(bottomBar).display !== 'none' ? bottomBar.offsetHeight : 0;
+      var avail = window.innerHeight - safeTop - below;
+      // The whole block, heading included, should fit between the header and the bottom bar. If it is too tall, the tour
+      // photos shrink first (to 200 px at the least), so the heading is never pushed under the header on phones.
+      if (fitImg) {
+        strip.style.removeProperty('--tour-h');
+        for (var i = 0, was = stick.offsetHeight; i < 3; i++) {
+          var over = was - (avail - 24), cur = fitImg.offsetHeight;
+          if (over <= 0 || cur <= 200) break;
+          strip.style.setProperty('--tour-h', Math.max(200, cur - over) + 'px');
+          // Once a taller card sets the track height, smaller photos gain nothing: undo that step and stop.
+          if (stick.offsetHeight >= was) { strip.style.setProperty('--tour-h', cur + 'px'); break; }
+          was = stick.offsetHeight;
+        }
+      }
+      var h = stick.offsetHeight;
+      // Centre the block in the free space; if it is still taller, keep its bottom (track + buttons) on screen.
+      top = Math.round(h <= avail - 24 ? safeTop + (avail - h) / 2 : safeTop + avail - h - 12);
+      strip.style.setProperty('--strip-top', top + 'px');
+      travel = Math.max(0, Math.round(track.offsetWidth - view.clientWidth));
+      strip.style.height = (h + travel) + 'px';
+      measurePoints();
+      update();
+    }
+    var onScroll = function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; update(); }); };
+    var remeasure = function () { requestAnimationFrame(measure); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', remeasure);
+    window.addEventListener('load', remeasure);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasure);
+    if ('ResizeObserver' in window) new ResizeObserver(remeasure).observe(stick);
+    measure();
+
+    // Sideways drag (mouse) or swipe (touch, the view is touch-action: pan-y) scrolls the page, which moves the strip.
+    view.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, y0: window.pageYOffset, on: false };
+    });
+    view.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.on) {
+        if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { drag = null; return; }
+        if (Math.abs(dx) < 8) return;
+        var s0 = absStart();
+        drag.on = true; drag.y0 = window.pageYOffset; drag.x = e.clientX; dx = 0;
+        drag.lo = Math.min(drag.y0, s0); drag.hi = Math.max(drag.y0, s0 + travel);
+        drag.sb = document.documentElement.style.scrollBehavior;
+        document.documentElement.style.scrollBehavior = 'auto';
+        strip.classList.add('is-dragging');
+        try { view.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
+      }
+      e.preventDefault();
+      window.scrollTo(0, Math.max(drag.lo, Math.min(drag.hi, drag.y0 - dx)));
+    });
+    function endDrag(e) {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      if (drag.on) {
+        document.documentElement.style.scrollBehavior = drag.sb;
+        strip.classList.remove('is-dragging');
+        suppress = true; setTimeout(function () { suppress = false; }, 0);
+      }
+      drag = null;
+    }
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) { view.addEventListener(t, endDrag); });
+    view.addEventListener('click', function (e) { if (suppress) { e.preventDefault(); e.stopPropagation(); suppress = false; } }, true);
+
+    // Keyboard: tabbing onto something off to the side scrolls the page to where it is in view.
+    track.addEventListener('focusin', function (e) {
+      var r = e.target.getBoundingClientRect();
+      if (r.left < 0 || r.right > document.documentElement.clientWidth) go(x + r.left - view.getBoundingClientRect().left, true);
+    });
+    // Off-screen pictures sit to the side, where lazy loading would fetch them late; load them once the strip is near.
+    var imgs = $$('img[loading="lazy"]', track);
+    if (imgs.length && 'IntersectionObserver' in window) {
+      var near = new IntersectionObserver(function (en) {
+        if (!en[0].isIntersecting) return;
+        imgs.forEach(function (im) { im.loading = 'eager'; });
+        near.disconnect();
+      }, { rootMargin: '120% 0px' });
+      near.observe(strip);
+    }
+  });
 
   /* ---------- AI receptionist demo (scripted answers from the clinic's own facts) ---------- */
   var chat = $('#chat'), fab = $('#chat-fab'), cpanel = $('#chat-panel'), log = $('#chat-log'), cin = $('#chat-in'), greeted = false;

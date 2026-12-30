@@ -127,6 +127,7 @@
       <li class="tx tx--feature" id="tx-orthodontics" data-id="orthodontics" data-cat="align">
         <button class="tx__btn" type="button" aria-haspopup="dialog">
           <span class="tx__kicker">Main speciality</span>
+          <span class="tx__media"><picture><source srcset="assets/3d/orthodontics.webp" type="image/webp"><img src="assets/3d/orthodontics.jpg" width="800" height="533" alt="" loading="lazy" decoding="async" draggable="false"></picture></span>
           <span class="tx__name">Orthodontics</span>
           <span class="tx__plain">Braces and dentofacial orthopedics</span>
           <span class="tx__desc">Correction of protruded and irregular teeth using the latest fixed orthodontic appliances (braces).</span>
@@ -136,6 +137,7 @@
       </li>
       <li class="tx tx--warm" id="tx-invisalign" data-id="invisalign" data-cat="align">
         <button class="tx__btn" type="button" aria-haspopup="dialog">
+          <span class="tx__media"><picture><source srcset="assets/3d/invisalign.webp" type="image/webp"><img src="assets/3d/invisalign.jpg" width="800" height="533" alt="" loading="lazy" decoding="async" draggable="false"></picture></span>
           <span class="tx__name">Invisalign</span>
           <span class="tx__plain">Clear, removable aligners</span>
           <span class="tx__desc">A popular orthodontic treatment that straightens teeth discreetly and comfortably.</span>
@@ -144,6 +146,7 @@
       </li>
       <li class="tx" id="tx-endodontics" data-id="endodontics" data-cat="restore">
         <button class="tx__btn" type="button" aria-haspopup="dialog">
+          <span class="tx__media"><picture><source srcset="assets/3d/endodontics.webp" type="image/webp"><img src="assets/3d/endodontics.jpg" width="800" height="533" alt="" loading="lazy" decoding="async" draggable="false"></picture></span>
           <span class="tx__name">Endodontics</span>
           <span class="tx__plain">Root canal treatment</span>
           <span class="tx__desc">Treating teeth infected by decay, and restoring decayed or discoloured teeth.</span>
@@ -152,6 +155,7 @@
       </li>
       <li class="tx" id="tx-paedodontics" data-id="paedodontics" data-cat="kids">
         <button class="tx__btn" type="button" aria-haspopup="dialog">
+          <span class="tx__media"><picture><source srcset="assets/3d/paedodontics.webp" type="image/webp"><img src="assets/3d/paedodontics.jpg" width="800" height="533" alt="" loading="lazy" decoding="async" draggable="false"></picture></span>
           <span class="tx__name">Paedodontics</span>
           <span class="tx__plain">Child dental health</span>
           <span class="tx__desc">Early diagnosis and planning, fillings, and habit breaking appliances.</span>
@@ -160,6 +164,7 @@
       </li>
       <li class="tx" id="tx-prosthodontics" data-id="prosthodontics" data-cat="restore">
         <button class="tx__btn" type="button" aria-haspopup="dialog">
+          <span class="tx__media"><picture><source srcset="assets/3d/prosthodontics.webp" type="image/webp"><img src="assets/3d/prosthodontics.jpg" width="800" height="533" alt="" loading="lazy" decoding="async" draggable="false"></picture></span>
           <span class="tx__name">Prosthodontics</span>
           <span class="tx__plain">Replacing missing teeth</span>
           <span class="tx__desc">Dentures, bridges and implants to restore facial form and function.</span>
@@ -168,6 +173,7 @@
       </li>
       <li class="tx" id="tx-periodontics" data-id="periodontics" data-cat="gums">
         <button class="tx__btn" type="button" aria-haspopup="dialog">
+          <span class="tx__media"><picture><source srcset="assets/3d/periodontics.webp" type="image/webp"><img src="assets/3d/periodontics.jpg" width="800" height="533" alt="" loading="lazy" decoding="async" draggable="false"></picture></span>
           <span class="tx__name">Periodontics</span>
           <span class="tx__plain">Gum disease treatment</span>
           <span class="tx__desc">Scaling and polishing, gum infections, swelling, and loose teeth.</span>
@@ -176,6 +182,7 @@
       </li>
       <li class="tx" id="tx-oralsurgery" data-id="oralsurgery" data-cat="gums">
         <button class="tx__btn" type="button" aria-haspopup="dialog">
+          <span class="tx__media"><picture><source srcset="assets/3d/oralsurgery.webp" type="image/webp"><img src="assets/3d/oralsurgery.jpg" width="800" height="533" alt="" loading="lazy" decoding="async" draggable="false"></picture></span>
           <span class="tx__name">Oral surgery</span>
           <span class="tx__plain">Minor surgical procedures</span>
           <span class="tx__desc">Dental extractions and other minor surgical procedures.</span>
@@ -195,64 +202,73 @@
   </div>
 </div>
 
-<!-- CLINIC: photos + sterilisation -->
-<section class="section clinic" id="clinic" aria-labelledby="clinic-title">
-  <div class="wrap clinic__grid">
-    <div class="clinic__photos">
-      <figure class="photo photo--a reveal">
-        <div class="photo__frame">
-          <picture>
-            <source srcset="assets/clinic/room-xray.webp" type="image/webp">
-            <img src="assets/clinic/room-xray.jpg" width="900" height="1594" alt="Chettupuzha Dental Clinic's own photo: treatment room with wall-mounted X-ray unit and blue dental chair" loading="lazy" decoding="async">
-          </picture>
+<!-- CLINIC: tour strip (their photos, sterilisation steps, comfort). Moves sideways with the page scroll (app.js). -->
+<section class="section clinic has-strip" id="clinic" aria-labelledby="clinic-title">
+  <div class="strip" data-strip>
+    <div class="wrap strip__stick">
+      <div class="clinic__head">
+        <h2 id="clinic-title" class="sec-title">Inside the clinic</h2>
+        <p class="clinic__lead">Started in 1990 in Trichur, the clinic has treated patients with a special emphasis on perfection, with modern equipment for diagnosis and treatment planning.</p>
+      </div>
+
+      <div class="strip__view" aria-label="Clinic tour: photos, sterilisation and comfort" role="region" tabindex="0">
+        <div class="strip__track tour">
+          <figure class="photo photo--a" data-snap>
+            <div class="photo__frame">
+              <picture>
+                <source srcset="assets/clinic/room-xray.webp" type="image/webp">
+                <img src="assets/clinic/room-xray.jpg" width="900" height="1594" alt="Chettupuzha Dental Clinic's own photo: treatment room with wall-mounted X-ray unit and blue dental chair" loading="lazy" decoding="async" draggable="false">
+              </picture>
+            </div>
+            <figcaption>Treatment room with wall-mounted X-ray</figcaption>
+          </figure>
+          <figure class="photo photo--b" data-snap>
+            <div class="photo__frame">
+              <picture>
+                <source srcset="assets/clinic/room-chair.webp" type="image/webp">
+                <img src="assets/clinic/room-chair.jpg" width="532" height="1152" alt="Chettupuzha Dental Clinic's own photo: dental chair, operator stool and instrument tray by a bright window" loading="lazy" decoding="async" draggable="false">
+              </picture>
+            </div>
+            <figcaption>Dental chair by the window</figcaption>
+          </figure>
+
+          <div class="tour__steril">
+            <h3 class="clinic__sub">Proper sterilisation, for your safety</h3>
+            <ol class="steril">
+              <li class="steril__item" data-snap>
+                <span class="steril__n" aria-hidden="true">1</span>
+                <div><strong>Rooms disinfected</strong><p>Dental chair, tables and floors are cleaned with chemical disinfectants to keep treatment rooms hygienic.</p></div>
+              </li>
+              <li class="steril__item" data-snap>
+                <span class="steril__n" aria-hidden="true">2</span>
+                <div><strong>Instruments autoclaved</strong><p>All instruments are cleaned, disinfected, autoclaved and kept in ultra-violet chambers.</p></div>
+              </li>
+              <li class="steril__item" data-snap>
+                <span class="steril__n" aria-hidden="true">3</span>
+                <div><strong>Single use, then disposed</strong><p>Masks, drapes, tray sheets, suction tips, syringes, needles and gloves are used once only.</p></div>
+              </li>
+            </ol>
+          </div>
+
+          <div class="comfort" data-snap>
+            <p class="comfort__title">For your comfort</p>
+            <p>A KaVo dental chair imported from Germany, and well ventilated, spacious rooms with an LCD TV, a reading area and an aquarium.</p>
+          </div>
+          <span class="clinic__shape" aria-hidden="true"></span>
         </div>
-        <figcaption>Treatment room with wall-mounted X-ray</figcaption>
-      </figure>
-      <figure class="photo photo--b reveal">
-        <div class="photo__frame">
-          <picture>
-            <source srcset="assets/clinic/room-chair.webp" type="image/webp">
-            <img src="assets/clinic/room-chair.jpg" width="532" height="1152" alt="Chettupuzha Dental Clinic's own photo: dental chair, operator stool and instrument tray by a bright window" loading="lazy" decoding="async">
-          </picture>
-        </div>
-        <figcaption>Dental chair by the window</figcaption>
-      </figure>
-      <span class="clinic__shape" aria-hidden="true"></span>
-    </div>
+      </div>
 
-    <div class="clinic__head">
-      <h2 id="clinic-title" class="sec-title">Inside the clinic</h2>
-      <p class="clinic__lead reveal">Started in 1990 in Trichur, the clinic has treated patients with a special emphasis on perfection, with modern equipment for diagnosis and treatment planning.</p>
-    </div>
-
-    <div class="clinic__copy">
-
-      <h3 class="clinic__sub reveal">Proper sterilisation, for your safety</h3>
-      <ol class="steril">
-        <li class="steril__item reveal">
-          <span class="steril__n" aria-hidden="true">1</span>
-          <div><strong>Rooms disinfected</strong><p>Dental chair, tables and floors are cleaned with chemical disinfectants to keep treatment rooms hygienic.</p></div>
-        </li>
-        <li class="steril__item reveal">
-          <span class="steril__n" aria-hidden="true">2</span>
-          <div><strong>Instruments autoclaved</strong><p>All instruments are cleaned, disinfected, autoclaved and kept in ultra-violet chambers.</p></div>
-        </li>
-        <li class="steril__item reveal">
-          <span class="steril__n" aria-hidden="true">3</span>
-          <div><strong>Single use, then disposed</strong><p>Masks, drapes, tray sheets, suction tips, syringes, needles and gloves are used once only.</p></div>
-        </li>
-      </ol>
-
-      <div class="comfort reveal">
-        <p class="comfort__title">For your comfort</p>
-        <p>A KaVo dental chair imported from Germany, and well ventilated, spacious rooms with an LCD TV, a reading area and an aquarium.</p>
+      <div class="strip__ctrl">
+        <button class="strip__btn" type="button" data-strip-prev aria-label="Previous in the clinic tour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <span class="strip__bar" aria-hidden="true"><span></span></span>
+        <button class="strip__btn" type="button" data-strip-next aria-label="Next in the clinic tour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       </div>
     </div>
   </div>
 </section>
 
 <!-- DENTISTS -->
-<section class="section dentists" id="dentists" aria-labelledby="dentists-title">
+<section class="section dentists has-strip" id="dentists" aria-labelledby="dentists-title">
   <div class="wrap">
     <h2 id="dentists-title" class="sec-title dentists__title">Two orthodontists, <em>one</em> family name.</h2>
 
@@ -261,46 +277,58 @@
       <footer>Dr. Jojoe Chettupuzha's approach, from the clinic's own website</footer>
     </blockquote>
 
-    <div class="docs">
-      <article class="doc reveal" aria-labelledby="doc-jojoe">
-        <div class="doc__mono" aria-hidden="true">JC</div>
-        <div class="doc__body">
-          <h3 id="doc-jojoe" class="doc__name">Dr. Jojoe Chettupuzha</h3>
-          <p class="doc__cred">B.D.S., M.D.S.</p>
-          <p class="doc__role">Dental surgeon, Orthodontist</p>
-          <p class="doc__text">Delivering dental care in Trichur since 1990, and also a teaching faculty member at the Dental College and Research Centre in Trichur.</p>
-          <p class="doc__memlabel">Member of</p>
-          <ul class="doc__mem">
-            <li>Indian Dental Association</li>
-            <li>Indian Orthodontic Society</li>
-            <li>Kerala Orthodontic Study Group</li>
-            <li>Clinical Dentistry Discussion Forum</li>
-          </ul>
-        </div>
-      </article>
+  </div>
+  <div class="strip" data-strip>
+    <div class="wrap strip__stick">
+      <div class="strip__view" aria-label="The dentists and Dr. Jojoe Chettupuzha's path" role="region" tabindex="0">
+        <div class="strip__track docs">
+          <article class="doc" data-snap aria-labelledby="doc-jojoe">
+            <div class="doc__mono" aria-hidden="true">JC</div>
+            <div class="doc__body">
+              <h3 id="doc-jojoe" class="doc__name">Dr. Jojoe Chettupuzha</h3>
+              <p class="doc__cred">B.D.S., M.D.S.</p>
+              <p class="doc__role">Dental surgeon, Orthodontist</p>
+              <p class="doc__text">Delivering dental care in Trichur since 1990, and also a teaching faculty member at the Dental College and Research Centre in Trichur.</p>
+              <p class="doc__memlabel">Member of</p>
+              <ul class="doc__mem">
+                <li>Indian Dental Association</li>
+                <li>Indian Orthodontic Society</li>
+                <li>Kerala Orthodontic Study Group</li>
+                <li>Clinical Dentistry Discussion Forum</li>
+              </ul>
+            </div>
+          </article>
 
-      <article class="doc doc--b reveal" aria-labelledby="doc-mathew">
-        <div class="doc__mono" aria-hidden="true">MC</div>
-        <div class="doc__body">
-          <h3 id="doc-mathew" class="doc__name">Dr. Mathew Chettupuzha</h3>
-          <p class="doc__cred">B.D.S., M.D.S., Invisalign Certified</p>
-          <p class="doc__role">Dental surgeon, Orthodontist</p>
-          <p class="doc__text">Invisalign is a popular orthodontic treatment that uses clear, removable aligners to straighten teeth discreetly and comfortably.</p>
-          <a class="doc__link" href="#tx-invisalign" data-open="invisalign">About Invisalign</a>
-        </div>
-      </article>
-    </div>
+          <article class="doc doc--b" data-snap aria-labelledby="doc-mathew">
+            <div class="doc__mono" aria-hidden="true">MC</div>
+            <div class="doc__body">
+              <h3 id="doc-mathew" class="doc__name">Dr. Mathew Chettupuzha</h3>
+              <p class="doc__cred">B.D.S., M.D.S., Invisalign Certified</p>
+              <p class="doc__role">Dental surgeon, Orthodontist</p>
+              <p class="doc__text">Invisalign is a popular orthodontic treatment that uses clear, removable aligners to straighten teeth discreetly and comfortably.</p>
+              <a class="doc__link" href="#tx-invisalign" data-open="invisalign">About Invisalign</a>
+            </div>
+          </article>
 
-    <div class="timeline" aria-labelledby="tl-title">
-      <h3 id="tl-title" class="timeline__title">Dr. Jojoe Chettupuzha's path</h3>
-      <ol class="timeline__list" id="timeline">
-        <li class="tl reveal"><span class="tl__year">1986</span><p>B.D.S. from Mysore University</p></li>
-        <li class="tl reveal"><span class="tl__year">1987</span><p>One year rotary internship, Government Dental College, Calicut</p></li>
-        <li class="tl reveal"><span class="tl__year">1988</span><p>Tutor, College of Dental Surgery, Manipal</p></li>
-        <li class="tl reveal"><span class="tl__year">1990</span><p>M.D.S. in Orthodontics and Dentofacial Orthopedics, College of Dental Surgery, Mangalore</p></li>
-        <li class="tl reveal"><span class="tl__year">1990 on</span><p>Dental practice in Trichur, and teaching faculty in Trichur</p></li>
-      </ol>
-      <span class="timeline__line" aria-hidden="true"><span class="timeline__fill" id="tl-fill"></span></span>
+          <div class="timeline" aria-labelledby="tl-title">
+            <h3 id="tl-title" class="timeline__title">Dr. Jojoe Chettupuzha's path</h3>
+            <ol class="timeline__list" id="timeline">
+              <li class="tl" data-snap><span class="tl__year">1986</span><p>B.D.S. from Mysore University</p></li>
+              <li class="tl" data-snap><span class="tl__year">1987</span><p>One year rotary internship, Government Dental College, Calicut</p></li>
+              <li class="tl" data-snap><span class="tl__year">1988</span><p>Tutor, College of Dental Surgery, Manipal</p></li>
+              <li class="tl" data-snap><span class="tl__year">1990</span><p>M.D.S. in Orthodontics and Dentofacial Orthopedics, College of Dental Surgery, Mangalore</p></li>
+              <li class="tl" data-snap><span class="tl__year">1990 on</span><p>Dental practice in Trichur, and teaching faculty in Trichur</p></li>
+            </ol>
+            <span class="timeline__line" aria-hidden="true"><span class="timeline__fill" id="tl-fill"></span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="strip__ctrl">
+        <button class="strip__btn" type="button" data-strip-prev aria-label="Previous: dentists and path"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <span class="strip__bar" aria-hidden="true"><span></span></span>
+        <button class="strip__btn" type="button" data-strip-next aria-label="Next: dentists and path"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
     </div>
   </div>
 </section>
