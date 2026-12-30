@@ -530,3 +530,8 @@ html:not(.js) .strip__ctrl, html:not(.js) .strip__bar { display: none; }
   .frame--1 { transform: none; }
   .tile.is-shut { opacity: 1; transform: none; }
 }
+
+/* Their own logo (King, 30 Dec) */
+.brand__logo{height:56px;width:auto;flex:none;display:block}
+@media (max-width:600px){.brand__logo{height:46px}}
+.site-foot__logo{height:96px;width:auto;display:block;margin-bottom:14px;border-radius:6px}
