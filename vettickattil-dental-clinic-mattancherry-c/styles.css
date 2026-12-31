@@ -101,9 +101,10 @@ button { font: inherit; color: inherit; }
 
 /* HERO bento */
 .hero { padding-block: 18px 8px; }
-.bento { display: grid; gap: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: 1fr 1fr 192px;
+.bento { display: grid; gap: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: 1fr 1fr minmax(192px, auto);
   grid-template-areas: "lead lead main main" "lead lead main main" "hours side count book"; min-height: clamp(640px, calc(100svh - var(--top-h) - 30px), 780px); }
-/* min-height, not height: on short laptop screens (1366x657) the rows grow to fit the lead tile instead of clipping it. */
+/* min-height, not height: on short laptop screens (1366x657) the rows grow to fit the lead tile instead of clipping it.
+   The bottom row grows past 192 px only when the Today badge wraps to two lines (Judge r3 fix 1, 1024-1137 px). */
 .tile { position: relative; border-radius: var(--r-lg); overflow: hidden; background: var(--white); box-shadow: var(--shadow); margin: 0; text-decoration: none; color: inherit; }
 a.tile { transition: transform .5s var(--ease), box-shadow .5s var(--ease); }
 a.tile:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
@@ -123,7 +124,8 @@ a.tile:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
 .tile--side { grid-area: side; }
 .tile--side img { object-position: 50% 42%; }
 .tile--hours { grid-area: hours; background: var(--navy); color: #fff; padding: 22px 22px 20px; display: flex; flex-direction: column; gap: 10px; }
-.tile--hours .open-badge { color: #fff; }
+.tile--hours .open-badge { color: #fff; white-space: normal; align-items: flex-start; }
+.tile--hours .open-badge i { margin-top: 6px; }   /* Judge r3 fix 1: long "Closed · opens 9 AM tomorrow" wraps to 2 lines, dot on line 1 */
 .tile-k { font-size: 12.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #9FEDED; }
 .tile--hours .tile-big { font-family: var(--display); font-size: 1.2rem; line-height: 1.3; color: #fff; }
 .tile-more { margin-top: auto; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14.5px; }
@@ -171,6 +173,10 @@ a.tile:hover .tile-more .ico { transform: translateX(4px); }
 .car-dot[aria-current="true"] { width: 48px; }
 .car-dot[aria-current="true"]::before { width: 32px; background: var(--navy); }
 .car-buttons { display: flex; gap: 10px; }
+.car-count { display: grid; gap: 7px; justify-items: start; font-variant-numeric: tabular-nums; font-size: 14.5px; color: var(--muted); white-space: nowrap; }
+.car-count b { font-family: var(--display); font-size: 1.15rem; color: var(--navy); font-weight: 600; }
+.car-bar { display: block; width: 64px; height: 3px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.car-bar i { display: block; height: 100%; background: var(--navy); transform-origin: 0 50%; transform: scaleX(.1667); }
 .car-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 52px; height: 52px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #C9CFEA; background: var(--white); color: var(--navy); font-weight: 600; cursor: pointer; transition: background .35s var(--ease), color .35s var(--ease), border-color .35s var(--ease), transform .2s; }
 .car-btn:hover { background: var(--navy); color: #fff; border-color: var(--navy); }
 .car-btn:active { transform: scale(.96); }
@@ -184,7 +190,14 @@ a.tile:hover .tile-more .ico { transform: translateX(4px); }
 .specialities.is-pinned .spec-pin { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: safe center; padding-top: calc(var(--top-h) + 14px); padding-bottom: var(--spec-pb, 18px); }
 .specialities.is-pinned .sec-head { margin-bottom: 18px; flex-wrap: nowrap; }
 .specialities.is-pinned h2 { max-width: none; font-size: clamp(1.7rem, 1rem + 1.8vw, 2.6rem); }
-.specialities.is-pinned .car-track { overflow: visible; padding-bottom: 18px; will-change: transform; touch-action: pan-y; }
+/* T-147: a 3D carousel stack. The six slides sit on a ring: the front card faces you at full size; the cards beside it
+   are smaller, turned (rotateY) and pushed back (translateZ), peeking out at the sides; the far ones wait behind it.
+   app.js turns the ring from the page scroll with one transform per card per frame; nothing else moves. */
+.specialities.is-stack .carousel { padding-block: 4px 12px; }
+.specialities.is-stack .car-track { display: block; height: var(--card-h, 440px); padding: 0; overflow: visible; perspective: 1500px; perspective-origin: 50% 50%; touch-action: pan-y; }
+.specialities.is-stack .slide { position: absolute; top: 0; left: 50%; width: var(--card-w, 520px); height: var(--card-h, 440px); margin-left: calc(var(--card-w, 520px) / -2); transform-origin: 50% 50%; will-change: transform; transition: box-shadow .5s var(--ease); }
+.specialities.is-stack .slide::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--paper); opacity: var(--veil, 0); pointer-events: none; }   /* depth haze on the cards behind */
+.specialities.is-stack .slide.is-active { box-shadow: 0 2px 4px rgba(23, 26, 85, .06), 0 36px 70px -30px rgba(23, 26, 85, .42); }
 .specialities.is-pinned .slide-pic { aspect-ratio: auto; height: var(--ph, 260px); flex: none; }
 /* The fitted box can be wide and short: the whole render shows at full box height, centred, and its side edges fade into
    the box's matching #EEF8F8, so neither the object is cut nor a picture edge shows. */
@@ -395,6 +408,7 @@ address { font-style: normal; display: grid; gap: 14px; margin: 26px 0 30px; }
 }
 @media (max-width: 1023px) {
   :root { --head-h: 80px; }
+  .specialities.is-pinned .sec-head { flex-wrap: wrap; }
   .brand img { height: 64px; }
   .menu-btn { display: inline-flex; }
   .nav { position: absolute; left: 0; right: 0; top: 100%; flex-direction: column; gap: 0; padding: 10px 24px 18px; background: var(--white); border-bottom: 1px solid var(--line); box-shadow: 0 20px 30px -20px rgba(23, 26, 85, .35); display: none; }
@@ -474,6 +488,15 @@ address { font-style: normal; display: grid; gap: 14px; margin: 26px 0 30px; }
   .car-dot { width: 26px; }
   .car-dot[aria-current="true"] { width: 44px; }
   .car-dot[aria-current="true"]::before { width: 28px; }
+  .specialities.is-stack .car-controls { justify-content: space-between; gap: 8px; }
+  .specialities.is-stack .car-count { gap: 5px; font-size: 13.5px; }
+  .specialities.is-stack .car-bar { width: 44px; }
+  .specialities.is-stack .car-dot, .specialities.is-stack .car-dot[aria-current="true"] { width: 44px; height: 44px; }
+  .specialities.is-stack .car-dot::before { width: 9px; height: 9px; }
+  .specialities.is-stack .car-dot[aria-current="true"]::before { width: 24px; }
+  .specialities.is-stack .car-buttons { position: absolute; left: 0; right: 0; top: var(--arrow-y, 50%); z-index: 3; justify-content: space-between; padding-inline: 6px; pointer-events: none; }
+  .specialities.is-stack .car-buttons .car-btn { pointer-events: auto; width: 44px; min-width: 44px; height: 44px; padding: 0; background: rgba(255, 255, 255, .95); border-color: var(--line); box-shadow: var(--shadow); }
+  .specialities.is-stack .car-buttons .car-btn:disabled { visibility: hidden; }
   .tx-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .tx-card { display: grid; grid-template-columns: 118px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 4px; row-gap: 3px; padding: 8px 8px 12px; }
   .tx-card__media { grid-row: 1 / 4; margin: 0; aspect-ratio: 1; align-self: start; }

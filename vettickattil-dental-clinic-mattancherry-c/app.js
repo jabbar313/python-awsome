@@ -81,16 +81,28 @@
     track(anim(el, [{ opacity: 0, transform: 'translateY(18px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: 80 + i * 90, easing: EASE, fill: 'backwards' }));
   });
   if (!reduced && 'IntersectionObserver' in window) {
+    // T-147: the rise is created at load and held at its first frame, like the tiles below, so a fast wheel scroll that
+    // brings a card on screen before the observer fires can never show it at full opacity and then drop it to 0.
+    var revHeld = new Map();
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (!en.isIntersecting) return;
-        var el = en.target, sib = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
-        anim(el, [{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 850, delay: Math.min(sib, 4) * 90, easing: EASE, fill: 'backwards' });
+        var el = en.target, sib = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0, a = revHeld.get(el);
+        if (a) {
+          revHeld.delete(el);
+          try { a.effect.updateTiming({ delay: Math.min(sib, 4) * 90 }); a.play(); } catch (err) { a.cancel(); }
+        }
         io.unobserve(el);
       });
     }, { rootMargin: '0px 0px 10% 0px', threshold: 0 });
     // Only what is still below the fold animates, so nothing on screen ever blinks.
-    $$('.reveal').forEach(function (el) { if (el.getBoundingClientRect().top > window.innerHeight) io.observe(el); });
+    $$('.reveal').forEach(function (el) {
+      if (el.getBoundingClientRect().top <= window.innerHeight) return;
+      var a = anim(el, [{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 850, easing: EASE, fill: 'backwards' });
+      if (a) { a.pause(); revHeld.set(el, a); }
+      io.observe(el);
+    });
+    window.addEventListener('beforeprint', function () { revHeld.forEach(function (a) { a.cancel(); }); revHeld.clear(); });
 
     // Treatment tiles: slow opener (design standard, 29 Dec 2026). Each tile rises gently, its 3D picture is unveiled by a
     // soft curtain, then the title and line fade in; tiles open one after another. Once per tile, only below the fold.
@@ -124,72 +136,114 @@
     window.addEventListener('beforeprint', function () { held.forEach(function (a) { a.cancel(); }); held.clear(); });
   }
 
-  /* ---------- Specialities: pinned strip moved by page scroll (design standard #2) ----------
-     With motion allowed, the section pins (a sticky 100svh stage) and page scroll slides the row: progress 0..1 across
-     the pin maps to translate3d(-p * max), so slide 01 sits flush left when the pin starts and slide 06 is fully in view
-     when it ends. Each slide has its own evenly spaced spot on the pin; Next, Prev, the dots and the arrow keys scroll the
-     page to it, and a drag or swipe snaps one slide by direction. No autoplay. The picture height is fitted so the heading,
-     the slide text and the controls all fit on short screens. Reduced motion or no JS: a plain swipeable row. */
+  /* ---------- Specialities: 3D carousel stack turned by the page scroll (T-147) ----------
+     With motion allowed, the section pins (the sticky 100svh stage of v3) for about 0.85 of a screen of scroll per card,
+     and the scroll turns a ring of the six cards: down turns it forward, up turns it back. The scroll gives a float card
+     index; each card holds the front for a moment at its stop, then turns on with a soft ease, and the drawn index glides
+     after it (time-based easing), so cards never jump. One passive scroll listener, one read per frame (the section's
+     top), then transforms only. Next, Prev, the dots and the arrow keys scroll the page to a card's stop, so scroll and
+     stack stay in step; a drag or swipe turns the ring with the pointer and settles one card on by direction. The heading,
+     the cards and the controls are fitted to one screen. Reduced motion or no JS: the plain swipeable row of v3. */
   var spec = $('#specialities');
   function specialities(root) {
-    var stage = $('.spec-pin', root), headEl = $('.sec-head', root), trk = $('.car-track', root);
+    var stage = $('.spec-pin', root), headEl = $('.sec-head', root), trk = $('.car-track', root), car = $('.carousel', root);
     var slides = $$('.slide', root), dots = $$('.car-dot', root), controls = $('.car-controls', root), live = $('.car-status', root);
     var prevB = $('.car-prev', root), nextB = $('.car-next', root), mbar = $('.mbar');
-    var pinned = !reduced && typeof requestAnimationFrame === 'function';
-    var n = slides.length, maxX = 0, curX = 0, dragDX = 0, drag = null, raf = 0, index = -1;
+    var nowEl = $('[data-spec-now]', root), barEl = $('.car-bar i', root);
+    var stack = !reduced && typeof requestAnimationFrame === 'function';
+    var n = slides.length, perCard = 1, W = 0, spread = 0, vis = 0, dragF = 0, drag = null, raf = 0, last = 0, index = -1, btnAt = -1;
+    var SMIN = 0.7, ROT = 26, VEIL = 0.62, HOLD = 0.16, GLIDE = 110;   // far-card scale, side tilt (deg), haze, hold share, glide (ms)
     controls.hidden = false;
     root.classList.add('is-enhanced');
-    if (pinned) root.classList.add('is-pinned');
-    var step = function () { return maxX / (n - 1) || 1; };
-    var stopX = function (i) { return Math.round(step() * i); };
-    var posX = function () { return pinned ? Math.max(0, Math.min(maxX, curX - dragDX)) : trk.scrollLeft; };
-    function current() { return Math.max(0, Math.min(n - 1, Math.round(posX() / step()))); }
-    function mark() {
-      var i = current();
+    if (stack) { root.classList.add('is-pinned'); root.classList.add('is-stack'); }
+    var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+    var rowStep = function () { return (trk.scrollWidth - trk.clientWidth) / (n - 1) || 1; };
+    // Page scroll (or, in the plain row, the row's own scroll) as a float card index 0..n-1.
+    function rawF() { return stack ? clamp(-root.getBoundingClientRect().top / perCard, 0, n - 1) : clamp(trk.scrollLeft / rowStep(), 0, n - 1); }
+    // Hold each card at its stop for HOLD of the way on both sides, and ease the turn between stops (continuous, no step).
+    function dwell(f) {
+      var i = Math.floor(f); if (i >= n - 1) return n - 1;
+      var t = clamp((f - i - HOLD) / (1 - 2 * HOLD), 0, 1);
+      return i + 0.5 - 0.5 * Math.cos(Math.PI * t);
+    }
+    function current() { return Math.round(rawF()); }
+    // The ring: card k sits at angle (k - f) * 60 deg. The front card faces you; its neighbours are turned, smaller, pushed
+    // back and moved out to the sides; the card opposite waits straight behind the front one, hidden by it.
+    function place(f) {
+      var step = 2 * Math.PI / n, s1 = Math.sin(step), depth = W * 0.5;
+      for (var k = 0; k < n; k++) {
+        var d = k - f; d -= n * Math.round(d / n);
+        var ad = Math.abs(d), th = d * step, c = (1 - Math.cos(th)) / 2, sn = Math.sin(th) / s1;
+        var x = spread * sn * (1 + 0.28 * clamp(ad - 1, 0, 1)), z = -depth * c, ry = ROT * clamp(sn, -1, 1), sc = 1 - (1 - SMIN) * c;
+        var st = slides[k].style;
+        st.transform = 'translate3d(' + x.toFixed(1) + 'px,0,' + z.toFixed(1) + 'px) rotateY(' + ry.toFixed(2) + 'deg) scale(' + sc.toFixed(4) + ')';
+        st.zIndex = String(100 - Math.round(c * 40));
+        st.setProperty('--veil', (VEIL * c).toFixed(3));
+      }
+    }
+    function mark(f, ci) {
+      var i = clamp(Math.round(f), 0, n - 1);
+      if (barEl) barEl.style.transform = 'scaleX(' + ((f + 1) / n).toFixed(4) + ')';
+      if (ci !== btnAt) { btnAt = ci; prevB.disabled = ci === 0; nextB.disabled = ci === n - 1; }
       if (i === index) return;
       index = i;
       dots.forEach(function (d, k) { if (k === i) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
       slides.forEach(function (sl, k) { sl.classList.toggle('is-active', k === i); });
-      prevB.disabled = i === 0;
-      nextB.disabled = i === n - 1;
+      if (nowEl) nowEl.textContent = ('0' + (i + 1)).slice(-2);
     }
-    function secTop() { return window.pageYOffset + root.getBoundingClientRect().top; }
-    function paint() {
+    function target(raw) { return clamp(dwell(raw) + dragF, -0.2, n - 0.8); }
+    function frame(t) {
       raf = 0;
-      if (pinned) {
-        var p = maxX ? Math.min(1, Math.max(0, -root.getBoundingClientRect().top / maxX)) : 0;
-        curX = p * maxX;
-        trk.style.transform = 'translate3d(' + (-posX()).toFixed(1) + 'px,0,0)';
-      }
-      mark();
+      var raw = rawF();
+      if (stack) {
+        var tgt = target(raw), dt = last ? Math.min(64, t - last) : 16;
+        vis += (tgt - vis) * (1 - Math.exp(-dt / GLIDE));
+        if (Math.abs(tgt - vis) < 0.0015) vis = tgt;   // under 1 px from the stop
+        place(vis);
+        if (vis !== tgt) { last = t; raf = requestAnimationFrame(frame); } else last = 0;
+        mark(clamp(vis, 0, n - 1), Math.round(raw));
+      } else mark(raw, Math.round(raw));
     }
-    function kick() { if (!raf) raf = requestAnimationFrame(paint); }
+    function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+    function secTop() { return window.pageYOffset + root.getBoundingClientRect().top; }
     function go(i) {
-      i = Math.max(0, Math.min(n - 1, i));
+      i = clamp(i, 0, n - 1);
       if (live) live.textContent = 'Showing ' + slides[i].getAttribute('aria-label');
-      if (pinned) window.scrollTo({ top: secTop() + stopX(i), behavior: 'smooth' });
-      else trk.scrollTo({ left: stopX(i), behavior: 'auto' });
+      if (stack) {
+        // While the stage is pinned the page itself does not move, so jump the scroll to the card's stop at once and let the
+        // ring glide there; from outside the pin, scroll smoothly into it.
+        var r = root.getBoundingClientRect(), inPin = r.top <= 1 && r.bottom >= window.innerHeight - 1;
+        window.scrollTo({ top: Math.round(secTop() + perCard * i), behavior: inPin ? 'instant' : 'smooth' });
+        kick();
+      } else trk.scrollTo({ left: Math.round(rowStep() * i), behavior: 'auto' });
     }
     function measure() {
-      if (pinned) {
-        // Fit: the picture takes whatever height is left once the header, heading, slide text and controls are placed.
-        var vh = window.innerHeight, barH = mbar && getComputedStyle(mbar).display !== 'none' ? mbar.offsetHeight : 0;
+      if (stack) {
+        var vw = stage.clientWidth, vh = window.innerHeight;
+        var barH = mbar && getComputedStyle(mbar).display !== 'none' ? mbar.offsetHeight : 0;
         root.style.setProperty('--spec-pb', (barH + 14) + 'px');
-        var pic = $('.slide-pic', slides[0]), w = slides[0].offsetWidth;
-        var maxPic = Math.min(300, Math.round(w * 0.64)), minPic = 104;
-        for (var k = 0; k < 2; k++) {
-          var cs = getComputedStyle(stage);
-          var room = vh - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-          var used = headEl.offsetHeight + parseFloat(getComputedStyle(headEl).marginBottom) + $('.carousel', root).offsetHeight;
-          var ph = Math.round(Math.max(minPic, Math.min(maxPic, pic.offsetHeight + room - used)));
-          root.style.setProperty('--ph', ph + 'px');
-        }
+        W = vw < 640 ? Math.min(340, vw - 92) : Math.min(560, Math.max(400, Math.round(vw * 0.4)));
+        root.style.setProperty('--card-w', W + 'px');
+        // Fit: the picture takes what is left once the header, heading, the tallest card text and the controls are placed.
+        var bodyH = 0;
+        slides.forEach(function (sl) { bodyH = Math.max(bodyH, $('.slide-body', sl).offsetHeight); });
+        var cs = getComputedStyle(stage), room = vh - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+        var headH = headEl.offsetHeight + parseFloat(getComputedStyle(headEl).marginBottom), carPad = car.offsetHeight - trk.offsetHeight;
+        var ph = Math.round(clamp(room - headH - carPad - bodyH - 6, 104, Math.min(300, Math.round(W * 0.62))));
+        root.style.setProperty('--ph', ph + 'px');
+        root.style.setProperty('--card-h', (ph + bodyH) + 'px');
+        root.style.setProperty('--arrow-y', Math.round(car.offsetTop + 4 + ph / 2 - 22) + 'px');
+        perCard = Math.max(420, Math.round(vh * 0.85));
+        root.style.height = (stage.offsetHeight + perCard * (n - 1)) + 'px';
+        // Side cards peek out by the same share of the screen at every width: wide on desktop, a sliver on phones.
+        var half1 = W / 2 * (1 - (1 - SMIN) * 0.25) * Math.cos(ROT * Math.PI / 180);
+        spread = clamp(vw / 2 - 4 - half1, W * 0.18, W * 0.62);
+        trk.style.perspective = Math.round(W * 2.8) + 'px';
+        dragF = 0; vis = dwell(rawF()); last = 0;
+        place(vis);
       }
-      var last = slides[n - 1], padR = parseFloat(getComputedStyle(trk).paddingRight) || 0;
-      maxX = pinned ? Math.max(0, last.offsetLeft + last.offsetWidth + padR - trk.clientWidth) : Math.max(0, trk.scrollWidth - trk.clientWidth);
-      if (pinned) root.style.height = (stage.offsetHeight + maxX) + 'px';
-      index = -1;
-      paint();
+      index = -1; btnAt = -1;
+      frame(0);
     }
     prevB.addEventListener('click', function () { go(current() - 1); });
     nextB.addEventListener('click', function () { go(current() + 1); });
@@ -199,8 +253,9 @@
       if (e.key === 'ArrowRight') { e.preventDefault(); go(current() + 1); }
       if (e.key === 'ArrowLeft') { e.preventDefault(); go(current() - 1); }
     });
-    // Drag (mouse) or swipe (touch): the row follows the pointer, then snaps one slide by direction (|dx| > 40 px).
-    // Vertical finger moves stay native page scrolling (touch-action: pan-y on the pinned track).
+    // Drag (mouse) or swipe (touch): the ring turns with the pointer, then settles one card on by direction (|dx| > 40 px).
+    // Vertical finger moves stay native page scrolling (touch-action: pan-y on the track).
+    var moved = false;
     trk.addEventListener('pointerdown', function (e) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       drag = { x0: e.clientX, y0: e.clientY, id: e.pointerId, start: current(), left: trk.scrollLeft, dx: 0, on: false };
@@ -215,27 +270,28 @@
         try { trk.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
       }
       drag.dx = dx;
-      if (pinned) { dragDX = dx; kick(); } else trk.scrollLeft = drag.left - dx;
+      if (stack) { dragF = -dx / (W * 0.9); kick(); } else trk.scrollLeft = drag.left - dx;
     });
     function endDrag(e) {
       if (!drag || e.pointerId !== drag.id) return;
       var d = drag; drag = null;
       trk.classList.remove('is-dragging');
       if (!d.on) return;
-      var to = d.start + (d.dx < -40 ? 1 : d.dx > 40 ? -1 : 0);
-      if (pinned) {
-        // Hand the dragged spot to the page scroll first, so the row glides on from where it was let go.
-        var x = posX(); dragDX = 0;
-        window.scrollTo({ top: secTop() + x, behavior: 'instant' });
-        paint();
-      }
-      go(to);
+      moved = true; setTimeout(function () { moved = false; }, 0);
+      dragF = 0;
+      go(d.start + (d.dx < -40 ? 1 : d.dx > 40 ? -1 : 0));
     }
     trk.addEventListener('pointerup', endDrag);
     trk.addEventListener('pointercancel', endDrag);
-    if (pinned) {
+    // A tap on the card just beside the front one brings it to the front.
+    trk.addEventListener('click', function (e) {
+      if (!stack || moved) return;
+      var k = slides.indexOf(e.target.closest('.slide'));
+      if (k >= 0 && Math.abs(k - current()) === 1) go(k);
+    });
+    if (stack) {
       window.addEventListener('scroll', kick, { passive: true });
-      // Slides sitting off to the right are moved by transform, where native lazy-loading would fetch them late.
+      // The cards behind the front one are only moved by transform; load their pictures before the section arrives.
       if ('IntersectionObserver' in window) {
         var near = new IntersectionObserver(function (en) {
           if (!en[0].isIntersecting) return;
@@ -245,7 +301,7 @@
         near.observe(root);
       }
     } else {
-      trk.addEventListener('scroll', function () { kick(); }, { passive: true });
+      trk.addEventListener('scroll', kick, { passive: true });
     }
     window.addEventListener('resize', function () { requestAnimationFrame(measure); });
     window.addEventListener('load', measure);
