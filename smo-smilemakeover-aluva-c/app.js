@@ -4,8 +4,8 @@
 
   var WA = '919526363246';                 // mobile / WhatsApp (lead facts, also printed on the clinic's banner)
   var CALL = '+919526582636';              // "Call Now" number on their website
-  var CALL_LABEL = '+91 95265 82636';
-  var WA_LABEL = '+91 95263 63246';
+  var CALL_LABEL = '+91\u00A095265\u00A082636';   // no-break spaces: a number never splits over two lines
+  var WA_LABEL = '+91\u00A095263\u00A063246';
   var ADDRESS = 'Marampally, opposite Federal Bank, Aluva, Kerala 683105';
   var MAPS = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('SMO Smile Makeover, ' + ADDRESS);
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -120,16 +120,14 @@
   var phone = window.matchMedia('(max-width: 760px)');
   var BOOK_VALUE = { 'smile-design': 'A smile makeover consultation', veneers: 'Veneers', aligners: 'Clear aligners', implants: 'Dental implants', composite: 'Veneers', whitening: 'Teeth whitening', fillings: 'A filling', 'root-canal': 'Root canal treatment', cleaning: 'Teeth cleaning', dentures: 'Dentures', xray: 'A dental X-ray' };
   // Smile makeover work her own banner names her for ("the smile make over specialist"): planned with the doctor.
-  // Edge colour of each 3D render (sampled from the JPG's left and right edges), so the picture box has no seam.
-  var EDGE = { 'smile-design': '#F6F4F0', veneers: '#EEEFEA', aligners: '#F5F3F0', implants: '#F3F1EE', composite: '#EDECE8', whitening: '#EEEFEA', fillings: '#F2F1EC', 'root-canal': '#F3F1EE', cleaning: '#FAF6F2', dentures: '#F7F6F2', xray: '#F2F1ED' };
+  // T-151: every 3D render now sits on the same warm sand backdrop (#E4DACE), so the sheet picture box takes var(--sand) from CSS.
   var WHO = { 'smile-design': 1, veneers: 1, aligners: 1, composite: 1 };
   function openSheet(id, trigger) {
     var tile = $('.tile[data-id="' + id + '"]'); if (!tile) return;
-    var title = $('.tile__title', tile).textContent;
+    var title = $('.tile__title', tile).textContent.replace(/\u2011/g, '-');   // the tile title's no-break hyphen, as a plain one for the sheet and WhatsApp
     $('#sheet-title').textContent = title;
     $('#sheet-text').innerHTML = $('.tile__more', tile).innerHTML;
     var img = $('#sheet-img'); img.src = 'assets/3d/' + id + '.jpg'; img.alt = '3D illustration for ' + title;
-    img.parentNode.style.background = EDGE[id] || '#F2F1ED';
     $('#sheet-wa').href = wa('Hello SMO Smile Makeover, I would like to ask about ' + title.toLowerCase() + '.');
     $('#sheet-book').setAttribute('data-value', BOOK_VALUE[id] || '');
     $('#sheet-who').hidden = !WHO[id];
