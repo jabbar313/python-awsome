@@ -157,6 +157,38 @@
     var ctrl = $('[data-strip-ctrl]', sec), bar = $('[data-strip-bar]', sec);
     var prevB = $('[data-strip-prev]', sec), nextB = $('[data-strip-next]', sec);
     var mode = 'swipe', travel = 0, x = 0, offset = 0, selfScroll = false, drag = null;
+    // T-152 doctors carousel (data-strip-focus): a rotating carousel. The card in focus is full size and its neighbours a
+    // little smaller; the focus moves through all 13 cards with the strip's progress, so scrolling down rotates it forward
+    // and scrolling up rotates it back. On a phone, where one card fills the row, the pinned track steps card by card:
+    // each doctor holds in place for part of the scroll, then slides on to the next, and a swipe settles on a card.
+    var focus = sec.hasAttribute('data-strip-focus') && !reduce, stepped = false, stops = [], lastF = null;
+    var HOLD = 0.4;   // share of each card's scroll distance spent holding still (stepped mode)
+    function ease(t) { t = Math.min(1, Math.max(0, (t - HOLD / 2) / (1 - HOLD))); return t * t * (3 - 2 * t); }
+    function mapX(p) {   // progress 0..1 -> track position
+      if (!stepped) return p * travel;
+      var u = p * (stops.length - 1), k = Math.min(stops.length - 2, Math.floor(u));
+      return stops[k] + (stops[k + 1] - stops[k]) * ease(u - k);
+    }
+    function focusAt() {  // fractional index of the card in focus
+      var n = items.length;
+      if (!stepped) { var m = maxX(); return m > 0 ? Math.min(1, posX() / m) * (n - 1) : 0; }
+      var px = posX();
+      for (var k = 0; k < stops.length - 1; k++) if (px <= stops[k + 1] + 0.5) return k + (stops[k + 1] > stops[k] ? Math.max(0, px - stops[k]) / (stops[k + 1] - stops[k]) : 0);
+      return n - 1;
+    }
+    function rotate() {
+      if (!focus) return;
+      if (mode === 'swipe') { items.forEach(function (it) { it.style.transform = ''; it.classList.remove('is-focus'); }); lastF = null; return; }
+      var f = focusAt();
+      if (lastF !== null && Math.abs(f - lastF) < 0.002) return;
+      lastF = f;
+      var best = Math.round(f);
+      items.forEach(function (it, i) {
+        var d = Math.min(1, Math.abs(i - f));
+        it.style.transform = d > 0.002 ? 'scale(' + (1 - 0.08 * d).toFixed(4) + ')' : '';
+        it.classList.toggle('is-focus', i === best);
+      });
+    }
     var stick = function () { return parseFloat(getComputedStyle(pin).top) || 0; };
     var maxX = function () { return mode === 'pin' ? travel : Math.max(0, track.scrollWidth - track.clientWidth); };
     var posX = function () { return mode === 'pin' ? x : track.scrollLeft; };
@@ -164,6 +196,7 @@
     function paint() {
       var m = maxX(), p = m > 0 ? Math.min(1, posX() / m) : 1;
       bar.style.transform = 'scaleX(' + (0.12 + 0.88 * p).toFixed(4) + ')';
+      rotate();
       prevB.disabled = posX() <= 4;
       nextB.disabled = posX() >= m - 4;
     }
@@ -176,7 +209,7 @@
     }
     function update() {
       if (mode === 'pin') {
-        x = progress() * travel;
+        x = mapX(progress());
         track.style.transform = 'translate3d(' + (-x).toFixed(1) + 'px,0,0)';
       } else if (mode === 'link') {
         var want = Math.max(0, Math.min(maxX(), progress() * maxX() + offset));
@@ -190,6 +223,7 @@
       if (m !== 'pin') { sec.style.height = ''; track.style.transform = ''; }
     }
     function measure() {
+      lastF = null; stepped = false;
       if (reduce) { setMode('swipe'); paint(); return; }
       setMode('pin');
       var need = 0;
@@ -198,11 +232,19 @@
       if (need + parseFloat(pcs.paddingTop) + parseFloat(pcs.paddingBottom) > pin.clientHeight + 1) { setMode('link'); update(); return; }
       travel = Math.max(0, track.offsetWidth - pin.clientWidth);
       sec.style.height = (pin.offsetHeight + travel) + 'px';
+      // one card fills most of the row (a phone): step card by card
+      stepped = focus && items[0].offsetWidth > pin.clientWidth * 0.55;
+      stops = items.map(function (it, i) { return itemX(i); });
       update();
     }
     // the page position at which the track shows item i (pin mode)
     function pageYFor(px) { return pageYOffset + sec.getBoundingClientRect().top - stick() + px; }
+    function goCard(k, smooth) {   // stepped mode: scroll to card k's hold point
+      k = Math.max(0, Math.min(items.length - 1, k));
+      window.scrollTo({ top: pageYFor(travel * k / (items.length - 1)), behavior: smooth ? 'smooth' : 'auto' });
+    }
     function go(dir) {
+      if (mode === 'pin' && stepped) { goCard(Math.round(progress() * (items.length - 1)) + dir, true); return; }
       var px = posX(), m = maxX(), target = dir > 0 ? m : 0;
       for (var i = 0; i < items.length; i++) {
         var ix = itemX(i);
@@ -226,7 +268,7 @@
     // pin mode: a horizontal drag or swipe on the track scrolls the page by the same distance
     track.addEventListener('pointerdown', function (e) {
       if (mode !== 'pin' || e.button > 0) return;
-      drag = { id: e.pointerId, x: e.clientX, on: false };
+      drag = { id: e.pointerId, x: e.clientX, x0: e.clientX, u0: progress() * (items.length - 1), on: false };
     });
     track.addEventListener('pointermove', function (e) {
       if (!drag || e.pointerId !== drag.id) return;
@@ -242,7 +284,14 @@
       window.scrollBy(0, -dx);
     });
     function endDrag() {
-      if (drag && drag.on) { sec.classList.remove('is-dragging'); root.style.scrollBehavior = ''; }
+      if (drag && drag.on) {
+        sec.classList.remove('is-dragging'); root.style.scrollBehavior = '';
+        if (stepped) {   // settle on a card: the nearest one, or the next one in the swipe's direction
+          var k = Math.round(progress() * (items.length - 1)), moved = drag.x - drag.x0;
+          if (k === Math.round(drag.u0) && Math.abs(moved) > 30) k += moved < 0 ? 1 : -1;
+          goCard(k, true);
+        }
+      }
       drag = null;
     }
     track.addEventListener('pointerup', endDrag);
@@ -447,7 +496,9 @@
   }
   function closeChat() { chat.hidden = true; fab.setAttribute('aria-expanded', 'false'); fabAway(); if (!fab.classList.contains('is-away')) fab.focus({ preventScroll: true }); }
   fab.hidden = false;
-  function fabAway() { fab.classList.toggle('is-away', chat.hidden && window.scrollY < innerHeight * 0.6); }
+  // T-152: the button also steps aside while a pinned strip fills the screen, so it never sits on a card's text
+  function inPin() { return $$('[data-strip].is-pinned').some(function (s) { var r = s.getBoundingClientRect(); return r.top < innerHeight * 0.5 && r.bottom > innerHeight * 0.75; }); }
+  function fabAway() { fab.classList.toggle('is-away', chat.hidden && (window.scrollY < innerHeight * 0.6 || inPin())); }
   fabAway();
   window.addEventListener('scroll', fabAway, { passive: true });
   fab.addEventListener('click', function () { if (chat.hidden) openChat(); else closeChat(); });

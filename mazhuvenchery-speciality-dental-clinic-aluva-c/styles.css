@@ -211,10 +211,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .shot figcaption { margin-top: 12px; font-size: .92rem; color: var(--ink-3); }
 .shot--a { width: min(calc(var(--sh) * 1.246), 84vw); }
 .shot--b { width: min(calc(var(--sh) * .8), 84vw); }
-.clinic__track { align-items: stretch; }
+.strip__track.clinic__track { align-items: stretch; }   /* T-152: facility cards as tall as the photos, so the row is even */
 .facil-card { flex: none; display: flex; flex-direction: column; width: max(250px, min(calc(var(--sh) * .74), 76vw)); padding: 10px 10px 20px; border-radius: var(--r); background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .12); }
 .facil-card__media { position: relative; display: block; flex: 1 1 auto; min-height: 150px; border-radius: 14px; overflow: hidden; background: var(--tint); }
-.facil-card__media img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.facil-card__media img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
 .facil__h { margin-top: 16px; padding-inline: 8px; font-weight: 700; color: #fff; }
 .facil-card p:not(.facil__h) { margin-top: 4px; padding-inline: 8px; color: var(--ink-3); font-size: .98rem; line-height: 1.5; }
 
@@ -249,15 +249,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .team__wide img { width: 100%; height: 100%; object-fit: cover; }
 .team__wide figcaption { position: absolute; left: 18px; bottom: 18px; padding: 8px 14px; border-radius: 999px; background: rgba(20, 12, 16, .72); color: #fff; font-weight: 600; font-size: .9rem; }
 .team__strip { margin-top: 36px; }
-.doc { flex: none; width: var(--cw); background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; transition: box-shadow .4s; }
+.doc { flex: none; width: var(--cw); background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; transition: box-shadow .4s, transform .25s cubic-bezier(.22, 1, .36, 1); transform-origin: 50% 50%; }
+.doc.is-focus { box-shadow: var(--shadow); border-color: rgba(214, 11, 80, .35); }
 .doc:hover { box-shadow: var(--shadow); }
 .doc picture { display: block; aspect-ratio: 4 / 4.4; background: #E9E9EE; overflow: hidden; }
 .doc img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
-.team__track { align-items: stretch; }
+.strip__track.team__track { align-items: stretch; position: relative; }   /* T-152: equal-height doctor cards */
 .doc { display: flex; flex-direction: column; }
 .doc__body { flex: 1; }
-.doc__mono { display: grid; place-items: center; aspect-ratio: 4 / 4.4; background: var(--tint); }
-.doc__mono span { width: 44%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--mag); background: var(--paper); box-shadow: 0 0 0 10px rgba(255, 255, 255, .55); color: var(--mag-ink); font: 600 clamp(1.6rem, 3vw, 2.4rem)/1 var(--serif); }
 .doc__body { padding: 16px 20px 18px; }
 .doc__name { font: 600 1.22rem/1.2 var(--serif); }
 .doc__role { margin-top: 4px; color: var(--mag-ink); font-weight: 700; font-size: .92rem; }
