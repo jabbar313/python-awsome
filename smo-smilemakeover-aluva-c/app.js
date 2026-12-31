@@ -1,444 +1,416 @@
-/* SMO Smile Makeover, concept preview by Tayhami Labs.
-   Vanilla JS, no network calls. Everything on the page is readable without this file. */
+/* SMO Smile Makeover, Aluva: concept preview by Tayhami Labs. Vanilla JS, no network calls, nothing is sent anywhere. */
 (function () {
   'use strict';
 
+  var WA = '919526363246';                 // mobile / WhatsApp (lead facts, also printed on the clinic's banner)
+  var CALL = '+919526582636';              // "Call Now" number on their website
+  var CALL_LABEL = '+91 95265 82636';
+  var WA_LABEL = '+91 95263 63246';
+  var ADDRESS = 'Marampally, opposite Federal Bank, Aluva, Kerala 683105';
+  var MAPS = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('SMO Smile Makeover, ' + ADDRESS);
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var EASE = 'cubic-bezier(.22, 1, .36, 1)';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var EASE = 'cubic-bezier(.16, 1, .3, 1)';
-  var WA = '919526363246';          /* Mobile / WhatsApp: +91 95263 63246 (lead system; also printed on the clinic's own doctor banner) */
-  var TEL = '+919526582636';        /* "Call Now" number on the clinic's website */
+  var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
+  function wa(text) { return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(text); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function anim(el, frames, opts) { if (reduced || !el || !el.animate) return null; return el.animate(frames, opts); }
 
-  /* Animate with WAAPI; fill 'backwards' means an element is only hidden while its own entry is pending.
-     Safety net: anything still running 2.6 s after its planned end is forced to its final state. */
-  function anim(el, frames, opts) {
-    if (reduced || !el.animate) return null;
-    var a = el.animate(frames, opts);
-    var end = (opts.delay || 0) + (opts.duration || 0) + 2600;
-    setTimeout(function () { try { if (a.playState === 'running' || a.playState === 'pending') a.finish(); } catch (e) { /* ignore */ } }, end);
-    return a;
+  /* ---------- Fixed top height ---------- */
+  var top = $('#site-top');
+  function topH() { return top.offsetHeight; }
+  function setTop() { document.documentElement.style.setProperty('--top-h', topH() + 'px'); }
+  setTop();
+  if ('ResizeObserver' in window) new ResizeObserver(setTop).observe(top);
+  window.addEventListener('resize', setTop);
+
+  /* ---------- In-page links: smooth scroll in JS (no CSS smooth scrolling, so programmatic scrolls stay instant) ---------- */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a) return;
+    var el = document.getElementById(a.getAttribute('href').slice(1)); if (!el) return;
+    e.preventDefault();
+    window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - topH() - 12, behavior: reduced ? 'auto' : 'smooth' });
+  });
+
+  /* ---------- Header shadow + menu ---------- */
+  var header = $('#header');
+  window.addEventListener('scroll', function () { header.classList.toggle('is-condensed', window.scrollY > 10); }, { passive: true });
+  var menuBtn = $('#menu-btn'), nav = $('#nav');
+  function setMenu(open) {
+    nav.classList.toggle('is-open', open);
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
   }
-
-  /* ---------- Banner height drives layout offsets ---------- */
-  var banner = $('.preview-banner');
-  function setBh() { document.documentElement.style.setProperty('--bh', banner.offsetHeight + 'px'); }
-  setBh();
-  if ('ResizeObserver' in window) new ResizeObserver(setBh).observe(banner); else window.addEventListener('resize', setBh);
-
-  /* ---------- Header condense (IntersectionObserver, no scroll listener) ---------- */
-  var header = $('.header');
-  var sentinel = document.createElement('div');
-  sentinel.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:120px;pointer-events:none';
-  sentinel.setAttribute('aria-hidden', 'true');
-  document.body.prepend(sentinel);
-  new IntersectionObserver(function (e) { header.classList.toggle('is-condensed', !e[0].isIntersecting); }).observe(sentinel);
-
-  /* ---------- Mobile menu ---------- */
-  var menuBtn = $('.menu-btn'), nav = $('#nav');
-  function setMenu(open) { nav.classList.toggle('is-open', open); menuBtn.setAttribute('aria-expanded', String(open)); menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu'); }
-  menuBtn.addEventListener('click', function () { setMenu(!nav.classList.contains('is-open')); });
+  menuBtn.addEventListener('click', function () { setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'); });
   $$('a', nav).forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
 
-  /* ---------- Hours (from the clinic's website: Monday to Saturday, 9:30 AM to 6 PM), Asia/Kolkata ---------- */
-  var HOURS = { 0: null, 1: [570, 1080], 2: [570, 1080], 3: [570, 1080], 4: [570, 1080], 5: [570, 1080], 6: [570, 1080] };
-  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  function fmt(min) { var h = Math.floor(min / 60), m = min % 60, ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + (m ? ':' + (m < 10 ? '0' : '') + m : '') + ' ' + ap; }
-  function ist() {
-    var p = {};
-    new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' })
-      .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
-    var wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday);
-    return { y: +p.year, mo: +p.month, d: +p.day, wd: wd, min: (+p.hour % 24) * 60 + (+p.minute) };
+  /* ---------- Open now (India time). Mon to Sat 9:30 AM to 6 PM, Sunday not listed ---------- */
+  function istNow() {
+    var parts = {};
+    new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Kolkata', weekday: 'short', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' })
+      .formatToParts(new Date()).forEach(function (p) { parts[p.type] = p.value; });
+    return { day: { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 }[parts.weekday], mins: (+parts.hour % 24) * 60 + (+parts.minute), y: +parts.year, m: +parts.month, d: +parts.day };
   }
+  var OPEN = 570, CLOSE = 1080;
   function status() {
-    var t = ist(), h = HOURS[t.wd];
-    if (h && t.min >= h[0] && t.min < h[1]) return { open: true, text: 'Open now, until ' + fmt(h[1]) };
-    if (h && t.min < h[0]) return { open: false, text: 'Closed, opens ' + fmt(h[0]) + ' today' };
-    for (var i = 1; i <= 7; i++) {
-      var d = (t.wd + i) % 7;
-      if (HOURS[d]) return { open: false, text: 'Closed, opens ' + fmt(HOURS[d][0]) + ' ' + (i === 1 ? 'tomorrow' : DAYS[d]) };
-    }
-    return { open: false, text: 'Call to confirm timings' };
+    var t = istNow(), d = t.day, m = t.mins;
+    if (d !== 0 && m >= OPEN && m < CLOSE) return { open: true, text: 'Open now, until 6 PM today', short: 'Open now, until 6 PM' };
+    if (d !== 0 && m < OPEN) return { open: false, text: 'Closed now, opens today at 9:30 AM', short: 'Opens 9:30 AM today' };
+    if (d === 6) return { open: false, text: 'Closed now, opens Monday at 9:30 AM', short: 'Opens Monday 9:30 AM' };
+    if (d === 0) return { open: false, text: 'Sunday hours are not listed, please call first', short: 'Sunday: please call' };
+    return { open: false, text: 'Closed now, opens tomorrow at 9:30 AM', short: 'Opens 9:30 AM tomorrow' };
   }
-  function paintStatus() {
-    var s = status(), t = ist();
-    $$('[data-status]').forEach(function (el) { el.textContent = s.text; el.classList.toggle('is-open', s.open); el.classList.toggle('is-closed', !s.open); });
-    $$('.hours__table tr').forEach(function (tr) { tr.classList.toggle('is-today', +tr.getAttribute('data-day') === t.wd); });
+  function renderStatus() {
+    var s = status(), today = istNow().day;
+    $$('[data-status]').forEach(function (el) {
+      el.classList.toggle('is-open', s.open);
+      el.classList.toggle('is-closed', !s.open);
+      $('.status__text', el).textContent = el.classList.contains('status--sm') ? s.short : s.text;
+    });
+    $$('[data-status-text]').forEach(function (el) { el.textContent = s.open ? 'Open now' : s.short; el.classList.toggle('is-open', s.open); });
+    $$('.hours__table tr').forEach(function (tr) {
+      var on = +tr.getAttribute('data-day') === today;
+      tr.classList.toggle('is-today', on);
+      if (on) tr.setAttribute('aria-current', 'date'); else tr.removeAttribute('aria-current');
+    });
   }
-  paintStatus();
-  setInterval(paintStatus, 60000);
+  renderStatus();
+  setInterval(renderStatus, 60000);
 
-  /* ---------- Entry choreography ---------- */
-  var heroTiles = $$('.bento > .tile');
-  heroTiles.forEach(function (el, i) {
-    anim(el, [{ opacity: 0, transform: 'translateY(22px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: 80 + i * 85, easing: EASE, fill: 'backwards' });
+  /* ---------- Hero intro + reveals: Web Animations with fill backwards, nothing hidden in CSS ---------- */
+  var intro = [];
+  $$('[data-intro]').forEach(function (el, i) {
+    intro.push(anim(el, [{ opacity: 0, transform: 'translateY(20px)' }, { opacity: 1, transform: 'none' }], { duration: 1000, delay: 80 + i * 110, easing: EASE, fill: 'backwards' }));
   });
+  var band = $('[data-band]');
+  intro.push(anim(band, [{ opacity: 0, transform: 'translateY(40px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 1400, delay: 420, easing: EASE, fill: 'backwards' }));
+  intro.push(anim($('.band__img', band), [{ transform: 'scale(1.08)' }, { transform: 'scale(1)' }], { duration: 2400, delay: 420, easing: EASE, fill: 'backwards' }));
+  $$('.pillar').forEach(function (p, i) { intro.push(anim(p, [{ opacity: 0, transform: 'translateX(-14px)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: 1000 + i * 140, easing: EASE, fill: 'backwards' })); });
+  setTimeout(function () { intro.forEach(function (a) { if (a && a.playState !== 'finished') try { a.finish(); } catch (e) {} }); }, 2600);
 
   if (!reduced && 'IntersectionObserver' in window) {
     var io = new IntersectionObserver(function (entries) {
-      var n = 0;
       entries.forEach(function (en) {
         if (!en.isIntersecting) return;
+        anim(en.target, [{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { duration: 900, easing: EASE, fill: 'backwards' });
         io.unobserve(en.target);
-        anim(en.target, [{ opacity: 0, transform: 'translateY(26px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 900, delay: (n++) * 90, easing: EASE, fill: 'backwards' });
       });
     }, { rootMargin: '0px 0px -6% 0px' });
-    $$('.reveal, .sec-head > .eyebrow, .chips').forEach(function (el) { io.observe(el); });
+    $$('.reveal, .featured__head, .tiles__head, .strip-head, .book__grid > .card, .fact').forEach(function (el) { if (el.getBoundingClientRect().top > window.innerHeight) io.observe(el); });
 
-    /* Treatment tiles: slow opener (STD-29DEC). One after another (~150 ms apart), each tile rises gently, then its
-       3D picture is unveiled by a soft curtain (CSS, .is-opening), then the title and one-line explanation fade in.
-       Runs once per tile, only for tiles still below the fold at load. Those tiles wait hidden (inline style, set
-       here, so the page still shows everything with JS off) until they reach the viewport. */
-    var OPEN = 'cubic-bezier(.22, 1, .36, 1)', STAGGER = 150, nextAt = 0;
-    var openTile = function (el, delay) {
-      el.style.removeProperty('opacity');
-      el.style.setProperty('--tile-delay', (delay + 160) + 'ms');
-      el.classList.add('is-opening');
-      var opened = function () { el.classList.remove('is-opening'); }, img = $('.tx__media img', el);
-      if (img) img.addEventListener('animationend', opened, { once: true });
-      setTimeout(opened, delay + 160 + 1100 + 2600);
-      anim(el, [{ opacity: 0, transform: 'translateY(44px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 950, delay: delay, easing: OPEN, fill: 'backwards' });
-      $$('h3, .tx__short, .tx__tag, .tx__no', el).forEach(function (t, k) {
-        anim(t, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: delay + 560 + k * 70, easing: OPEN, fill: 'backwards' });
+    // Treatment tiles: slow opener. The tile rises, its 3D picture is unveiled by a soft curtain, then the title and
+    // line fade in. One after another, 160 ms apart, about 1 s each; once per tile, only for tiles below the fold.
+    var tileIo = new IntersectionObserver(function (entries) {
+      entries.filter(function (en) { return en.isIntersecting; }).forEach(function (en, i) {
+        var el = en.target, d = i * 160;
+        anim(el, [{ opacity: 0, transform: 'translateY(46px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 1000, delay: d, easing: EASE, fill: 'backwards' });
+        anim($('.tile__pic', el), [{ clipPath: 'inset(0 0 100% 0 round 0)' }, { clipPath: 'inset(0 0 0% 0 round 0)' }], { duration: 950, delay: d + 220, easing: EASE, fill: 'backwards' });
+        anim($('.tile__pic img', el), [{ transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 1400, delay: d + 220, easing: EASE, fill: 'backwards' });
+        anim($('.tile__txt', el), [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: d + 650, easing: EASE, fill: 'backwards' });
+        el.classList.add('is-opened');
+        tileIo.unobserve(el);
       });
-    };
-    var txIo = new IntersectionObserver(function (entries) {
-      entries.filter(function (e) { return e.isIntersecting; })
-        .sort(function (a, b) { return a.target.compareDocumentPosition(b.target) & 2 ? 1 : -1; })
-        .forEach(function (en) {
-          txIo.unobserve(en.target);
-          var now = performance.now(), start = Math.max(now, nextAt);
-          nextAt = start + STAGGER;
-          openTile(en.target, start - now);
-        });
-    }, { rootMargin: '0px 0px -2% 0px' });
-    $$('.tx').forEach(function (el) {
-      if (!el.animate || el.getBoundingClientRect().top < window.innerHeight) return;
-      el.style.opacity = '0';
-      txIo.observe(el);
-    });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.15 });
+    $$('.tile').forEach(function (el) { if (el.getBoundingClientRect().top > window.innerHeight) tileIo.observe(el); });
   }
 
-  /* ---------- Treatment filter ---------- */
-  var chips = $$('.chip'), tiles = $$('.tx');
-  chips.forEach(function (c) {
-    c.addEventListener('click', function () {
-      var f = c.getAttribute('data-filter');
-      chips.forEach(function (x) { var on = x === c; x.classList.toggle('is-on', on); x.setAttribute('aria-pressed', String(on)); });
-      tiles.forEach(function (t, i) {
-        var show = f === 'all' || t.getAttribute('data-cat') === f;
-        var was = !t.hidden;
-        t.hidden = !show;
-        if (show && !was) anim(t, [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: (i % 6) * 40, easing: EASE, fill: 'backwards' });
-      });
-    });
+  /* ---------- Treatment sheet (opens slowly, closes any time) ---------- */
+  var sheet = $('#sheet'), panel = $('.sheet__panel', sheet), scrim = $('.sheet__scrim', sheet), lastTrigger = null, closing = false;
+  var phone = window.matchMedia('(max-width: 760px)');
+  var BOOK_VALUE = { 'smile-design': 'A smile makeover consultation', veneers: 'Veneers', aligners: 'Clear aligners', implants: 'Dental implants', composite: 'Veneers', whitening: 'Teeth whitening', fillings: 'A filling', 'root-canal': 'Root canal treatment', cleaning: 'Teeth cleaning', dentures: 'Dentures', xray: 'A dental X-ray' };
+  // Smile makeover work her own banner names her for ("the smile make over specialist"): planned with the doctor.
+  // Edge colour of each 3D render (sampled from the JPG's left and right edges), so the picture box has no seam.
+  var EDGE = { 'smile-design': '#F6F4F0', veneers: '#EEEFEA', aligners: '#F5F3F0', implants: '#F3F1EE', composite: '#EDECE8', whitening: '#EEEFEA', fillings: '#F2F1EC', 'root-canal': '#F3F1EE', cleaning: '#FAF6F2', dentures: '#F7F6F2', xray: '#F2F1ED' };
+  var WHO = { 'smile-design': 1, veneers: 1, aligners: 1, composite: 1 };
+  function openSheet(id, trigger) {
+    var tile = $('.tile[data-id="' + id + '"]'); if (!tile) return;
+    var title = $('.tile__title', tile).textContent;
+    $('#sheet-title').textContent = title;
+    $('#sheet-text').innerHTML = $('.tile__more', tile).innerHTML;
+    var img = $('#sheet-img'); img.src = 'assets/3d/' + id + '.jpg'; img.alt = '3D illustration for ' + title;
+    img.parentNode.style.background = EDGE[id] || '#F2F1ED';
+    $('#sheet-wa').href = wa('Hello SMO Smile Makeover, I would like to ask about ' + title.toLowerCase() + '.');
+    $('#sheet-book').setAttribute('data-value', BOOK_VALUE[id] || '');
+    $('#sheet-who').hidden = !WHO[id];
+    lastTrigger = trigger || null; closing = false;
+    sheet.hidden = false;
+    document.body.classList.add('is-locked');
+    var from = phone.matches ? 'translateY(100%)' : 'translateX(100%)';
+    anim(panel, [{ transform: from }, { transform: 'none' }], { duration: 560, easing: EASE });
+    anim(scrim, [{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' });
+    anim($('.sheet__body', sheet), [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 220, easing: EASE, fill: 'backwards' });
+    $('.sheet__x', sheet).focus({ preventScroll: true });
+  }
+  function closeSheet() {
+    if (sheet.hidden || closing) return;
+    closing = true;
+    var to = phone.matches ? 'translateY(100%)' : 'translateX(100%)';
+    var a = anim(panel, [{ transform: 'none' }, { transform: to }], { duration: 380, easing: 'cubic-bezier(.4,0,.8,.4)', fill: 'forwards' });
+    anim(scrim, [{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'forwards' });
+    var done = function () {
+      sheet.hidden = true; closing = false;
+      panel.getAnimations && panel.getAnimations().forEach(function (x) { x.cancel(); });
+      scrim.getAnimations && scrim.getAnimations().forEach(function (x) { x.cancel(); });
+      document.body.classList.remove('is-locked');
+      if (lastTrigger) lastTrigger.focus({ preventScroll: true });
+    };
+    if (a) a.onfinish = done; else done();
+  }
+  $$('[data-close]', sheet).forEach(function (el) { el.addEventListener('click', closeSheet); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closeSheet(); setMenu(false); }
+    if (e.key === 'Tab' && !sheet.hidden) {
+      var f = $$('a[href], button:not([disabled])', panel), first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+  $$('.tile__btn, .pillar').forEach(function (b) { b.addEventListener('click', function () { openSheet(b.getAttribute('data-open'), b); }); });
+  $('#sheet-book').addEventListener('click', function () {
+    var v = this.getAttribute('data-value');
+    closeSheet();
+    var r = $$('input[name="tx"]', form).filter(function (i) { return i.value === v; })[0];
+    if (r) r.checked = true;
+    go(1);
+    setTimeout(function () { $('#booker').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' }); }, 400);
   });
 
-  /* ---------- Scroll-linked strip (STD-29DEC): the "From abroad" steps ----------
-     With motion allowed, the rail pins and page scroll slides the track sideways (scrolling up slides it back), then
-     releases. One passive, rAF-throttled scroll listener maps progress 0..1 across the pin to a translate3d on the
-     track; the wheel is never intercepted. Drag or swipe sideways, the arrows and the arrow keys all move the page to
-     the matching point, so they stay in sync. Reduced motion (or no JS): a plain swipeable snap row. */
-  $$('[data-strip]').forEach(function (rail) {
-    var pin = $('.rail__pin', rail), view = $('.rail__view', rail), track = $('.rail__track', rail);
-    var cards = Array.prototype.slice.call(track.children), now = $('[data-strip-now]', rail), barEl = $('[data-strip-bar]', rail);
-    var prevB = $('[data-strip-prev]', rail), nextB = $('[data-strip-next]', rail), head = $('.rail__head', rail);
-    var pinned = !reduced && typeof requestAnimationFrame === 'function' && !!(window.CSS && CSS.supports && CSS.supports('position', 'sticky'));
-    var travel = 0, curX = 0, pinTop = 0, raf = 0;
-    var padL = function () { return cards[0].offsetLeft; };
-    var posX = function () { return pinned ? curX : view.scrollLeft; };
-    var maxX = function () { return pinned ? travel : view.scrollWidth - view.clientWidth; };
-    // Pinned, the steps sit at even stops across the travel (a short strip can be shorter than one card's width).
-    var cardX = function (i) { return pinned ? travel * i / (cards.length - 1) : Math.max(0, Math.min(maxX(), cards[i].offsetLeft - padL())); };
-    var railY = function () { return window.pageYOffset + rail.getBoundingClientRect().top - pinTop; };
-    function current() {
-      if (pinned) return travel ? Math.round(curX / travel * (cards.length - 1)) : 0;
-      if (posX() >= maxX() - 4) return cards.length - 1;
-      var i = 0; cards.forEach(function (c, k) { if (cardX(k) <= posX() + 8) i = k; });
-      return i;
+  /* ---------- Scroll-linked horizontal rows ----------
+     The row's scrollLeft follows the page scroll (down = forward, up = back). A swipe, drag or button press is kept
+     as an offset so manual moves are never fought, and dropped again once the row is off screen, so the next pass
+     starts aligned. Rows with opts.pin get a sticky pin at every width (phones: a shorter runway) whenever the pinned
+     block fits between the header and the phone bottom bar; the runway ends with a short hold, so the last card
+     stays fully in view before the pin lets go. One passive, rAF-throttled scroll listener per row.
+     Reduced motion: a plain swipeable snap row. */
+  var phoneMq = window.matchMedia('(max-width: 760px)');
+  function linkRow(sec, sc, bar, opts) {
+    var inner = opts.inner || null, pinned = false, offset = 0, lastSet = -9, p = 0, max = 0, raf = 0, holdUntil = 0, travel = 1, hold = 0;
+    function paintBar() { if (bar) bar.style.transform = 'scaleX(' + (max ? sc.scrollLeft / max : 0).toFixed(3) + ')'; }
+    function progress() {
+      var vh = window.innerHeight;
+      if (pinned) return clamp((topH() - sec.getBoundingClientRect().top) / travel, 0, 1);
+      // Not pinned: start as the row comes into view, finish when its top sits just under the header.
+      var s = sc.getBoundingClientRect(), start = vh - 40, end = topH() + 16;
+      return clamp((start - s.top) / Math.max(1, start - end), 0, 1);
     }
-    function paintUi() {
-      var seen = pinned ? (curX + view.clientWidth) / track.offsetWidth : (view.scrollLeft + view.clientWidth) / view.scrollWidth;
-      now.textContent = ('0' + (current() + 1)).slice(-2);
-      barEl.style.transform = 'scaleX(' + Math.min(1, seen).toFixed(4) + ')';
-      prevB.disabled = posX() <= 4;
-      nextB.disabled = posX() >= maxX() - 4;
-    }
-    function goCard(i) {
-      i = Math.max(0, Math.min(cards.length - 1, i));
-      if (pinned) window.scrollTo({ top: railY() + cardX(i), behavior: 'smooth' });
-      else view.scrollTo({ left: cardX(i), behavior: reduced ? 'auto' : 'smooth' });
-    }
-    prevB.addEventListener('click', function () { goCard(current() - 1); });
-    nextB.addEventListener('click', function () { goCard(current() + 1); });
-    view.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); goCard(current() + (e.key === 'ArrowRight' ? 1 : -1)); }
-    });
-
-    if (!pinned) {
-      view.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; paintUi(); }); }, { passive: true });
-      window.addEventListener('resize', paintUi);
-      paintUi();
-      return;
-    }
-    rail.classList.add('is-pinned');
-    // Progress comes from the rail's live position, so a change in height above it never knocks the strip out of step.
-    var paint = function () {
-      var p = travel ? Math.min(1, Math.max(0, (pinTop - rail.getBoundingClientRect().top) / travel)) : 0;
-      curX = p * travel;
-      track.style.transform = 'translate3d(' + (-curX).toFixed(1) + 'px, 0, 0)';
-      paintUi();
-    };
-    var bottomBar = $('.bottombar');
-    var measure = function () {
-      var bh = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bh')) || 0;
-      var top = Math.max(header.getBoundingClientRect().bottom, bh) + 16;
-      var bar = bottomBar && getComputedStyle(bottomBar).display !== 'none' ? bottomBar.offsetHeight + 8 : 0;
-      var room = window.innerHeight - bar - 12;
-      // The heading rides in the pin when heading + strip fit on one screen; on short or narrow screens it sits above.
-      if (head) {
-        if (head.parentNode !== pin) pin.insertBefore(head, pin.firstChild);
-        if (pin.offsetHeight > room - top) rail.parentNode.insertBefore(head, rail);
+    function update() {
+      raf = 0; p = progress();
+      var r = sec.getBoundingClientRect();
+      if ((r.bottom < 0 || r.top > window.innerHeight) && Date.now() > holdUntil) offset = 0;
+      if (Date.now() > holdUntil) {
+        var t = clamp(p * max + offset, 0, max);
+        if (Math.abs(sc.scrollLeft - t) > 0.5) { lastSet = Math.round(t); sc.scrollLeft = t; }
       }
-      pinTop = Math.round(Math.max(top, (room - pin.offsetHeight) / 2));
-      rail.style.setProperty('--pin-top', pinTop + 'px');
-      travel = Math.max(0, track.offsetWidth - view.clientWidth);
-      rail.style.height = (pin.offsetHeight + travel) + 'px';
-      paint();
-    };
-    window.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(function () { raf = 0; paint(); }); }, { passive: true });
-    window.addEventListener('resize', function () { requestAnimationFrame(measure); });
+      paintBar();
+      if (opts.onUpdate) opts.onUpdate();
+    }
+    function measure() {
+      sec.style.height = '';
+      max = Math.max(0, sc.scrollWidth - sc.clientWidth);
+      pinned = !!(opts.pin && inner);
+      sec.classList.toggle('is-pinned', pinned);
+      // Pin only when the pinned block fits the screen (a phone held sideways falls back to the unpinned link).
+      if (pinned && inner.offsetHeight > window.innerHeight - topH() + 2) { pinned = false; sec.classList.remove('is-pinned'); }
+      if (pinned) {
+        travel = Math.max(1, Math.round(max / (phoneMq.matches ? 1.25 : 1.2)));   // phones: runway 0.8 x travel
+        hold = Math.round(Math.max(120, window.innerHeight * 0.22));
+        sec.style.height = (inner.offsetHeight + travel + hold) + 'px';
+      }
+      offset = clamp(offset, -max, max);
+      update();
+    }
+    sc.classList.add('is-linked');
+    sc.addEventListener('scroll', function () {
+      if (Math.abs(sc.scrollLeft - lastSet) > 2) offset = sc.scrollLeft - p * max;
+      paintBar();
+      if (opts.onUpdate) opts.onUpdate();
+    }, { passive: true });
+    window.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
+    window.addEventListener('resize', measure);
     window.addEventListener('load', measure);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
     measure();
+    return {
+      moveTo: function (left) { holdUntil = Date.now() + 700; sc.scrollTo({ left: left, behavior: 'smooth' }); setTimeout(function () { offset = sc.scrollLeft - p * max; }, 720); },
+      measure: measure
+    };
+  }
 
-    // Drag with a mouse, or swipe sideways with a finger (touch-action: pan-y leaves vertical scrolling to the
-    // browser): the page scrolls by the same distance inside the pin, so the strip follows the pointer.
-    var drag = null, swallowClick = false;
-    view.addEventListener('pointerdown', function (e) {
-      if (e.button !== 0) return;
-      drag = { id: e.pointerId, x: e.clientX, y0: window.pageYOffset, moved: false };
+  $$('.strip-sec').forEach(function (sec) {
+    var sc = $('.strip', sec), bar = $('.strip-bar span', sec);
+    if (reduced) { sc.addEventListener('scroll', function () { var m = sc.scrollWidth - sc.clientWidth; bar.style.transform = 'scaleX(' + (m > 0 ? sc.scrollLeft / m : 0) + ')'; }, { passive: true }); return; }
+    linkRow(sec, sc, bar, { pin: sec.getAttribute('data-strip') === 'pin', inner: $('.strip-sec__in', sec) });
+  });
+
+  /* ---------- Treatments carousel: scroll-linked, plus previous/next, dots, drag, keys, slow autoplay with Pause ---------- */
+  (function () {
+    var root = $('[data-carousel]'); if (!root) return;
+    var track = $('.car-track', root), slides = $$('.slide', root), dots = $$('.car-dot', root);
+    var controls = $('.car-controls', root), toggle = $('.car-toggle', root), toggleLabel = $('.car-toggle__label', root), live = $('.car-status', root);
+    var index = 0, playing = !reduced, hovering = false, focused = false, inView = false, timer = 0;
+    controls.hidden = false;
+    var padStart = function () { return parseFloat(getComputedStyle(track).paddingLeft) || 0; };
+    var leftFor = function (i) { return clamp(slides[i].offsetLeft - padStart(), 0, track.scrollWidth - track.clientWidth); };
+    function nearest() {
+      var x = track.scrollLeft, best = 0, bd = 1e9;
+      slides.forEach(function (s, i) { var d = Math.abs(leftFor(i) - x); if (d < bd) { bd = d; best = i; } });
+      if (x >= track.scrollWidth - track.clientWidth - 4) best = slides.length - 1;
+      return best;
+    }
+    function paintDots(i) { dots.forEach(function (d, n) { if (n === i) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); }); }
+    function mark() { var b = nearest(); if (b !== index) { index = b; paintDots(b); } }
+    var row = reduced ? null : linkRow(root, track, null, { pin: true, inner: $('.featured__in', root), onUpdate: mark });
+    var lastPageScroll = 0;
+    window.addEventListener('scroll', function () { lastPageScroll = Date.now(); }, { passive: true });
+    if (reduced) track.addEventListener('scroll', mark, { passive: true });
+    function goTo(i, byUser) {
+      i = (i + slides.length) % slides.length;
+      if (row) row.moveTo(leftFor(i)); else track.scrollTo({ left: leftFor(i), behavior: 'auto' });
+      index = i; paintDots(i);
+      live.textContent = 'Showing ' + slides[i].getAttribute('aria-label');
+      if (byUser) restart();
+    }
+    // Autoplay waits while the visitor is scrolling the page, so it never fights the scroll link.
+    function tick() { if (playing && !hovering && !focused && inView && sheet.hidden && !document.hidden && Date.now() - lastPageScroll > 1500) goTo(index + 1, false); }
+    function restart() { clearInterval(timer); if (playing) timer = setInterval(tick, 6000); }
+    function setPlaying(on) {
+      playing = on;
+      toggle.setAttribute('aria-pressed', String(!on));
+      toggleLabel.textContent = on ? 'Pause' : 'Play';
+      $('use', toggle).setAttribute('href', on ? '#i-pause' : '#i-play');
+      restart();
+    }
+    if (reduced) toggle.hidden = true; else setPlaying(true);
+    toggle.addEventListener('click', function () { setPlaying(!playing); });
+    $('.car-prev', root).addEventListener('click', function () { goTo(index - 1, true); });
+    $('.car-next', root).addEventListener('click', function () { goTo(index + 1, true); });
+    dots.forEach(function (d, i) { d.addEventListener('click', function () { goTo(i, true); }); });
+    track.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { e.preventDefault(); goTo(index + 1, true); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(index - 1, true); }
     });
-    view.addEventListener('pointermove', function (e) {
-      if (!drag || e.pointerId !== drag.id) return;
+    root.addEventListener('mouseenter', function () { hovering = true; });
+    root.addEventListener('mouseleave', function () { hovering = false; });
+    root.addEventListener('focusin', function () { focused = true; });
+    root.addEventListener('focusout', function (e) { if (!root.contains(e.relatedTarget)) focused = false; });
+    new IntersectionObserver(function (e) { inView = e[0].isIntersecting; }, { threshold: 0.5 }).observe(track);
+    // After a swipe or drag the row eases to a whole slide; more than ~12% of a slide counts as a step.
+    function settle(from, dx) {
+      var i = nearest(), w = slides[0].offsetWidth;
+      if (i === from && Math.abs(dx) > w * 0.12) i = from + (dx < 0 ? 1 : -1);
+      goTo(clamp(i, 0, slides.length - 1), true);
+    }
+    var touch = null, settleT = 0;
+    track.addEventListener('touchstart', function (e) { clearTimeout(settleT); var t = e.touches[0]; touch = { x: t.clientX, y: t.clientY, from: nearest(), swiped: false, dx: 0 }; }, { passive: true });
+    track.addEventListener('touchmove', function (e) { if (!touch) return; var t = e.touches[0]; touch.dx = t.clientX - touch.x; if (Math.abs(touch.dx) > 10 && Math.abs(touch.dx) > Math.abs(t.clientY - touch.y)) touch.swiped = true; }, { passive: true });
+    track.addEventListener('touchend', function () {
+      if (!touch || !touch.swiped) { touch = null; return; }
+      var t = touch, last = track.scrollLeft; touch = null;
+      (function wait() { settleT = setTimeout(function () { if (Math.abs(track.scrollLeft - last) > 1) { last = track.scrollLeft; wait(); } else settle(t.from, t.dx); }, 120); })();
+    }, { passive: true });
+    var drag = null, moved = false;
+    track.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch' || e.button !== 0) return; drag = { x: e.clientX, left: track.scrollLeft, from: nearest() }; moved = false; });
+    window.addEventListener('pointermove', function (e) {
+      if (!drag) return;
       var dx = e.clientX - drag.x;
-      if (!drag.moved) {
-        if (Math.abs(dx) < 6) return;
-        drag.moved = true; view.classList.add('is-dragging');
-        try { view.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-      }
-      var top = railY();
-      window.scrollTo({ top: Math.max(top, Math.min(top + travel, drag.y0 - dx)), behavior: 'instant' });
+      if (!moved && Math.abs(dx) > 6) { moved = true; track.classList.add('is-dragging'); }
+      if (moved) track.scrollLeft = drag.left - dx;
     });
-    var endDrag = function (e) {
-      if (!drag || (e && e.pointerId !== drag.id)) return;
-      swallowClick = drag.moved; drag = null; view.classList.remove('is-dragging');
-      if (swallowClick) setTimeout(function () { swallowClick = false; }, 0);
-    };
-    view.addEventListener('pointerup', endDrag);
-    view.addEventListener('pointercancel', endDrag);
-    view.addEventListener('click', function (e) { if (swallowClick) { e.preventDefault(); e.stopPropagation(); } }, true);
-  });
-
-  /* ---------- Side sheet ---------- */
-  var sheet = $('#sheet'), backdrop = $('#sheet-backdrop'), closeBtn = $('.sheet__close', sheet);
-  var sheetState = 'closed', opener = null, running = [], currentId = null;
-  var mobileSheet = window.matchMedia('(max-width: 640px)');
-  function txData(id) {
-    var t = $('.tx[data-id="' + id + '"]');
-    if (!t) return null;
-    var slot = $('.tx__slot', t);
-    return { id: id, title: $('.tx__open', t).textContent.trim(), text: $('.tx__more', t).textContent.trim(), slot: slot ? slot.textContent.trim() : '', tag: $('.tx__tag', t).textContent.trim() };
-  }
-  function stopRunning() { running.forEach(function (a) { try { a.cancel(); } catch (e) { /* ignore */ } }); running = []; }
-  function openSheet(id, from) {
-    var d = txData(id); if (!d) return;
-    currentId = id; opener = from || document.activeElement;
-    $('#sheet-tag').textContent = d.tag;
-    $('#sheet-title').textContent = d.title;
-    $('#sheet-text').textContent = d.text;
-    var pic = $('.tx[data-id="' + id + '"] .tx__media img');
-    if (pic) $('#sheet-pic').src = pic.currentSrc || pic.src;
-    var slot = $('#sheet-slot'); slot.textContent = d.slot; slot.hidden = !d.slot;
-    $('#sheet-wa').href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent('Hello SMO Smile Makeover, I would like to know more about ' + d.title + '.');
-    stopRunning();
-    sheetState = 'open';
-    backdrop.hidden = false; sheet.hidden = false;
-    document.documentElement.classList.add('sheet-open');
-    var from2 = mobileSheet.matches ? 'translateY(100%)' : 'translateX(100%)';
-    var a1 = anim(backdrop, [{ opacity: 0 }, { opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.32,.72,0,1)' });
-    var a2 = anim(sheet, [{ transform: from2 }, { transform: 'none' }], { duration: 560, easing: 'cubic-bezier(.32,.72,0,1)' });
-    running = [a1, a2].filter(Boolean);
-    closeBtn.focus({ preventScroll: true });
-  }
-  function closeSheet(returnFocus) {
-    if (sheetState !== 'open') return;
-    sheetState = 'closing';
-    stopRunning();
-    var to = mobileSheet.matches ? 'translateY(100%)' : 'translateX(100%)';
-    var a1 = anim(backdrop, [{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
-    var a2 = anim(sheet, [{ transform: 'none' }, { transform: to }], { duration: 320, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
-    running = [a1, a2].filter(Boolean);
-    var done = function () {
-      if (sheetState !== 'closing') return;
-      sheetState = 'closed'; stopRunning();
-      sheet.hidden = true; backdrop.hidden = true;
-      document.documentElement.classList.remove('sheet-open');
-    };
-    if (a2) a2.finished.then(done, function () { /* cancelled by a re-open */ }); else done();
-    if (returnFocus !== false && opener && opener.focus) opener.focus({ preventScroll: true });
-  }
-  $$('.tx').forEach(function (t) {
-    $('.tx__open', t).addEventListener('click', function (e) { openSheet(t.getAttribute('data-id'), e.currentTarget); });
-  });
-  $$('[data-open]').forEach(function (a) {
-    a.addEventListener('click', function (e) { e.preventDefault(); openSheet(a.getAttribute('data-open'), a); });
-  });
-  closeBtn.addEventListener('click', function () { closeSheet(); });
-  backdrop.addEventListener('click', function () { closeSheet(); });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') {
-      if (sheetState === 'open') { closeSheet(); return; }
-      if (nav.classList.contains('is-open')) { setMenu(false); menuBtn.focus(); return; }
-      if (!chatPanel.hidden) setChat(false);
-    }
-    if (e.key === 'Tab' && sheetState === 'open') {
-      var f = $$('button, a[href], input', sheet).filter(function (x) { return x.offsetParent !== null; });
-      if (!f.length) return;
-      if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
-      else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
-    }
-  });
-
-  /* ---------- Booking: treatment -> day + session -> name/phone -> wa.me (nothing is sent from the page) ---------- */
-  var form = $('#booker'), steps = $$('.step', form), bar = $$('.steps-bar li', form);
-  var daysBox = $('#days'), nameIn = $('#b-name'), phoneIn = $('#b-phone'), go = $('#wa-go'), hint = $('#b-hint'), summary = $('#b-summary');
-  var SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  (function buildDays() {
-    var t = ist(), base = Date.UTC(t.y, t.mo - 1, t.d), html = '', firstSet = false;
-    for (var i = 0; i < 14; i++) {
-      var dt = new Date(base + i * 864e5), wd = dt.getUTCDay();
-      var closed = !HOURS[wd] || (i === 0 && t.min >= HOURS[wd][1] - 30);
-      var label = DAYS[wd] + ' ' + dt.getUTCDate() + ' ' + MONTHS[dt.getUTCMonth()];
-      var checked = !closed && !firstSet; if (checked) firstSet = true;
-      html += '<label class="day"><input type="radio" name="day" value="' + label + '"' + (closed ? ' disabled' : '') + (checked ? ' checked' : '') +
-        ' aria-label="' + (i === 0 ? 'Today, ' : '') + label + (closed ? ' (closed)' : '') + '"><span>' + (i === 0 ? 'Today' : SHORT[wd]) + '<b>' + dt.getUTCDate() + '</b>' + MONTHS[dt.getUTCMonth()].slice(0, 3) + '</span></label>';
-    }
-    daysBox.innerHTML = html;
+    window.addEventListener('pointerup', function (e) {
+      if (!drag) return;
+      var d = drag; drag = null;
+      if (moved) { track.classList.remove('is-dragging'); settle(d.from, e.clientX - d.x); setTimeout(function () { moved = false; }, 60); }
+    });
+    slides.forEach(function (s) { s.addEventListener('click', function (e) { if (moved) { e.preventDefault(); return; } openSheet(s.getAttribute('data-open'), $('.link-more', s)); }); });
   })();
-  function val(name) { var x = form.querySelector('input[name="' + name + '"]:checked'); return x ? x.value : ''; }
-  function goStep(n, focus) {
-    steps.forEach(function (s) { s.classList.toggle('is-active', +s.getAttribute('data-step') === n); });
-    bar.forEach(function (b, i) { b.classList.toggle('is-on', i < n); });
-    var active = steps[n - 1];
-    anim(active, [{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: EASE, fill: 'backwards' });
-    if (focus !== false) { var first = active.querySelector('input:checked:not(:disabled), input:not(:disabled)'); if (first) first.focus({ preventScroll: true }); }
-    update();
-  }
-  function update() {
-    var name = nameIn.value.trim(), phone = phoneIn.value.trim(), digits = phone.replace(/\D/g, '');
-    var msg = 'Hello SMO Smile Makeover, I would like to book a visit.\n' +
-      'Treatment: ' + val('treatment') + '\n' +
-      'Day: ' + val('day') + '\n' +
-      'Session: ' + val('session') + '\n' +
-      'Name: ' + name + '\n' +
-      'Phone: ' + phone;
-    go.href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(msg);
-    var ok = name.length > 0 && digits.length >= 10;
-    go.setAttribute('aria-disabled', String(!ok));
-    if (ok) hint.hidden = true;
-    summary.textContent = val('treatment') + ' · ' + val('day') + ' · ' + val('session');
-  }
-  form.addEventListener('click', function (e) {
-    var nx = e.target.closest('[data-next]'), bk = e.target.closest('[data-back]');
-    var cur = +form.querySelector('.step.is-active').getAttribute('data-step');
-    if (nx) goStep(Math.min(3, cur + 1));
-    if (bk) goStep(Math.max(1, cur - 1));
-  });
-  form.addEventListener('change', update);
-  form.addEventListener('input', update);
-  form.addEventListener('submit', function (e) { e.preventDefault(); });
-  go.addEventListener('click', function (e) {
-    if (go.getAttribute('aria-disabled') === 'true') { e.preventDefault(); hint.hidden = false; (nameIn.value.trim() ? phoneIn : nameIn).focus(); }
-  });
-  update();
 
-  /* Sheet "Book this treatment" pre-fills step 1 and jumps to step 2 */
-  $('#sheet-book').addEventListener('click', function () {
-    var d = txData(currentId);
-    if (d) { var r = form.querySelector('input[name="treatment"][value="' + d.title + '"]'); if (r) r.checked = true; }
-    closeSheet(false);
-    goStep(2, false);
-    document.getElementById('book').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
-  });
-
-  /* ---------- AI receptionist demo (scripted, answers only from the clinic's facts) ---------- */
-  var chat = $('#chat'), fab = $('#chat-fab'), chatPanel = $('#chat-panel'), log = $('#chat-log'), chatIn = $('#chat-in'), greeted = false;
-  var waLink = '<a href="https://wa.me/' + WA + '" target="_blank" rel="noopener">WhatsApp</a>';
-  var FALLBACK = 'I\'ll pass this to the front desk, or tap ' + waLink + ' to ask them directly.';
-  var tx = function (id) { var d = txData(id); return d.text + (d.slot ? ' ' + d.slot + '.' : '') + ' Want to <a href="#book" data-chat-book="' + id + '">book it</a>?'; };
-  var INTENTS = [
-    [/price|cost|fee|charge|rate|how much|rupee|₹/i, function () { return 'Prices are not listed here. ' + FALLBACK; }],
-    [/sunday/i, function () { return 'The clinic\'s website lists Monday to Saturday, 9:30 AM to 6 PM. Sunday is not listed, so please call <a href="tel:' + TEL + '">+91 95265 82636</a> to confirm timings.'; }],
-    [/time|timing|hour|open|close|when/i, function () { return 'Monday to Saturday, 9:30 AM to 6 PM (as listed on the clinic\'s website). Right now: <strong>' + status().text + '</strong>. Call <a href="tel:' + TEL + '">+91 95265 82636</a> to confirm timings.'; }],
-    [/where|address|location|locat|direction|map|reach|federal|marampally/i, function () { return 'Marampally, opposite Federal Bank, Aluva, Kerala 683105. <a href="https://www.google.com/maps/search/?api=1&query=SMO%20Smile%20Makeover%2C%20Marampally%2C%20opposite%20Federal%20Bank%2C%20Aluva%2C%20Kerala%20683105" target="_blank" rel="noopener">Open in Google Maps</a>.'; }],
-    [/whatsapp|phone|call|number|contact|mobile/i, function () { return 'Call <a href="tel:' + TEL + '">+91 95265 82636</a> or message on WhatsApp at <a href="https://wa.me/' + WA + '" target="_blank" rel="noopener">+91 95263 63246</a>.'; }],
-    [/mail/i, function () { return 'Email: <a href="mailto:drdentallounge@gmail.com">drdentallounge@gmail.com</a>'; }],
-    [/composite/i, function () { return tx('composite'); }],
-    [/veneer/i, function () { return tx('veneers'); }],
-    [/align|brace|straight|crooked|gap/i, function () { return tx('aligners'); }],
-    [/implant|missing/i, function () { return tx('implants'); }],
-    [/denture/i, function () { return tx('dentures'); }],
-    [/root|canal|rct/i, function () { return tx('root-canal'); }],
-    [/clean|prophy|scal/i, function () { return tx('cleaning'); }],
-    [/whiten|white|bleach|stain/i, function () { return tx('whitening'); }],
-    [/fill|cavity|cavities/i, function () { return tx('fillings'); }],
-    [/x-?ray|xray|scan/i, function () { return tx('xray'); }],
-    [/design|makeover|smile/i, function () { return tx('smile-design'); }],
-    [/doctor|dentist|dr\b|who/i, function () { return 'The clinic\'s doctor is Dr. Neethu Lekshmi. <a href="#doctor" data-chat-go>See the doctor section</a>.'; }],
-    [/abroad|international|nri|travel|foreign|overseas|gulf|uae|dubai/i, function () { return 'The clinic welcomes international and NRI patients and offers remote or virtual consultations before you travel. Message on ' + waLink + ' to plan a visit.'; }],
-    [/book|appoint|slot|visit|reserve/i, function () { return 'Use the <a href="#book" data-chat-go>3-step booking</a>: pick a treatment, a day and a session, and WhatsApp opens with your details filled in.'; }],
-    [/treatment|service|offer|do you do|procedure/i, function () { return 'Smile design consultation, veneers, composite veneers, clear aligners, teeth whitening, dental implants, dentures, root canal treatment, tooth-coloured fillings, teeth cleaning and dental X-ray. Ask me about any of them.'; }],
-    [/^(hi|hello|hey|namaste|good (morning|afternoon|evening))\b/i, function () { return 'Hello! Ask me about timings, location, treatments or booking.'; }]
-  ];
-  function answer(q) { for (var i = 0; i < INTENTS.length; i++) if (INTENTS[i][0].test(q)) return INTENTS[i][1](); return FALLBACK; }
-  function add(cls, html, isText) {
-    var m = document.createElement('div'); m.className = 'msg ' + cls;
-    var p = document.createElement('p'); if (isText) p.textContent = html; else p.innerHTML = html;
-    m.appendChild(p); log.appendChild(m); log.scrollTop = log.scrollHeight; return m;
-  }
-  function ask(q) {
-    q = (q || '').trim(); if (!q) return;
-    add('msg--me', q, true);
-    var a = answer(q);
-    if (reduced) { add('msg--bot', a); return; }
-    var typing = add('msg--bot msg--typing', 'Typing…');
-    setTimeout(function () { typing.remove(); add('msg--bot', a); }, 650);
-  }
-  function setChat(open) {
-    chatPanel.hidden = !open; fab.setAttribute('aria-expanded', String(open)); chat.classList.toggle('is-open', open);
-    if (open) {
-      if (!greeted) { greeted = true; add('msg--bot', 'Hello! I can answer questions about SMO Smile Makeover: timings, location, treatments and booking. What would you like to know?'); }
-      anim(chatPanel, [{ opacity: 0, transform: 'translateY(14px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: EASE });
-      chatIn.focus({ preventScroll: true });
-    } else fab.focus({ preventScroll: true });
-  }
-  fab.addEventListener('click', function () { setChat(chatPanel.hidden); });
-  $('#chat-x').addEventListener('click', function () { setChat(false); });
-  $('#chat-form').addEventListener('submit', function (e) { e.preventDefault(); ask(chatIn.value); chatIn.value = ''; });
-  $$('#chat-chips button').forEach(function (b) { b.addEventListener('click', function () { ask(b.getAttribute('data-q')); }); });
-  log.addEventListener('click', function (e) {
-    var a = e.target.closest('[data-chat-go], [data-chat-book]');
-    if (!a) return;
-    var id = a.getAttribute('data-chat-book');
-    if (id) {
-      var d = txData(id), r = d && form.querySelector('input[name="treatment"][value="' + d.title + '"]');
-      if (r) { r.checked = true; goStep(2, false); }
+  /* ---------- Booking widget: three steps, sends nothing, ends in a wa.me link ---------- */
+  var form = $('#booker'), steps = $$('.step', form), inds = $$('.steps__item', form), cur = 1;
+  var daysWrap = $('#days'), nameIn = $('#b-name'), phoneIn = $('#b-phone'), waGo = $('#wa-go'), summary = $('#summary'), err = $('#phone-err');
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  (function buildDays() {
+    var t = istNow(), base = new Date(Date.UTC(t.y, t.m - 1, t.d)), html = '', n = 0, k = 0;
+    if (t.mins >= CLOSE - 60) k = 1;   // too late for today
+    while (n < 6 && k < 14) {
+      var dt = new Date(base.getTime() + k * 864e5), wd = dt.getUTCDay(); k++;
+      if (wd === 0) continue;          // Sunday hours are not listed
+      var label = (k === 1 ? 'Today' : (k === 2 ? 'Tomorrow' : WD[wd])), val = WD[wd] + ' ' + dt.getUTCDate() + ' ' + MONTHS[dt.getUTCMonth()];
+      html += '<label class="pick"><input type="radio" name="day" value="' + val + '"' + (n === 0 ? ' checked' : '') + '><span>' + label + '<small>' + dt.getUTCDate() + ' ' + MONTHS[dt.getUTCMonth()] + '</small></span></label>';
+      n++;
     }
-    if (window.matchMedia('(max-width: 900px)').matches) setChat(false);
-  });
-  /* Tuck the bubble away while the booking form is on screen, so it never covers the form */
-  new IntersectionObserver(function (e) { chat.classList.toggle('is-tucked', e[0].isIntersecting); }, { rootMargin: '-20% 0px -20% 0px' }).observe(form);
+    daysWrap.innerHTML = html;
+  })();
+  function val(name) { var el = $('input[name="' + name + '"]:checked', form); return el ? el.value : ''; }
+  function digits() { var d = phoneIn.value.replace(/\D/g, ''); if (d.length === 12 && d.indexOf('91') === 0) d = d.slice(2); if (d.length === 11 && d[0] === '0') d = d.slice(1); return d; }
+  function phoneOk() { return /^[6-9]\d{9}$/.test(digits()); }
+  function message() {
+    return 'Hello SMO Smile Makeover, I would like to book: ' + val('tx') + ', on ' + val('day') + ', ' + val('slot') + '. Name: ' + nameIn.value.trim() + '. Phone: ' + digits() + '.';
+  }
+  function updateFinal() {
+    var ok = nameIn.value.trim().length >= 2 && phoneOk();
+    summary.innerHTML = '<strong>' + esc(val('tx')) + '</strong><br>' + esc(val('day')) + ', ' + esc(val('slot')) + (nameIn.value.trim() ? '<br>' + esc(nameIn.value.trim()) : '');
+    waGo.classList.toggle('is-disabled', !ok);
+    waGo.setAttribute('aria-disabled', String(!ok));
+    waGo.href = ok ? wa(message()) : 'https://wa.me/' + WA;
+  }
+  function go(n) {
+    cur = n;
+    steps.forEach(function (s) { s.hidden = +s.getAttribute('data-step') !== n; });
+    inds.forEach(function (s) { s.classList.toggle('is-on', +s.getAttribute('data-step') <= n); });
+    var shown = steps[n - 1];
+    anim(shown, [{ opacity: 0, transform: 'translateX(16px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: EASE });
+    if (n === 3) updateFinal();
+  }
+  $$('[data-next]', form).forEach(function (b) { b.addEventListener('click', function () { go(cur + 1); var f = $('input', steps[cur - 1]); if (cur === 3 && f) f.focus({ preventScroll: true }); }); });
+  $$('[data-back]', form).forEach(function (b) { b.addEventListener('click', function () { go(cur - 1); }); });
+  nameIn.addEventListener('input', updateFinal);
+  phoneIn.addEventListener('input', function () { err.hidden = true; updateFinal(); });
+  phoneIn.addEventListener('blur', function () { err.hidden = !phoneIn.value.trim() || phoneOk(); });
+  form.addEventListener('submit', function (e) { e.preventDefault(); });
+
+  /* ---------- Phone bottom bar: waits until the hero's own buttons have scrolled away ---------- */
+  var bbar = $('#bbar'), heroCtas = $('#hero-ctas');
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { bbar.classList.toggle('is-on', !e[0].isIntersecting && e[0].boundingClientRect.top < 0); }).observe(heroCtas);
+  else bbar.classList.add('is-on');
+
+  /* ---------- Demo receptionist: scripted, offline, answers only from the clinic's published facts ---------- */
+  var log = $('#chat-log'), chatForm = $('#chat-form'), chatIn = $('#chat-in');
+  function add(cls, html) {
+    var p = document.createElement('p'); p.className = 'msg ' + cls; p.innerHTML = html; log.appendChild(p);
+    anim(p, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 360, easing: EASE });
+    log.scrollTop = log.scrollHeight;
+  }
+  var waA = function (t, label) { return '<a href="' + wa(t) + '" target="_blank" rel="noopener">' + (label || 'WhatsApp ' + WA_LABEL) + '</a>'; };
+  var TX = {
+    aligner: 'Yes. Clear aligners are custom-made transparent trays that move teeth gradually, and you can take them out to eat and clean. ',
+    veneer: 'Yes. The clinic does porcelain or composite veneers, thin shells over the front of the teeth for colour, gaps, chips and shape. ',
+    composite: 'Composite veneers are tooth-coloured resin shaped directly on the teeth, usually with minimal enamel removal. ',
+    implant: 'Yes. Dental implants are titanium posts that hold a crown or bridge, for one missing tooth or several. ',
+    whiten: 'Yes, professional teeth whitening is done at the clinic. ',
+    'root canal': 'Yes, root canal treatment is offered: it removes the infected pulp to clear the infection and pain. ',
+    filling: 'Yes, tooth-coloured composite fillings that blend in with your teeth. ',
+    clean: 'Yes, prophylaxis (a thorough preventive cleaning) is offered. ',
+    denture: 'Dentures are among the services you can book at the clinic. ',
+    'x-ray': 'Yes, dental X-rays can be booked at the clinic. ',
+    xray: 'Yes, dental X-rays can be booked at the clinic. ',
+    'smile design': 'A smile design consultation is where a makeover starts: the doctor walks you through how your new smile could look. ',
+    makeover: 'A smile makeover combines treatments such as veneers, aligners, implants and composite veneers, chosen for your teeth and goals. It starts with a smile design consultation. '
+  };
+  function answer(q) {
+    var s = q.toLowerCase();
+    if (/price|cost|fee|charge|rate|how much/.test(s)) return 'Costs depend on your treatment plan, so the clinic shares them after a consultation. ' + waA('Hello, I would like to ask about the cost of a treatment.', 'Ask on WhatsApp');
+    if (/open|time|hour|timing|today|sunday|close/.test(s)) { var st = status(); return st.text + '. The clinic lists Monday to Saturday, 9:30 AM to 6 PM. Sunday hours are not listed, so please call ' + CALL_LABEL + ' first.'; }
+    if (/where|address|locat|map|reach|direction|federal/.test(s)) return 'SMO Smile Makeover is at ' + ADDRESS + '. <a href="' + MAPS + '" target="_blank" rel="noopener">Open in Google Maps</a>.';
+    if (/book|appoint|visit|slot|consult/.test(s) && !/makeover|smile design/.test(s)) return 'You can book on ' + waA('Hello SMO Smile Makeover, I would like to book an appointment.') + ', call <a href="tel:' + CALL + '">' + CALL_LABEL + '</a>, or use the three-step booking form on this page.';
+    if (/doctor|dentist|neethu|who/.test(s)) return 'Your doctor is Dr. Neethu Lekshmi. The clinic lists 8 years of experience, 14 master certifications and a team of 12.';
+    if (/abroad|nri|international|overseas|gulf|remote|online|video/.test(s)) return 'International patients can have a remote consultation before travelling, a clear plan with costs, help with travel and stay, flexible times for time zones and follow-up after going home. ' + waA('Hello, I live abroad and would like a remote consultation.', 'Ask on WhatsApp');
+    if (/email|mail/.test(s)) return 'The clinic email is <a href="mailto:drdentallounge@gmail.com">drdentallounge@gmail.com</a>.';
+    if (/phone|call|number|whatsapp|contact/.test(s)) return 'Call <a href="tel:' + CALL + '">' + CALL_LABEL + '</a> or message ' + waA('Hello SMO Smile Makeover.') + '.';
+    for (var k in TX) if (s.indexOf(k) > -1) return TX[k] + waA('Hello, I would like to ask about ' + k + '.', 'Ask about it on WhatsApp');
+    return 'I can only answer from the clinic\'s published details: treatments, timings, address and booking. For anything else, ' + waA('Hello SMO Smile Makeover, I have a question.', 'message the clinic on WhatsApp') + '.';
+  }
+  function ask(q) { q = q.trim(); if (!q) return; add('msg--user', esc(q)); setTimeout(function () { add('msg--bot', answer(q)); }, reduced ? 0 : 380); }
+  $$('#chat-quick button').forEach(function (b) { b.addEventListener('click', function () { ask(b.getAttribute('data-q')); }); });
+  chatForm.addEventListener('submit', function (e) { e.preventDefault(); ask(chatIn.value); chatIn.value = ''; });
 })();
