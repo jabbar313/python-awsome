@@ -222,6 +222,7 @@ html:not(.js) .chips { display: none; }
 .tile-btn:hover .tile-more-link i { transform: rotate(90deg); background: #FAD9C6; }
 .tile:nth-child(1) .tile-btn { background: linear-gradient(135deg, #fff 40%, var(--orange-tint)); }
 .tile:nth-child(1) h3 { font-family: var(--display); font-weight: 700; font-size: 1.75rem; color: var(--rust); }
+.tile-incl { display: none; }
 .tile-more { padding: 14px 4px 4px; font-size: .92rem; color: var(--ink); }
 .js .tile-more { display: none; }
 html:not(.js) .tile-more-link { display: none; }
@@ -270,20 +271,23 @@ body.sheet-open { overflow: hidden; }
 .story-photo figcaption { margin-top: 14px; font-size: .9rem; color: var(--sand); }
 
 /* Team */
+/* Team (T-141 round 2): six doctor cards, each with the doctor's own photo from the clinic's website.
+   Base (reduced motion or no JS): a plain list with all six visible. With motion, app.js adds .is-pinned and the list
+   becomes the carousel stack ("Carousel stack" further down). */
 .team { background: var(--cream); }
-.founder { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 26px; padding: 18px; border-radius: 28px; background: var(--card); border: 1px solid #F1E6D3; box-shadow: var(--shadow); }
-.founder picture { border-radius: 20px; overflow: hidden; background: var(--sand-light); }
-.founder img { width: 100%; height: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: 50% 15%; }
-.founder-body { display: flex; flex-direction: column; gap: 10px; padding: 10px 8px 10px 0; }
+.stack-view { padding: 4px 0 10px; }
+.stack-ring { width: min(1240px, 100% - 48px); margin-inline: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.doc { position: relative; display: flex; flex-direction: column; gap: 18px; padding: 10px 10px 24px; border-radius: 30px; background: var(--card); border: 1px solid #F1E6D3; box-shadow: var(--shadow); }
+.doc-photo { border-radius: 22px; overflow: hidden; background: var(--sand-light); }
+.doc-photo img { width: 100%; height: 100%; aspect-ratio: 5 / 4; object-fit: cover; object-position: 50% 15%; }
+.doc-body { display: flex; flex-direction: column; gap: 10px; padding: 0 14px; }
 .role { font-size: .76rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--rust-dark); }
-.founder h3 { font-family: var(--display); font-weight: 700; font-size: 1.7rem; color: var(--ink-deep); }
+.doc h3 { font-family: var(--display); font-weight: 700; font-size: 1.5rem; color: var(--ink-deep); }
 .creds { font-size: .96rem; color: var(--ink); }
-.founder ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: .9rem; color: var(--muted); }
-.spec { display: flex; flex-direction: column; gap: 16px; padding: 22px; border-radius: 22px; border: 1px solid #F1E6D3; background: var(--card); box-shadow: var(--shadow); transition: border-color .3s, transform .3s var(--ease); }
-.spec:hover { border-color: #EBCDB6; transform: translateY(-3px); }
-.mono { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: var(--orange-tint); color: var(--rust-dark); font-family: var(--display); font-weight: 700; font-size: 1.1rem; letter-spacing: .04em; box-shadow: inset 0 0 0 1px #F6D3BF; }
-.spec h3 { font-family: var(--display); font-weight: 700; font-size: 1.2rem; margin-bottom: 6px; }
-.spec p { font-size: .88rem; color: var(--muted); line-height: 1.5; }
+.doc ul { margin: 2px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: .9rem; color: var(--muted); }
+.doc-spec .doc-body::before { content: ""; width: 40px; height: 3px; border-radius: 3px; background: var(--orange); }
+.doc-spec .doc-body > p { font-size: .93rem; line-height: 1.55; color: var(--muted); }
+.stack-sec:not(.is-pinned) .strip-ctrl { display: none; } /* the list shows all six at once */
 
 /* Clinic tour strip */
 .clinic { background: var(--card); }
@@ -294,7 +298,10 @@ body.sheet-open { overflow: hidden; }
 .g-room img { width: 100%; height: 100%; object-fit: cover; }
 .g-room figcaption { position: absolute; left: 14px; bottom: 14px; right: 14px; width: fit-content; padding: 6px 12px; border-radius: 999px; background: rgba(36, 26, 20, .84); color: #fff; font-size: .8rem; font-weight: 700; backdrop-filter: blur(6px); }
 .g-reception { width: calc(var(--fh) * 1.3); display: flex; flex-direction: column; background: var(--cream-2); border: 1px solid var(--line); }
-.g-reception img { width: 100%; aspect-ratio: 968 / 316; object-fit: cover; }
+.g-reception picture { position: relative; flex: 1 1 auto; min-height: 0; display: grid; place-items: center; padding: 22px; overflow: hidden; isolation: isolate; }
+.g-reception picture::before { content: ""; position: absolute; inset: -30px; z-index: -1; background: url(assets/img/reception.webp) 50% 50% / cover no-repeat; filter: blur(16px) brightness(.9); }
+.g-reception picture::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(74, 33, 18, .05) 0%, rgba(74, 33, 18, .22) 100%); }
+.g-reception img { width: 100%; aspect-ratio: 968 / 316; object-fit: cover; border-radius: 14px; box-shadow: 0 22px 44px -20px rgba(36, 26, 20, .6); }
 .g-reception figcaption { margin-top: auto; padding: 24px 28px 28px; display: flex; flex-direction: column; gap: 8px; }
 .g-reception figcaption b { font-family: var(--display); font-size: 1.5rem; font-weight: 700; color: var(--ink-deep); }
 .g-reception figcaption span { font-size: .95rem; line-height: 1.5; color: var(--muted); max-width: 30em; }
@@ -311,13 +318,11 @@ body.sheet-open { overflow: hidden; }
 .g-ink h3 { color: var(--cream); }
 .g-tint { background: var(--orange-tint); color: var(--ink); border: 1px solid #F6D3BF; }
 
-/* STD-29DEC: scroll-linked strips (team, clinic tour). Without JS or with reduced motion: a plain swipeable row.
+/* STD-29DEC: scroll-linked strip (clinic tour). Without JS or with reduced motion: a plain swipeable row.
    With motion, app.js adds .is-pinned: the section pins and the page scroll slides the track sideways. */
 .strip-view { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: max(24px, calc((100% - 1240px) / 2)); scrollbar-width: none; }
 .strip-view::-webkit-scrollbar { display: none; }
 .strip-track { position: relative; display: flex; align-items: stretch; gap: 16px; width: max-content; padding: 4px max(24px, calc((100vw - 1240px) / 2)) 10px; }
-.team-track .founder { flex: none; width: min(620px, 84vw); scroll-snap-align: start; }
-.team-track .spec { flex: none; width: min(290px, 74vw); scroll-snap-align: start; }
 .strip-view img { -webkit-user-drag: none; user-select: none; }
 .strip-ctrl { display: flex; align-items: center; gap: 14px; margin-top: 22px; }
 /* STD Judge round 1: the fixed receptionist launcher (.concierge-launch, right 22px, about 200px wide) sits in the
@@ -351,8 +356,15 @@ html:not(.js) .strip-ctrl { display: none; }
 @media (min-width: 1181px) {
   .tile:nth-child(1) .tile-btn { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 18px; row-gap: 10px; align-items: start; }
   .tile:nth-child(1) .tile-media { grid-row: 1 / 4; grid-column: 1; height: 100%; aspect-ratio: auto; min-height: 230px; }
-  .tile:nth-child(1) h3, .tile:nth-child(1) .tile-btn > p, .tile:nth-child(1) .tile-more-link { grid-column: 2; padding-inline: 0 8px; }
+  .tile:nth-child(1) h3, .tile:nth-child(1) .tile-btn > p, .tile:nth-child(1) .tile-more-link, .tile:nth-child(1) .tile-incl { grid-column: 2; padding-inline: 0 8px; }
   .tile:nth-child(1) h3 { margin-top: 18px; }
+  .tile:nth-child(1) .tile-btn { grid-template-rows: auto auto auto 1fr; }
+  .tile:nth-child(1) .tile-media { grid-row: 1 / 5; }
+  /* the wide first tile had an empty middle: list its four parts (their own procedure labels, as in the sheet) */
+  .tile:nth-child(1) .tile-incl { display: grid; width: 100%; margin-top: 8px; }
+  .tile-incl span:first-child { border-top: 1px solid var(--line); }
+  .tile-incl span { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: .95rem; font-weight: 700; color: var(--ink-deep); }
+  .tile-incl span::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 4px var(--orange-tint); }
   .tile:nth-child(1) .tile-more-link { align-self: end; padding-bottom: 4px; }
 }
 /* Visit */
@@ -487,21 +499,25 @@ body:not(.past-hero) .concierge:not(.is-open) { transform: translateY(160px); vi
   .day-row { grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .tiles { grid-template-columns: 1fr; }
   .tile:nth-child(1) { grid-column: span 1; }
-  .founder { grid-template-columns: 96px minmax(0, 1fr); gap: 4px 14px; padding: 14px; align-content: start; }
-  .founder picture { grid-row: 1 / 3; align-self: start; border-radius: 16px; }
-  .founder img { aspect-ratio: 4 / 5; }
-  .founder-body { display: contents; }
-  .founder .role { grid-column: 2; align-self: end; padding-top: 10px; }
-  .founder h3 { grid-column: 2; align-self: start; font-size: 1.35rem; }
-  .founder .creds, .founder ul { grid-column: 1 / -1; }
-  .founder .creds { margin-top: 10px; font-size: .9rem; }
-  .founder ul { font-size: .85rem; }
-  .spec { padding: 18px; }
+  .stack-ring { width: min(1240px, 100% - 32px); grid-template-columns: 1fr; gap: 12px; }
+  .doc { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 4px 14px; padding: 12px; border-radius: 24px; align-content: start; }
+  .doc-photo { grid-row: 1 / 3; align-self: start; border-radius: 16px; }
+  .doc-photo img { aspect-ratio: 4 / 5; }
+  .doc-founder .doc-body { display: contents; }
+  .doc-founder .role { grid-column: 2; align-self: end; padding-top: 8px; }
+  .doc-founder h3 { grid-column: 2; align-self: start; }
+  .doc h3 { font-size: 1.3rem; }
+  .doc-founder .creds, .doc-founder ul { grid-column: 1 / -1; }
+  .doc-founder .creds { margin-top: 10px; font-size: .9rem; }
+  .doc ul { font-size: .85rem; }
+  .doc-spec .doc-body { grid-column: 2; grid-row: 1 / 3; align-self: center; padding: 0; gap: 8px; }
+  .doc-spec .doc-body > p { font-size: .88rem; line-height: 1.5; }
   .strip-track { padding-inline: 16px; gap: 12px; }
   .strip-view { scroll-padding-inline: 16px; }
   .clinic-track { --fh: clamp(300px, calc(100svh - 470px), 420px); }
   .g-frame { width: 78vw; }
   .g-reception figcaption { padding: 18px 20px 22px; }
+  .g-reception picture { padding: 14px; }
   .g-reception figcaption b, .g-card h3 { font-size: 1.25rem; }
   .strip-sec.is-pinned .strip-pin { padding: calc(var(--bar-h) + var(--head-h) + 14px) 0 84px; }
   .strip-sec.is-pinned .sec-head { margin-bottom: 20px; gap: 10px; }
@@ -557,7 +573,7 @@ body:not(.past-hero) .concierge:not(.is-open) { transform: translateY(160px); vi
 /* STD Judge round 2: on short phones (360x740, 375x667) the pinned doctors panel was taller than the screen, so app.js
    stuck it with its top pulled up under the fixed header and the heading and lede were hidden for the whole pin.
    Compact the pinned panels until they fit: tighter padding (the bottom only clears the 69px bottom bar), a tighter
-   heading, a smaller founder card. Every fact, the lede and the credentials line stay. */
+   heading (the doctor cards' own short-screen sizes sit in the carousel stack block). Every fact and the lede stay. */
 @media (max-width: 720px) and (max-height: 820px) {
   .strip-sec.is-pinned .strip-pin { padding: calc(var(--bar-h) + var(--head-h) + 10px) 0 76px; }
   .strip-sec.is-pinned .sec-head { margin-bottom: 12px; gap: 6px; }
@@ -567,16 +583,6 @@ body:not(.past-hero) .concierge:not(.is-open) { transform: translateY(160px); vi
   .strip-sec.is-pinned .sec-lede { font-size: .86rem; line-height: 1.45; }
   .strip-sec.is-pinned .strip-ctrl { margin-top: 10px; }
   .strip-sec.is-pinned .strip-btn { width: 40px; height: 40px; }
-  .strip-sec.is-pinned .founder { grid-template-columns: 64px minmax(0, 1fr); gap: 2px 12px; padding: 12px; border-radius: 22px; }
-  .strip-sec.is-pinned .founder picture { border-radius: 12px; }
-  .strip-sec.is-pinned .founder .role { padding-top: 4px; font-size: .68rem; letter-spacing: .1em; }
-  .strip-sec.is-pinned .founder h3 { font-size: 1.12rem; }
-  .strip-sec.is-pinned .founder .creds { margin-top: 8px; font-size: .82rem; line-height: 1.45; }
-  .strip-sec.is-pinned .founder ul { margin-top: 2px; padding-left: 16px; gap: 3px; font-size: .78rem; line-height: 1.45; }
-  .strip-sec.is-pinned .spec { gap: 10px; padding: 14px; }
-  .strip-sec.is-pinned .mono { width: 44px; height: 44px; font-size: .95rem; }
-  .strip-sec.is-pinned .spec h3 { font-size: 1.05rem; margin-bottom: 4px; }
-  .strip-sec.is-pinned .spec p { font-size: .82rem; line-height: 1.45; }
 }
 @media (max-width: 720px) and (max-height: 680px) {
   .strip-sec.is-pinned .strip-pin { padding: calc(var(--bar-h) + var(--head-h) + 8px) 0 74px; }
@@ -584,7 +590,6 @@ body:not(.past-hero) .concierge:not(.is-open) { transform: translateY(160px); vi
   .strip-sec.is-pinned .sec-head h2 { font-size: 1.4rem; }
   .strip-sec.is-pinned .sec-lede { font-size: .82rem; line-height: 1.4; }
   .strip-sec.is-pinned .strip-track { padding-top: 2px; padding-bottom: 6px; }
-  .strip-sec.is-pinned .founder .creds { margin-top: 6px; }
 }
 @media (max-width: 720px) and (max-height: 600px) {
   .strip-sec.is-pinned .strip-pin { padding-top: calc(var(--bar-h) + var(--head-h) + 6px); }
@@ -595,14 +600,6 @@ body:not(.past-hero) .concierge:not(.is-open) { transform: translateY(160px); vi
   .strip-sec.is-pinned .sec-lede { font-size: .78rem; }
   .strip-sec.is-pinned .strip-ctrl { margin-top: 8px; }
   .strip-sec.is-pinned .strip-btn { width: 36px; height: 36px; }
-  .strip-sec.is-pinned .founder { grid-template-columns: 52px minmax(0, 1fr); padding: 10px; }
-  .strip-sec.is-pinned .founder .role { font-size: .64rem; }
-  .strip-sec.is-pinned .founder h3 { font-size: 1.02rem; }
-  .strip-sec.is-pinned .founder .creds { font-size: .76rem; line-height: 1.4; }
-  .strip-sec.is-pinned .founder ul { gap: 2px; font-size: .72rem; line-height: 1.4; }
-  .strip-sec.is-pinned .spec { padding: 12px; }
-  .strip-sec.is-pinned .mono { width: 38px; height: 38px; font-size: .85rem; }
-  .strip-sec.is-pinned .spec p { font-size: .76rem; line-height: 1.4; }
   .strip-sec.is-pinned .clinic-track { --fh: clamp(220px, calc(100svh - 330px), 300px); }
 }
 /* The same on short laptop screens (a 1366x768 laptop leaves about 657px for the page): the clinic panel was 733px
@@ -612,12 +609,74 @@ body:not(.past-hero) .concierge:not(.is-open) { transform: translateY(160px); vi
   .strip-sec.is-pinned .sec-head { margin-bottom: 18px; }
   .strip-sec.is-pinned .sec-head h2 { font-size: clamp(1.75rem, 2.8vw, 2.5rem); }
   .strip-sec.is-pinned .strip-ctrl { margin-top: 14px; }
-  .strip-sec.is-pinned .team-track .founder { width: min(660px, 84vw); grid-template-columns: 180px minmax(0, 1fr); gap: 22px; }
-  .strip-sec.is-pinned .founder-body { gap: 8px; padding-block: 6px; }
-  .strip-sec.is-pinned .founder h3 { font-size: 1.45rem; }
-  .strip-sec.is-pinned .founder .creds { font-size: .9rem; }
-  .strip-sec.is-pinned .founder ul { font-size: .85rem; }
   .strip-sec.is-pinned .clinic-track { --fh: clamp(260px, calc(100vh - 320px), 450px); } /* the frames keep their width, so the strip still travels */
+}
+
+/* Carousel stack (T-141 round 2). app.js pins the section for about 0.85 of a screen of scroll per card and places
+   every card from a float index (front card = the nearest whole index): the cards behind sit further back, turned
+   and pushed out to both sides, under a cream veil (--veil). Per frame only transform, the veil and opacity change. */
+.stack-sec.is-pinned .strip-pin { height: 100vh; height: 100svh; }
+.stack-sec.is-pinned .stack-view { position: relative; flex: 1 1 auto; min-height: 0; max-height: 460px; padding: 0; touch-action: pan-y; cursor: grab; }
+.stack-sec.is-pinned .stack-view.is-drag { cursor: grabbing; user-select: none; }
+.stack-sec.is-pinned .stack-view:focus-visible { outline-offset: -3px; border-radius: 30px; }
+.stack-sec.is-pinned .stack-ring { position: relative; display: block; width: min(760px, 58vw); height: 100%; margin: 0 auto; perspective: 1500px; perspective-origin: 50% 45%; }
+.stack-sec.is-pinned .doc { position: absolute; inset: 0; transform-origin: 50% 50%; backface-visibility: hidden; will-change: transform; box-shadow: 0 2px 4px rgba(74, 33, 18, .05), 0 44px 80px -40px rgba(74, 33, 18, .45); }
+.stack-sec.is-pinned .doc::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; background: var(--cream); opacity: var(--veil, 0); pointer-events: none; }
+.stack-sec.is-pinned .doc.is-back { cursor: pointer; }
+.stack-sec.is-pinned .doc img { -webkit-user-drag: none; user-select: none; }
+@media (min-width: 721px) {
+  .stack-sec.is-pinned .doc { flex-direction: row; gap: 28px; padding: 12px; }
+  .stack-sec.is-pinned .doc-photo { flex: 0 0 41%; }
+  .stack-sec.is-pinned .doc-photo img { aspect-ratio: auto; }
+  .stack-sec.is-pinned .doc-body { flex: 1 1 0; min-width: 0; justify-content: center; padding: 16px 24px 16px 0; }
+  .stack-sec.is-pinned .doc h3 { font-size: 1.7rem; }
+  .stack-sec.is-pinned .doc-spec h3 { font-size: 1.9rem; }
+  .stack-sec.is-pinned .doc-spec .doc-body > p { font-size: 1rem; }
+}
+@media (min-width: 721px) and (max-width: 1100px) {
+  .stack-sec.is-pinned .stack-ring { width: min(660px, 76vw); }
+  .stack-sec.is-pinned .doc { gap: 20px; }
+  .stack-sec.is-pinned .doc-body { padding-right: 16px; }
+  .stack-sec.is-pinned .doc h3, .stack-sec.is-pinned .doc-spec h3 { font-size: 1.45rem; }
+}
+@media (min-width: 721px) and (max-width: 900px) {
+  .stack-ring { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .stack-sec.is-pinned .stack-view { max-height: 440px; }
+  .stack-sec.is-pinned .stack-ring { width: min(330px, 100% - 84px); perspective: 1000px; }
+  .stack-sec.is-pinned .doc-founder { grid-template-columns: 108px minmax(0, 1fr); }
+  .stack-sec.is-pinned .doc-spec { display: flex; flex-direction: column; gap: 12px; padding: 8px 8px 16px; }
+  .stack-sec.is-pinned .doc-spec .doc-photo { flex: 1 1 auto; min-height: 0; align-self: stretch; border-radius: 18px; }
+  .stack-sec.is-pinned .doc-spec .doc-photo img { aspect-ratio: auto; }
+  .stack-sec.is-pinned .doc-spec .doc-body { flex: none; padding: 0 8px; }
+}
+/* short phones and short laptops: the founder cards carry the most text, so they tighten first (every fact stays) */
+@media (max-width: 720px) and (max-height: 820px) {
+  .stack-sec.is-pinned .doc-founder { grid-template-columns: 88px minmax(0, 1fr); gap: 2px 12px; padding: 12px; border-radius: 22px; }
+  .stack-sec.is-pinned .doc-founder .doc-photo { border-radius: 12px; }
+  .stack-sec.is-pinned .doc-founder .role { padding-top: 4px; font-size: .68rem; letter-spacing: .1em; }
+  .stack-sec.is-pinned .doc h3 { font-size: 1.12rem; }
+  .stack-sec.is-pinned .doc-founder .creds { margin-top: 8px; font-size: .82rem; line-height: 1.45; }
+  .stack-sec.is-pinned .doc-founder ul { margin-top: 2px; padding-left: 16px; gap: 3px; font-size: .78rem; line-height: 1.45; }
+  .stack-sec.is-pinned .doc-spec .doc-body > p { font-size: .82rem; line-height: 1.45; }
+}
+@media (max-width: 720px) and (max-height: 680px) {
+  .stack-sec.is-pinned .doc-founder .creds { margin-top: 6px; }
+}
+@media (max-width: 720px) and (max-height: 600px) {
+  .stack-sec.is-pinned .doc-founder { grid-template-columns: 56px minmax(0, 1fr); padding: 10px; }
+  .stack-sec.is-pinned .doc-founder .role { font-size: .64rem; }
+  .stack-sec.is-pinned .doc h3 { font-size: 1.02rem; }
+  .stack-sec.is-pinned .doc-founder .creds { font-size: .76rem; line-height: 1.4; }
+  .stack-sec.is-pinned .doc-founder ul { gap: 2px; font-size: .72rem; line-height: 1.4; }
+  .stack-sec.is-pinned .doc-spec .doc-body > p { font-size: .76rem; line-height: 1.4; }
+}
+@media (min-width: 721px) and (max-height: 760px) {
+  .stack-sec.is-pinned .doc-body { gap: 8px; padding-block: 8px; }
+  .stack-sec.is-pinned .doc h3 { font-size: 1.45rem; }
+  .stack-sec.is-pinned .doc .creds { font-size: .9rem; }
+  .stack-sec.is-pinned .doc ul { font-size: .85rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

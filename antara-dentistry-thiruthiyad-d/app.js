@@ -100,13 +100,13 @@
     t.style.setProperty('--open-delay', delay + 'ms');
     t.classList.add('is-opening');
     t.animate([{ opacity: 0, transform: 'translateY(44px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 950, delay: delay, easing: OPEN_EASE, fill: 'backwards' });
-    $$('h3, .tile-btn > p, .tile-more-link, .tile-num', t).forEach(function (el, k) {
+    $$('h3, .tile-btn > p, .tile-incl, .tile-more-link, .tile-num', t).forEach(function (el, k) {
       el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 760, delay: delay + 620 + k * 90, easing: OPEN_EASE, fill: 'backwards' });
     });
     setTimeout(function () { t.classList.remove('is-opening'); t.style.removeProperty('--open-delay'); }, delay + 2200);
   }
   if (!reduce && 'IntersectionObserver' in window) {
-    var targets = $$('.sec-head, .ribbon-row > p, .plan-copy, .book-card, .story-copy, .story-photo, [data-strip-view], .visit-copy, .hours-card');
+    var targets = $$('.sec-head, .ribbon-row > p, .plan-copy, .book-card, .story-copy, .story-photo, [data-strip-view], [data-stack-view], .visit-copy, .hours-card');
     var tileEls = $$('.tile');
     var vh = window.innerHeight;
     var pending = [];
@@ -137,7 +137,7 @@
     window.addEventListener('scroll', function () { clearTimeout(net.t); net.t = setTimeout(net, 2600); }, { passive: true });
   }
 
-  /* ---------- STD-29DEC: scroll-linked strips (team, clinic tour) ----------
+  /* ---------- STD-29DEC: scroll-linked strip (clinic tour; the team became a carousel stack in T-141 round 2) ----------
      With motion allowed, each strip section pins and the page scroll slides its track sideways with translate3d:
      scrolling down moves it forward, scrolling up moves it back. One passive, rAF-throttled scroll listener per strip;
      the wheel is never intercepted. A sideways swipe or mouse drag scrolls the page by the same distance, and the
@@ -253,6 +253,161 @@
       near.observe(sec);
     }
   });
+
+  /* ---------- T-141 round 2: "Meet the dental team" carousel stack ----------
+     With motion allowed, the section pins for about 0.85 of a screen of scroll per card and the page scroll turns the
+     stack: down = forward, up = back. The scroll gives a target index that rests on each card for a short stretch and
+     eases (smoothstep) to the next; a rAF loop glides a float index p toward it and places every card from its offset
+     d = i - p: the front card flat and full size, the ones behind further back, turned and pushed out to both sides
+     under a cream veil. Prev/next, the arrow keys, a sideways swipe or drag and a click on a card behind all scroll the
+     page, so page and stack never disagree. One passive scroll listener; each frame reads the section's top once, then
+     writes. Reduced motion or no JS: the plain list of all six (styles.css). */
+  (function () {
+    var sec = $('[data-stack]');
+    if (!sec || reduce || typeof requestAnimationFrame !== 'function') return;
+    var pin = $('[data-strip-pin]', sec), view = $('[data-stack-view]', sec), ring = $('[data-stack-ring]', sec);
+    var cards = $$('.doc', ring), N = cards.length;
+    var now = $('[data-strip-now]', sec), bar = $('[data-strip-bar]', sec), prev = $('[data-strip-prev]', sec), next = $('[data-strip-next]', sec);
+    var head = $('.sec-head', sec), covers = $$('.site-header, .concept-bar');
+    var stick = 0, step = 700, travel = 0, W = 0, G = null;
+    var raw = 0, tgt = 0, p = 0, painted = NaN, front = -1, raf = 0, last = 0, aim = 0, aimT = 0, dragEnd = 0;
+    var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
+    function ease(r) { var i = Math.floor(r), t = clamp((r - i - 0.18) / 0.64, 0, 1); return i + t * t * (3 - 2 * t); }
+    // x: sideways shift per step of depth (share of the card width), z: push back (px), r: turn (deg); cards deeper
+    // than vis fade to a faint 5% (never hidden: their text stays in the page for screen readers and find-in-page)
+    function geometry() {
+      return innerWidth <= 720 ? { x: [0.18, 0.09, 0.04], z: [90, 70, 50], r: [14, 6, 3], vis: 2.5 }
+        : { x: [0.38, 0.22, 0.12], z: [180, 120, 80], r: [24, 10, 5], vis: 3.2 };
+    }
+    sec.classList.add('is-pinned');
+    sec.__stack = function () { return { p: p, tgt: tgt, raw: raw, front: front, n: N, step: step, stick: stick, travel: travel }; };
+
+    function paint() {
+      if (p !== painted) {
+        painted = p;
+        var f = clamp(Math.round(p), 0, N - 1);
+        for (var i = 0; i < N; i++) {
+          var d = i - p, a = Math.abs(d), s = d < 0 ? -1 : 1;
+          var k1 = Math.min(a, 1), k2 = clamp(a - 1, 0, 1), k3 = clamp(a - 2, 0, 1.5);
+          var x = s * W * (G.x[0] * k1 + G.x[1] * k2 + G.x[2] * k3);
+          var z = -(G.z[0] * k1 + G.z[1] * k2 + G.z[2] * k3);
+          var r = s * (G.r[0] * k1 + G.r[1] * k2 + G.r[2] * k3);
+          var o = 0.05 + 0.95 * clamp((G.vis - a) / 0.7, 0, 1), st = cards[i].style;
+          st.transform = 'translate3d(' + x.toFixed(1) + 'px, 0, ' + z.toFixed(1) + 'px) rotateY(' + r.toFixed(2) + 'deg)';
+          st.zIndex = String(100 - Math.round(a * 20) + (i === f ? 1 : 0)); // half way, the card the counter names is on top
+          st.setProperty('--veil', Math.min(0.62, a * 0.3).toFixed(3));
+          st.opacity = o >= 1 ? '' : o.toFixed(3);
+        }
+        if (f !== front) {
+          front = f;
+          now.textContent = ('0' + (f + 1)).slice(-2);
+          cards.forEach(function (c, k) { c.classList.toggle('is-back', k !== f); });
+        }
+        bar.style.transform = 'scaleX(' + Math.max(0.06, p / (N - 1)).toFixed(4) + ')';
+      }
+      prev.disabled = tgt < 0.01;
+      next.disabled = tgt > N - 1.01;
+    }
+    function frame(ts) {
+      raf = 0;
+      raw = clamp((stick - sec.getBoundingClientRect().top) / step, 0, N - 1); // the one layout read per frame
+      tgt = ease(raw);
+      var dt = last ? Math.min(64, ts - last) : 16;
+      last = ts;
+      p += (tgt - p) * (1 - Math.exp(-dt / 85));
+      if (Math.abs(tgt - p) < 0.0008) p = tgt;
+      paint();
+      if (p !== tgt) raf = requestAnimationFrame(frame); else last = 0;
+    }
+    function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+    function measure() {
+      G = geometry();
+      W = ring.offsetWidth;
+      step = Math.round(clamp(window.innerHeight * 0.85, 480, 900));
+      travel = step * (N - 1);
+      // same pin rule as the strips: the heading never slides under the fixed header (STD Judge round 2)
+      var cover = Math.max.apply(null, covers.map(function (el) { return el.getBoundingClientRect().bottom; }));
+      var pinTop = pin.getBoundingClientRect().top, over = window.innerHeight - pin.offsetHeight;
+      var headOff = head ? head.getBoundingClientRect().top - pinTop : 0;
+      stick = Math.max(over, Math.ceil(cover + 4 - headOff));
+      if (view.getBoundingClientRect().bottom - pinTop + stick > window.innerHeight) stick = over;
+      stick = Math.min(0, stick);
+      pin.style.top = stick + 'px';
+      sec.style.height = (pin.offsetHeight + travel) + 'px';
+      raw = clamp((stick - sec.getBoundingClientRect().top) / step, 0, N - 1);
+      tgt = p = ease(raw);
+      painted = NaN;
+      paint();
+    }
+    function startY() { return window.pageYOffset + sec.getBoundingClientRect().top - stick; }
+    function go(i) {
+      aim = clamp(i, 0, N - 1); aimT = Date.now();
+      window.scrollTo({ top: startY() + aim * step, behavior: 'smooth' });
+    }
+    function base() { return Date.now() - aimT < 900 ? aim : Math.round(tgt); }
+    prev.addEventListener('click', function () { go(base() - 1); });
+    next.addEventListener('click', function () { go(base() + 1); });
+    cards.forEach(function (c, i) { c.addEventListener('click', function () { if (Date.now() - dragEnd > 300 && i !== front) go(i); }); });
+    document.addEventListener('keydown', function (e) {
+      if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey) return;
+      var ae = document.activeElement, top = sec.getBoundingClientRect().top;
+      var pinnedNow = top <= stick + 1 && top >= stick - travel - 1;
+      if (!sec.contains(ae) && !(pinnedNow && (!ae || ae === document.body || ae === document.documentElement))) return;
+      e.preventDefault();
+      go(base() + (e.key === 'ArrowRight' ? 1 : -1));
+    });
+
+    window.addEventListener('scroll', kick, { passive: true });
+    window.addEventListener('resize', function () { requestAnimationFrame(measure); });
+    window.addEventListener('load', measure);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+    measure();
+
+    // A sideways swipe or mouse drag scrolls the page (one card per ~half a card width), then settles on the nearest card.
+    var drag = null;
+    var unit = function () { return Math.max(120, W * (innerWidth <= 720 ? 0.55 : 0.45)); };
+    view.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      var y0 = startY();
+      drag = { x: e.clientX, y: e.clientY, top: window.pageYOffset, lo: Math.min(window.pageYOffset, y0), hi: Math.max(window.pageYOffset, y0 + travel), on: false };
+    }, { passive: true });
+    view.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (!drag.on) {
+        if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return;
+        drag.on = true; view.classList.add('is-drag');
+        try { view.setPointerCapture(e.pointerId); } catch (er) { /* not capturable */ }
+      }
+      window.scrollTo({ top: clamp(drag.top - dx * step / unit(), drag.lo, drag.hi), behavior: 'instant' });
+    }, { passive: true });
+    ['pointerup', 'pointercancel'].forEach(function (t) {
+      window.addEventListener(t, function () {
+        if (drag && drag.on) {
+          view.classList.remove('is-drag'); dragEnd = Date.now();
+          raw = clamp((stick - sec.getBoundingClientRect().top) / step, 0, N - 1);
+          go(Math.round(raw));
+        }
+        drag = null;
+      }, { passive: true });
+    });
+    view.addEventListener('wheel', function (e) {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 1) window.scrollBy({ top: e.deltaX * step / unit(), behavior: 'instant' });
+    }, { passive: true });
+
+    // all six photos sit in one place, most of them behind the front card: warm the cache once the section is near
+    if ('IntersectionObserver' in window) {
+      var near = new IntersectionObserver(function (en) {
+        if (!en[0].isIntersecting) return;
+        near.disconnect();
+        $$('picture', ring).forEach(function (pc) {
+          var src = pc.querySelector('source'), img = pc.querySelector('img'), warm = new Image();
+          warm.src = src ? src.getAttribute('srcset') : img.getAttribute('src');
+        });
+      }, { rootMargin: '150% 0px' });
+      near.observe(sec);
+    }
+  })();
 
   /* ---------- Treatment filter chips ---------- */
   $$('[data-chips] .chip').forEach(function (chip) {

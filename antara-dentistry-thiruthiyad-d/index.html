@@ -208,6 +208,7 @@
           <span class="tile-num">01</span>
           <h3>Check ups and preventive care</h3>
           <p>Regular check ups, cleaning, fluoride and sealants, to head off problems early.</p>
+          <span class="tile-incl" aria-hidden="true"><span>Teeth checkup</span><span>Preventive care</span><span>Restorative care</span><span>Patient education</span></span>
           <span class="tile-more-link">What it involves <i aria-hidden="true">+</i></span>
         </button>
         <div class="tile-more">
@@ -430,8 +431,9 @@
   </div>
 </section>
 
-<!-- TEAM: STD-29DEC scroll-linked strip (moves sideways with the page scroll) -->
-<section class="section team strip-sec" id="doctors" aria-labelledby="team-title" data-strip>
+<!-- TEAM: T-141 round 2 carousel stack. With motion allowed the section pins and the page scroll turns the stack
+     (down = forward, up = back). Reduced motion or no JS: a plain list of all six doctors. -->
+<section class="section team strip-sec stack-sec" id="doctors" aria-labelledby="team-title" data-stack>
   <div class="strip-pin" data-strip-pin>
     <div class="wrap">
         <div class="sec-head split">
@@ -442,14 +444,14 @@
           <p class="sec-lede">Two founders with 14 years each of practice after post graduation, joined by four MDS dentists. Credentials as listed on the clinic's own website.</p>
         </div>
     </div>
-    <div class="strip-view" data-strip-view>
-      <div class="strip-track team-track" data-strip-track>
-          <article class="founder">
-            <picture>
+    <div class="stack-view" data-stack-view role="group" aria-roledescription="carousel" aria-label="Meet the dental team" tabindex="0">
+      <div class="stack-ring" data-stack-ring>
+          <article class="doc doc-founder">
+            <picture class="doc-photo">
               <source srcset="assets/img/anjana.webp" type="image/webp">
               <img src="assets/img/anjana.jpg" width="728" height="760" alt="Dr. Anjana Krishnakumar" loading="lazy">
             </picture>
-            <div class="founder-body">
+            <div class="doc-body">
               <p class="role">Co-founder · Periodontist</p>
               <h3>Dr. Anjana Krishnakumar</h3>
               <p class="creds">MDS (Periodontist), PG certificate in Aesthetic Dentistry from MCODS, Manipal, Certified in Laser Dentistry.</p>
@@ -459,12 +461,12 @@
               </ul>
             </div>
           </article>
-          <article class="founder">
-            <picture>
+          <article class="doc doc-founder">
+            <picture class="doc-photo">
               <source srcset="assets/img/rahul.webp" type="image/webp">
               <img src="assets/img/rahul.jpg" width="728" height="760" alt="Dr. Rahul Ravindran" loading="lazy">
             </picture>
-            <div class="founder-body">
+            <div class="doc-body">
               <p class="role">Co-founder · Prosthodontist</p>
               <h3>Dr. Rahul Ravindran</h3>
               <p class="creds">MDS (Prosthodontist and Oral Implantologist), EPGDHA (From TISS, Mumbai).</p>
@@ -474,30 +476,42 @@
               </ul>
             </div>
           </article>
-          <article class="spec">
-            <span class="mono" aria-hidden="true">JJ</span>
-            <div>
+          <article class="doc doc-spec">
+            <picture class="doc-photo">
+              <source srcset="assets/img/joseph.webp" type="image/webp">
+              <img src="assets/img/joseph.jpg" width="350" height="365" alt="Dr. Joseph Johnny" loading="lazy">
+            </picture>
+            <div class="doc-body">
               <h3>Dr. Joseph Johnny</h3>
               <p>MDS Oral Medicine &amp; Radiology. HOD, Dept. of Oral Medicine &amp; Radiology, Sree Anjaneya Institute of Dental Sciences, Modakkallur, Kerala.</p>
             </div>
           </article>
-          <article class="spec">
-            <span class="mono" aria-hidden="true">TG</span>
-            <div>
+          <article class="doc doc-spec">
+            <picture class="doc-photo">
+              <source srcset="assets/img/thejus.webp" type="image/webp">
+              <img src="assets/img/thejus.jpg" width="728" height="760" alt="Dr. Thejus G" loading="lazy">
+            </picture>
+            <div class="doc-body">
               <h3>Dr. Thejus G</h3>
               <p>BDS, MDS (Oral and Maxillofacial Surgeon).</p>
             </div>
           </article>
-          <article class="spec">
-            <span class="mono" aria-hidden="true">SJ</span>
-            <div>
+          <article class="doc doc-spec">
+            <picture class="doc-photo">
+              <source srcset="assets/img/sherin.webp" type="image/webp">
+              <img src="assets/img/sherin.jpg" width="728" height="760" alt="Dr. Sherin C Jose" loading="lazy">
+            </picture>
+            <div class="doc-body">
               <h3>Dr. Sherin C Jose</h3>
               <p>BDS from Govt Dental College, Calicut. MDS from Mar Baselios Dental College, Kothamangalam.</p>
             </div>
           </article>
-          <article class="spec">
-            <span class="mono" aria-hidden="true">HK</span>
-            <div>
+          <article class="doc doc-spec">
+            <picture class="doc-photo">
+              <source srcset="assets/img/harshit.webp" type="image/webp">
+              <img src="assets/img/harshit.jpg" width="728" height="760" alt="Dr. Harshit Atul Kumar" loading="lazy">
+            </picture>
+            <div class="doc-body">
               <h3>Dr. Harshit Atul Kumar</h3>
               <p>BDS from Manipal College of Dental Sciences, Mangalore. MDS from A B Shetty Dental College, Mangalore.</p>
             </div>
