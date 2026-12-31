@@ -1,542 +1,473 @@
-/* Vettickattil Dental Clinic, concept preview by Tayhami Labs. Vanilla JS, no network calls. */
+// Vettickattil Dental Clinic, concept preview by Tayhami Labs. Vanilla JS, no network calls, nothing is sent anywhere.
+// Content renders fully without this file; it only adds motion, the live hours badge, the booking widget and the demos.
 (function () {
   'use strict';
   var WA = '918281970848';
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var EASE = 'cubic-bezier(.22,1,.36,1)';
+  var mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var reduced = mq.matches;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
-  // run in the scroll frame itself, right after the strips move and before the frame is drawn (reveals, tile opener, chat)
-  var afterPaint = [];
-  function runAfterPaint() { afterPaint.forEach(function (f) { f(); }); }
+  function wa(text) { return 'https://wa.me/' + WA + '?text=' + encodeURIComponent(text); }
+  function anim(el, frames, opts) { if (reduced || !el.animate) return null; return el.animate(frames, opts); }
+  var running = [];
+  function track(a) { if (a) running.push(a); return a; }
+  // Safety net: any entrance still running after 2.6 s is finished, so nothing can stay half-shown.
+  setTimeout(function () { running.forEach(function (a) { if (a.playState !== 'finished') a.finish(); }); }, 2600);
 
-  /* ---------- banner height -> header offset ---------- */
-  var bar = $('.preview-bar');
-  function setBh() { document.documentElement.style.setProperty('--bh', bar.offsetHeight + 'px'); }
-  setBh();
-  window.addEventListener('resize', setBh);
-
-  /* ---------- sticky header state + current section ---------- */
-  var header = $('#site-header');
-  var navLinks = $$('.nav a');
-  function onScroll() {
-    header.classList.toggle('is-stuck', window.scrollY > 8);
+  /* ---------- Fixed banner + header heights ---------- */
+  var banner = $('#concept'), head = $('.site-head');
+  function setTop() {
+    document.documentElement.style.setProperty('--banner-h', banner.offsetHeight + 'px');
+    document.documentElement.style.setProperty('--head-h', head.offsetHeight + 'px');
   }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-  if ('IntersectionObserver' in window) {
-    var secIo = new IntersectionObserver(function (es) {
-      es.forEach(function (e) {
-        if (!e.isIntersecting) return;
-        navLinks.forEach(function (a) { a.classList.toggle('is-here', a.getAttribute('href') === '#' + e.target.id); });
-      });
-    }, { rootMargin: '-45% 0px -50% 0px' });
-    ['treatments', 'clinic', 'doctors', 'book', 'visit'].forEach(function (id) { var el = document.getElementById(id); if (el) secIo.observe(el); });
-  }
+  setTop();
+  window.addEventListener('resize', setTop);
+  window.addEventListener('scroll', function () { head.classList.toggle('is-scrolled', window.scrollY > 8); }, { passive: true });
 
-  /* ---------- hours + live status (Asia/Kolkata) ---------- */
+  /* ---------- Mobile menu ---------- */
+  var menuBtn = $('.menu-btn'), nav = $('#nav');
+  function setMenu(open) {
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    $('use', menuBtn).setAttribute('href', open ? '#i-close' : '#i-menu');
+    nav.classList.toggle('is-open', open);
+    if (open) $$('a', nav).forEach(function (a, i) { anim(a, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: i * 45, easing: EASE, fill: 'backwards' }); });
+  }
+  menuBtn.addEventListener('click', function () { setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'); });
+  $$('a', nav).forEach(function (a) { a.addEventListener('click', function () { setMenu(false); }); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && nav.classList.contains('is-open')) { setMenu(false); menuBtn.focus(); } });
+
+  /* ---------- Hours and live status (India time) ---------- */
   // From the clinic's website: Monday to Saturday 9:00 AM to 1:00 PM and 3:00 PM to 8:00 PM; Sunday holiday.
-  var SESSIONS = [[540, 780], [900, 1200]];
+  var SESSIONS = [[9 * 60, 13 * 60], [15 * 60, 20 * 60]];
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  function nowIST() {
-    var parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
-    var o = {}; parts.forEach(function (p) { o[p.type] = p.value; });
-    var wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(o.weekday);
-    return { day: wd, min: (+o.hour % 24) * 60 + (+o.minute), y: +o.year, m: +o.month, d: +o.day };
+  function istNow() {
+    var parts = {};
+    try {
+      new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+        .formatToParts(new Date()).forEach(function (p) { parts[p.type] = p.value; });
+      var wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday);
+      return { day: wd, min: parseInt(parts.hour, 10) * 60 + parseInt(parts.minute, 10) };
+    } catch (err) { var d = new Date(); return { day: d.getDay(), min: d.getHours() * 60 + d.getMinutes() }; }
   }
-  function fmt(min) { var h = Math.floor(min / 60), ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return h + ' ' + ap; }
+  function nextOpenDay(day) { var d = day; do { d = (d + 1) % 7; } while (d === 0); return d; }
   function status() {
-    var n = nowIST();
-    var open = n.day !== 0;
-    if (open) {
-      for (var i = 0; i < SESSIONS.length; i++) {
-        var s = SESSIONS[i];
-        if (n.min >= s[0] && n.min < s[1]) return { open: true, text: 'Open now, until ' + fmt(s[1]) };
-        if (n.min < s[0]) return { open: false, text: (i === 1 ? 'Closed for lunch, opens ' : 'Closed now, opens ') + fmt(s[0]) };
-      }
-    }
-    var next = (n.day + 1) % 7; if (next === 0) next = 1;
-    var label = next === (n.day + 1) % 7 ? 'tomorrow' : DAYS[next];
-    return { open: false, text: 'Closed now, opens ' + label + ' 9 AM' };
+    var n = istNow(), open = n.day !== 0;
+    if (open && n.min >= SESSIONS[0][0] && n.min < SESSIONS[0][1]) return { state: 'open', text: 'Open now · until 1 PM' };
+    if (open && n.min >= SESSIONS[1][0] && n.min < SESSIONS[1][1]) return { state: 'open', text: 'Open now · until 8 PM' };
+    if (open && n.min >= SESSIONS[0][1] && n.min < SESSIONS[1][0]) return { state: 'break', text: 'Lunch break · opens 3 PM' };
+    if (open && n.min < SESSIONS[0][0]) return { state: 'closed', text: 'Closed · opens 9 AM today' };
+    var nd = nextOpenDay(n.day);
+    return { state: 'closed', text: 'Closed · opens 9 AM ' + (nd === (n.day + 1) % 7 ? 'tomorrow' : DAYS[nd]) };
   }
-  function paintStatus() {
-    var st = status();
-    $$('[data-status]').forEach(function (el) {
-      el.classList.toggle('is-open', st.open);
-      el.classList.toggle('is-closed', !st.open);
-      $('.status__txt', el).textContent = st.text;
+  function renderStatus() {
+    var s = status(), n = istNow();
+    $$('[data-status]').forEach(function (el) { el.setAttribute('data-state', s.state); $('[data-status-text]', el).textContent = s.text; });
+    $$('.hours-table tr').forEach(function (tr) {
+      var today = parseInt(tr.getAttribute('data-day'), 10) === n.day;
+      tr.classList.toggle('is-today', today);
+      var th = $('th', tr);
+      if (today && !$('.sr-only', th)) th.insertAdjacentHTML('beforeend', '<span class="sr-only"> (today)</span>');
     });
-    var today = nowIST().day;
-    $$('.hours__table tr').forEach(function (tr) { tr.classList.toggle('is-today', +tr.getAttribute('data-day') === today); });
+    var th = $('[data-today-hours]');
+    if (th) th.innerHTML = n.day === 0 ? 'Closed on Sundays<br>Opens Monday, 9 AM' : '9 AM to 1 PM<br>3 PM to 8 PM';
   }
-  paintStatus();
-  setInterval(paintStatus, 60000);
+  renderStatus();
+  setInterval(renderStatus, 60000);
 
-  /* ---------- reveals (Web Animations; content is visible by default, never hidden in CSS) ---------- */
-  function rise(el, delay, dist, dur) {
-    if (reduce || !el.animate) return;
-    return el.animate([{ opacity: 0, transform: 'translateY(' + (dist || 26) + 'px)' }, { opacity: 1, transform: 'none' }],
-      { duration: dur || 800, delay: delay || 0, easing: 'cubic-bezier(.22,.8,.24,1)', fill: 'backwards' });
-  }
-  // hero entrance
-  var heroAnims = [];
-  if (!reduce && document.body.animate) {
-    $$('[data-hero]').forEach(function (el, i) { heroAnims.push(rise(el, 80 + i * 110, 22, 900)); });
-    $$('.ctile').forEach(function (el, i) {
-      heroAnims.push(el.animate([{ opacity: 0, transform: 'translateY(30px) scale(.96)' }, { opacity: 1, transform: 'none' }],
-        { duration: 1100, delay: 220 + i * 160, easing: 'cubic-bezier(.22,.8,.24,1)', fill: 'backwards' }));
-    });
-  }
-  // Sections below the fold at load rise in as they arrive. The check runs in the scroll frame itself, before it is drawn,
-  // once an element is within 24 px of the bottom of the screen, so the rise has hidden it before any of it can be seen
-  // (a late trigger shows it at full opacity first, then blinks it out). Anything on screen at load just stays shown.
-  var pendingReveals = [];
-  if (!reduce && document.body.animate) {
-    var belowFold = function (el) { return el.getBoundingClientRect().top > window.innerHeight; };
-    $$('.bento, .steps, .docs').forEach(function (g) { if (belowFold(g)) pendingReveals.push(g); });
-    $$('[data-reveal]').forEach(function (el) { if (!el.closest('.bento, .steps, .docs') && belowFold(el)) pendingReveals.push(el); });
-    $$('.sec-head, .approach__head').forEach(function (el) { if (belowFold(el)) pendingReveals.push(el); });
-    afterPaint.push(function () {
-      if (!pendingReveals.length) return;
-      var lim = window.innerHeight + 24;
-      var due = pendingReveals.filter(function (el) { return el.getBoundingClientRect().top < lim; }); // all reads, then all writes
-      if (!due.length) return;
-      pendingReveals = pendingReveals.filter(function (el) { return due.indexOf(el) < 0; });
-      due.forEach(function (el) {
-        if (el.matches('.bento, .steps, .docs')) $$('[data-reveal]', el).forEach(function (c, i) { rise(c, i * 120, 28, 850); });
-        else rise(el, 0, 26, 850);
+  /* ---------- Hero intro + scroll reveals (nothing hidden in CSS) ---------- */
+  $$('[data-intro]').forEach(function (el, i) {
+    track(anim(el, [{ opacity: 0, transform: 'translateY(18px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: 80 + i * 90, easing: EASE, fill: 'backwards' }));
+  });
+  if (!reduced && 'IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var el = en.target, sib = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
+        anim(el, [{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 850, delay: Math.min(sib, 4) * 90, easing: EASE, fill: 'backwards' });
+        io.unobserve(el);
       });
-    });
-  }
-  // safety net (2.6 s): the hero must be fully shown even if the tab was throttled mid-entrance
-  setTimeout(function () { heroAnims.forEach(function (a) { try { a.finish(); } catch (err) { /* already done */ } }); }, 2600);
+    }, { rootMargin: '0px 0px 10% 0px', threshold: 0 });
+    // Only what is still below the fold animates, so nothing on screen ever blinks.
+    $$('.reveal').forEach(function (el) { if (el.getBoundingClientRect().top > window.innerHeight) io.observe(el); });
 
-  /* ---------- hero collage parallax ---------- */
-  var tiles = $$('[data-par]');
-  if (!reduce && tiles.length && window.matchMedia('(min-width: 721px)').matches) {
-    var ticking = false;
-    window.addEventListener('scroll', function () {
-      if (ticking) return; ticking = true;
-      requestAnimationFrame(function () {
-        var y = Math.min(window.scrollY, 900);
-        tiles.forEach(function (t) { t.style.translate = '0 ' + (y * parseFloat(t.getAttribute('data-par'))).toFixed(1) + 'px'; });
-        ticking = false;
+    // Treatment tiles: slow opener (design standard, 29 Dec 2026). Each tile rises gently, its 3D picture is unveiled by a
+    // soft curtain, then the title and line fade in; tiles open one after another. Once per tile, only below the fold.
+    // The rise is created at load and held paused at its first frame, so a tile can never show at full opacity, drop to 0
+    // and rise again when the observer fires late (the Elite blink). JS only: with JS off every tile is simply shown.
+    var held = new Map();
+    var tileIo = new IntersectionObserver(function (entries) {
+      var shown = entries.filter(function (en) { return en.isIntersecting; });
+      shown.forEach(function (en, i) {
+        var el = en.target, delay = i * 170, a = held.get(el);
+        el.style.setProperty('--tile-delay', (delay + 180) + 'ms');
+        if (a) {
+          held.delete(el);
+          // If anything here fails, cancel the held rise so the tile simply shows.
+          try { a.effect.updateTiming({ delay: delay }); a.play(); } catch (err) { a.cancel(); }
+        }
+        $$('.tx-card__title, .tx-card__desc, .tx-card__who', el).forEach(function (t, k) {
+          anim(t, [{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 700, delay: delay + 650 + k * 90, easing: EASE, fill: 'backwards' });
+        });
+        el.classList.add('is-opening');
+        tileIo.unobserve(el);
       });
-    }, { passive: true });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.15 });
+    $$('.tx-card').forEach(function (el) {
+      if (el.getBoundingClientRect().top <= window.innerHeight) return;
+      var a = anim(el, [{ opacity: 0, transform: 'translateY(44px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 1000, easing: EASE, fill: 'backwards' });
+      if (a) { a.pause(); held.set(el, a); }
+      tileIo.observe(el);
+    });
+    // Printing (or anything that never scrolls) must not leave held tiles invisible.
+    window.addEventListener('beforeprint', function () { held.forEach(function (a) { a.cancel(); }); held.clear(); });
   }
 
-  /* ---------- STD-29DEC: scroll-linked horizontal strips ----------
-     Every row of side-by-side items (treatments, clinic photos, steps, doctors) is a strip. With motion allowed, the strip
-     pins (sticky) and the page scroll slides it sideways with translate3d: scrolling down moves it on, scrolling up moves
-     it back. One passive, rAF-throttled scroll listener drives all of them; the wheel is never intercepted. A sideways
-     drag or swipe on the strip is turned into page scroll, and Prev/Next scroll the page to the next item, so everything
-     stays in step. Reduced motion: a plain swipeable row, no pin. JS off: the original grids. */
-  var strips = {}, stripList = [];
-  var mbarEl = $('.mbar');
-  function topInset() { return bar.offsetHeight + header.offsetHeight; }
-  function botInset() { return mbarEl && getComputedStyle(mbarEl).display !== 'none' ? mbarEl.offsetHeight : 0; }
-  function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
-  function makeStrip(run) {
-    var sec = run.closest('section'), pin = $('.hs__pin', run), view = $('.hs__view', run), track = $('.hs__track', run);
-    var prevB = $('[data-hs-prev]', run), nextB = $('[data-hs-next]', run), nowEl = $('.hs__now', run), totEl = $('.hs__tot', run), barEl = $('.hs__bar span', run);
-    var motion = !reduce && typeof requestAnimationFrame === 'function';
-    var travel = 0, x = 0, stick = 0, ph = 0;
-    sec.classList.add(motion ? 'hs--strip' : 'hs--row');
-    function items() { return Array.prototype.filter.call(track.children, function (el) { return !el.hidden; }); }
-    function padL() { var f = items()[0]; return f ? f.offsetLeft : 0; }
-    function maxX() { return motion ? travel : view.scrollWidth - view.clientWidth; }
-    function posX() { return motion ? x : view.scrollLeft; }
-    // the current item is the first one still at least half in view: an item counts as passed once its centre has slid
-    // out on the left, so the counter never reads "01" while tile 1 is mostly gone (Prev/Next step from the same index)
-    function current() {
-      var list = items(); if (posX() >= maxX() - 4) return list.length - 1;
-      var at = posX() + padL(), i = 0;
-      list.forEach(function (el, k) { if (el.offsetLeft + el.offsetWidth / 2 < at) i = k + 1; });
-      return Math.min(i, list.length - 1);
+  /* ---------- Specialities: pinned strip moved by page scroll (design standard #2) ----------
+     With motion allowed, the section pins (a sticky 100svh stage) and page scroll slides the row: progress 0..1 across
+     the pin maps to translate3d(-p * max), so slide 01 sits flush left when the pin starts and slide 06 is fully in view
+     when it ends. Each slide has its own evenly spaced spot on the pin; Next, Prev, the dots and the arrow keys scroll the
+     page to it, and a drag or swipe snaps one slide by direction. No autoplay. The picture height is fitted so the heading,
+     the slide text and the controls all fit on short screens. Reduced motion or no JS: a plain swipeable row. */
+  var spec = $('#specialities');
+  function specialities(root) {
+    var stage = $('.spec-pin', root), headEl = $('.sec-head', root), trk = $('.car-track', root);
+    var slides = $$('.slide', root), dots = $$('.car-dot', root), controls = $('.car-controls', root), live = $('.car-status', root);
+    var prevB = $('.car-prev', root), nextB = $('.car-next', root), mbar = $('.mbar');
+    var pinned = !reduced && typeof requestAnimationFrame === 'function';
+    var n = slides.length, maxX = 0, curX = 0, dragDX = 0, drag = null, raf = 0, index = -1;
+    controls.hidden = false;
+    root.classList.add('is-enhanced');
+    if (pinned) root.classList.add('is-pinned');
+    var step = function () { return maxX / (n - 1) || 1; };
+    var stopX = function (i) { return Math.round(step() * i); };
+    var posX = function () { return pinned ? Math.max(0, Math.min(maxX, curX - dragDX)) : trk.scrollLeft; };
+    function current() { return Math.max(0, Math.min(n - 1, Math.round(posX() / step()))); }
+    function mark() {
+      var i = current();
+      if (i === index) return;
+      index = i;
+      dots.forEach(function (d, k) { if (k === i) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
+      slides.forEach(function (sl, k) { sl.classList.toggle('is-active', k === i); });
+      prevB.disabled = i === 0;
+      nextB.disabled = i === n - 1;
     }
-    function paintCtrl() {
-      var list = items(), n = list.length, m = maxX();
-      var seen = m > 0 ? (posX() + view.clientWidth) / (m + view.clientWidth) : 1;
-      if (nowEl) nowEl.textContent = ('0' + (current() + 1)).slice(-2);
-      if (totEl) totEl.textContent = ('0' + n).slice(-2);
-      if (barEl) barEl.style.transform = 'scaleX(' + clamp(seen, 0, 1).toFixed(4) + ')';
-      if (prevB) prevB.disabled = posX() <= 4;
-      if (nextB) nextB.disabled = posX() >= m - 4;
-    }
-    function itemX(i) { var el = items()[i]; return el ? clamp(el.offsetLeft - padL(), 0, maxX()) : 0; }
-    function runTop() { return window.pageYOffset + run.getBoundingClientRect().top; }
-    function go(i, instant) {
-      i = clamp(i, 0, items().length - 1);
-      if (motion) window.scrollTo({ top: runTop() - stick + itemX(i), behavior: instant ? 'instant' : 'smooth' });
-      else view.scrollTo({ left: itemX(i), behavior: 'auto' });
-    }
-    if (prevB) prevB.addEventListener('click', function () { go(current() - 1); });
-    if (nextB) nextB.addEventListener('click', function () { go(current() + 1); });
+    function secTop() { return window.pageYOffset + root.getBoundingClientRect().top; }
     function paint() {
-      if (!motion) { paintCtrl(); return; }
-      var p = travel ? clamp((stick - run.getBoundingClientRect().top) / travel, 0, 1) : 0;
-      x = p * travel;
-      track.style.transform = 'translate3d(' + (-x).toFixed(1) + 'px, 0, 0)';
-      paintCtrl();
+      raf = 0;
+      if (pinned) {
+        var p = maxX ? Math.min(1, Math.max(0, -root.getBoundingClientRect().top / maxX)) : 0;
+        curX = p * maxX;
+        trk.style.transform = 'translate3d(' + (-posX()).toFixed(1) + 'px,0,0)';
+      }
+      mark();
+    }
+    function kick() { if (!raf) raf = requestAnimationFrame(paint); }
+    function go(i) {
+      i = Math.max(0, Math.min(n - 1, i));
+      if (live) live.textContent = 'Showing ' + slides[i].getAttribute('aria-label');
+      if (pinned) window.scrollTo({ top: secTop() + stopX(i), behavior: 'smooth' });
+      else trk.scrollTo({ left: stopX(i), behavior: 'auto' });
     }
     function measure() {
-      if (motion) {
-        travel = Math.max(0, Math.round(track.offsetWidth - view.clientWidth));
-        var avail = window.innerHeight - topInset() - botInset();
-        ph = pin.offsetHeight;
-        if (ph <= avail) stick = topInset() + Math.round((avail - ph) / 2); // fits: centre it in the space under the header
-        else {
-          // taller than that space (phones): the top of the layer slides under the header. Show it from the first block
-          // that fits whole with everything below it (the lede, the filter chips, or the strip itself), 8 px under the
-          // header, so no line is cut in half and an item (a doctor's face) is never under the header. If not even the
-          // strip fits, its top still lines up under the header.
-          var pt = pin.getBoundingClientRect().top, from = 0;
-          $$('.sec-head > *, .approach__head > *, .chips, .hs__view', pin).some(function (b) {
-            if (!b.offsetHeight) return false;
-            from = Math.round(b.getBoundingClientRect().top - pt);
-            return ph - from + 8 <= avail;
-          });
-          stick = topInset() + 8 - from;
+      if (pinned) {
+        // Fit: the picture takes whatever height is left once the header, heading, slide text and controls are placed.
+        var vh = window.innerHeight, barH = mbar && getComputedStyle(mbar).display !== 'none' ? mbar.offsetHeight : 0;
+        root.style.setProperty('--spec-pb', (barH + 14) + 'px');
+        var pic = $('.slide-pic', slides[0]), w = slides[0].offsetWidth;
+        var maxPic = Math.min(300, Math.round(w * 0.64)), minPic = 104;
+        for (var k = 0; k < 2; k++) {
+          var cs = getComputedStyle(stage);
+          var room = vh - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+          var used = headEl.offsetHeight + parseFloat(getComputedStyle(headEl).marginBottom) + $('.carousel', root).offsetHeight;
+          var ph = Math.round(Math.max(minPic, Math.min(maxPic, pic.offsetHeight + room - used)));
+          root.style.setProperty('--ph', ph + 'px');
         }
-        pin.style.top = stick + 'px';
-        run.style.height = (ph + travel) + 'px';
       }
+      var last = slides[n - 1], padR = parseFloat(getComputedStyle(trk).paddingRight) || 0;
+      maxX = pinned ? Math.max(0, last.offsetLeft + last.offsetWidth + padR - trk.clientWidth) : Math.max(0, trk.scrollWidth - trk.clientWidth);
+      if (pinned) root.style.height = (stage.offsetHeight + maxX) + 'px';
+      index = -1;
       paint();
     }
-    if (motion) {
-      // sideways drag (mouse) or swipe (touch) on the strip becomes page scroll: 1 px sideways = 1 px of strip travel
-      var drag = null, dragged = false;
-      view.addEventListener('pointerdown', function (e) {
-        if (e.button !== 0) return;
-        drag = { x: e.clientX, y: e.clientY, sy: window.pageYOffset, on: false }; dragged = false;
-      }, { passive: true });
-      window.addEventListener('pointermove', function (e) {
-        if (!drag) return;
-        var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-        if (!drag.on) {
-          if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { drag.on = dragged = true; view.classList.add('is-dragging'); }
-          else if (Math.abs(dy) > 8) { drag = null; return; }
-          else return;
-        }
-        window.scrollTo({ top: drag.sy - dx, behavior: 'instant' });
-      }, { passive: true });
-      var endDrag = function () { if (drag) view.classList.remove('is-dragging'); drag = null; };
-      window.addEventListener('pointerup', endDrag, { passive: true });
-      window.addEventListener('pointercancel', endDrag, { passive: true });
-      view.addEventListener('click', function (e) { if (dragged) { e.preventDefault(); e.stopPropagation(); dragged = false; } }, true);
-      // keyboard: tabbing onto an item that sits off to the side scrolls the page to where it is in view
-      track.addEventListener('focusin', function (e) {
-        var el = e.target.closest('.hs__track > *'); if (!el) return;
-        view.scrollLeft = 0;
-        var r = el.getBoundingClientRect();
-        if (r.left < 0 || r.right > view.clientWidth) go(items().indexOf(el), true);
-      });
-      // items off to the side sit behind the clip, where lazy-loading would fetch them only as they slide in
+    prevB.addEventListener('click', function () { go(current() - 1); });
+    nextB.addEventListener('click', function () { go(current() + 1); });
+    dots.forEach(function (d, k) { d.addEventListener('click', function () { go(k); }); });
+    root.addEventListener('keydown', function (e) {
+      if (e.target.closest('.car-buttons, .car-dots')) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); go(current() + 1); }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); go(current() - 1); }
+    });
+    // Drag (mouse) or swipe (touch): the row follows the pointer, then snaps one slide by direction (|dx| > 40 px).
+    // Vertical finger moves stay native page scrolling (touch-action: pan-y on the pinned track).
+    trk.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      drag = { x0: e.clientX, y0: e.clientY, id: e.pointerId, start: current(), left: trk.scrollLeft, dx: 0, on: false };
+    });
+    trk.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+      if (!drag.on) {
+        if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return;
+        drag.on = true;
+        trk.classList.add('is-dragging');
+        try { trk.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
+      }
+      drag.dx = dx;
+      if (pinned) { dragDX = dx; kick(); } else trk.scrollLeft = drag.left - dx;
+    });
+    function endDrag(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var d = drag; drag = null;
+      trk.classList.remove('is-dragging');
+      if (!d.on) return;
+      var to = d.start + (d.dx < -40 ? 1 : d.dx > 40 ? -1 : 0);
+      if (pinned) {
+        // Hand the dragged spot to the page scroll first, so the row glides on from where it was let go.
+        var x = posX(); dragDX = 0;
+        window.scrollTo({ top: secTop() + x, behavior: 'instant' });
+        paint();
+      }
+      go(to);
+    }
+    trk.addEventListener('pointerup', endDrag);
+    trk.addEventListener('pointercancel', endDrag);
+    if (pinned) {
+      window.addEventListener('scroll', kick, { passive: true });
+      // Slides sitting off to the right are moved by transform, where native lazy-loading would fetch them late.
       if ('IntersectionObserver' in window) {
         var near = new IntersectionObserver(function (en) {
           if (!en[0].isIntersecting) return;
-          $$('img', track).forEach(function (im) { im.loading = 'eager'; });
+          $$('img', trk).forEach(function (im) { im.loading = 'eager'; });
           near.disconnect();
         }, { rootMargin: '150% 0px' });
-        near.observe(run);
+        near.observe(root);
       }
     } else {
-      var rraf = 0;
-      view.addEventListener('scroll', function () { if (!rraf) rraf = requestAnimationFrame(function () { rraf = 0; paintCtrl(); }); }, { passive: true });
+      trk.addEventListener('scroll', function () { kick(); }, { passive: true });
     }
-    // true while the layer is stuck under the header
-    function pinned() { if (!motion) return false; var t = run.getBoundingClientRect().top; return t <= stick + 1 && t + ph + travel >= stick + ph - 1; }
-    var api = { paint: paint, measure: measure, pinned: pinned, reset: function () { measure(); if (motion) { if (run.getBoundingClientRect().top < stick) go(0, true); } else view.scrollLeft = 0; paintCtrl(); } };
+    window.addEventListener('resize', function () { requestAnimationFrame(measure); });
+    window.addEventListener('load', measure);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
     measure();
-    return api;
   }
-  $$('[data-strip]').forEach(function (run) { var s = makeStrip(run); strips[run.getAttribute('data-strip')] = s; stripList.push(s); });
+  if (spec) specialities(spec);
 
-  // the promise band drifts sideways with the page scroll (two aria-hidden copies keep the row filled)
-  var band = $('.strip'), bandIn = band && $('.strip__in', band), bandW = 0;
-  if (band && !reduce) {
-    var orig = $$('p', bandIn);
-    for (var cpy = 0; cpy < 2; cpy++) orig.forEach(function (p) { var k = p.cloneNode(true); k.setAttribute('aria-hidden', 'true'); bandIn.appendChild(k); });
-    band.classList.add('strip--drift');
-  }
-  function bandMeasure() { if (band && !reduce) bandW = bandIn.scrollWidth / 3; }
-  function bandPaint() {
-    if (!band || reduce) return;
-    var r = band.getBoundingClientRect(), p = clamp((window.innerHeight - r.top) / (window.innerHeight + r.height), 0, 1);
-    bandIn.style.transform = 'translate3d(' + (-p * bandW * 0.7).toFixed(1) + 'px, 0, 0)';
-  }
-  bandMeasure(); bandPaint();
-
-  var hsRaf = 0;
-  window.addEventListener('scroll', function () {
-    if (hsRaf) return;
-    hsRaf = requestAnimationFrame(function () { hsRaf = 0; stripList.forEach(function (s) { s.paint(); }); bandPaint(); runAfterPaint(); });
-  }, { passive: true });
-  // the banner can change height once the web fonts load (3 lines become 2 at 412 px), so --bh is refreshed first
-  function remeasure() { setBh(); stripList.forEach(function (s) { s.measure(); }); bandMeasure(); bandPaint(); runAfterPaint(); }
-  window.addEventListener('resize', function () { requestAnimationFrame(remeasure); });
-  window.addEventListener('load', remeasure);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(remeasure);
-
-  /* ---------- treatment filter ---------- */
-  var chips = $('.chips');
-  chips.hidden = false;
-  if (strips.treatments) strips.treatments.measure();
-  var cards = $$('.tx-card');
-  chips.addEventListener('click', function (e) {
-    var b = e.target.closest('.chip'); if (!b) return;
-    var f = b.getAttribute('data-filter');
-    $$('.chip', chips).forEach(function (c) { var on = c === b; c.classList.toggle('is-on', on); c.setAttribute('aria-pressed', on); });
-    var shown = 0;
-    cards.forEach(function (c) {
-      var vis = f === 'all' || c.getAttribute('data-cat') === f;
-      c.hidden = !vis;
-      c.classList.toggle('tx-card--feature', vis && f === 'all' && (c.dataset.id === 'implants' || c.dataset.id === 'ortho'));
-      if (vis && !c.classList.contains('is-waiting')) rise(c, shown++ * 90, 18, 600);
-    });
-    if (strips.treatments) strips.treatments.reset();
-    runAfterPaint();
-  });
-
-  /* ---------- STD-29DEC: treatment tiles, slow opener ----------
-     Each tile still below the fold at load opens once as it comes into view (down the page, or sliding in from the side
-     in the strip): it rises gently, a soft curtain lifts off its 3D picture, then the number, title and one-line
-     explanation fade in. Tiles that enter together open one after another (150 ms apart). Reduced motion: none.
-     The opener starts in the strips' own scroll frame, before that frame is drawn, as soon as a waiting tile is within
-     24 px of the bottom of the screen or 40 px of its right edge. So the rise has hidden a tile before any of it can be
-     seen: no tile ever shows at full opacity and then blinks out. Nothing is hidden in CSS. */
-  if (!reduce && document.body.animate) {
-    var OPEN_EASE = 'cubic-bezier(.22,1,.36,1)', nextSlot = 0;
-    var waitingTiles = cards.filter(function (c) { return c.getBoundingClientRect().top > window.innerHeight; });
-    waitingTiles.forEach(function (c) { c.classList.add('is-waiting'); });
-    var openTile = function (c, now) {
-      var start = Math.max(now, nextSlot), d = Math.round(start - now);
-      nextSlot = start + 150;
-      c.style.setProperty('--tile-delay', (d + 140) + 'ms');
-      c.classList.remove('is-waiting');
-      c.classList.add('is-opening');
-      c.animate([{ opacity: 0, transform: 'translateY(42px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 950, delay: d, easing: OPEN_EASE, fill: 'backwards' });
-      $$('.tx-card__num, .tx-card__title, .tx-card__sum, .tx-card__go', c).forEach(function (t, k) {
-        t.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 720, delay: d + 560 + k * 80, easing: OPEN_EASE, fill: 'backwards' });
-      });
-      setTimeout(function () { c.classList.remove('is-opening'); c.classList.add('is-open'); }, d + 1700);
-    };
-    var checkTiles = function () {
-      if (!waitingTiles.length) return;
-      var vh = window.innerHeight, vw = window.innerWidth;
-      // read every position first, then start the openers together on one clock, so they sit exactly 150 ms apart
-      var due = waitingTiles.filter(function (c) {
-        if (c.hidden) return false;
-        var r = c.getBoundingClientRect();
-        return r.width && r.top < vh + 24 && r.bottom > -24 && r.left < vw + 40 && r.right > -40;
-      });
-      if (!due.length) return;
-      var now = performance.now();
-      waitingTiles = waitingTiles.filter(function (c) { return due.indexOf(c) < 0; });
-      due.forEach(function (c) { openTile(c, now); });
-    };
-    afterPaint.push(checkTiles);
-  }
-
-  /* ---------- treatment side sheet ---------- */
-  var DOCS = {
-    biju: { n: 'Dr. Biju Philip', r: 'MDS, PGCOI · Periodontist & Oral Implantologist', img: 'assets/img/dr-biju' },
-    susha: { n: 'Dr. Susha Miriam Biju', r: 'MDS · Orthodontist', img: 'assets/img/dr-susha' }
-  };
-  var sheet = $('#sheet'), lastFocus = null, current = null;
-  cards.forEach(function (c) {
-    c.setAttribute('tabindex', '0');
-    c.setAttribute('role', 'button');
-    c.setAttribute('aria-haspopup', 'dialog');
-    c.setAttribute('aria-label', $('.tx-card__title', c).textContent + ', read more');
-    c.addEventListener('click', function () { openSheet(c); });
-    c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openSheet(c); } });
-  });
-  function openSheet(c) {
-    current = c; lastFocus = document.activeElement;
-    $('#sheet-num').textContent = $('.tx-card__num', c).textContent + ' / 10';
-    $('#sheet-title').textContent = $('.tx-card__title', c).textContent;
-    $('#sheet-body').innerHTML = '<p class="sheet__lede">' + $('.tx-card__sum', c).innerHTML + '</p>' + $('.tx-card__more', c).innerHTML;
-    var d = DOCS[c.getAttribute('data-doc')], docEl = $('#sheet-docs');
-    if (d) {
-      docEl.innerHTML = '<div class="sheet-doc"><picture><source srcset="' + d.img + '.webp" type="image/webp"><img src="' + d.img + '.jpg" width="600" height="738" alt="Vettickattil Dental Clinic\'s own photo: ' + d.n + '"></picture><div><p class="sheet-doc__k">Who sees it</p><p class="sheet-doc__n">' + d.n + '</p><p class="sheet-doc__r">' + d.r + '</p></div></div>';
+  /* ---------- Inside the clinic: pinned strip moved by page scroll ----------
+     With motion allowed, the section pins and scrolling the page slides the strip left (scrolling up slides it back),
+     then releases. One passive, rAF-throttled scroll listener maps progress 0..1 to translate3d. The wheel is never
+     intercepted. Reduced motion or no JS: a plain swipeable snap row. Based on the Dr Vivek Amin build. */
+  var clinic = $('#clinic'), rooms = $('#rooms');
+  if (clinic && rooms) {
+    var pin = $('.clinic-pin', clinic), clip = $('.rooms-clip', clinic), frames = $$('.room', rooms);
+    var nowEl = $('#clinic-now'), bar = $('#clinic-bar'), prevB = $('[data-room-prev]'), nextB = $('[data-room-next]');
+    var pinned = !reduced && typeof requestAnimationFrame === 'function';
+    var travel = 0, curX = 0, rraf = 0;
+    var posX = function () { return pinned ? curX : clip.scrollLeft; };
+    var maxR = function () { return pinned ? travel : clip.scrollWidth - clip.clientWidth; };
+    // The counter names the first photo that is at least half in view (the end of the strip names the last one).
+    function currentRoom() {
+      if (posX() >= maxR() - 4) return frames.length - 1;
+      var vw = window.innerWidth, x0 = clip.getBoundingClientRect().left;   // photos slide out under the page margin on the left
+      for (var k = 0; k < frames.length; k++) {
+        var r = frames[k].getBoundingClientRect(), seen = Math.min(r.right, vw) - Math.max(r.left, x0);
+        if (seen >= r.width * 0.5) return k;
+      }
+      return 0;
+    }
+    function paintRooms() {
+      var m = maxR();
+      nowEl.textContent = ('0' + (currentRoom() + 1)).slice(-2);
+      bar.style.transform = 'scaleX(' + (m ? Math.max(0.12, posX() / m) : 1).toFixed(4) + ')';
+      prevB.disabled = posX() <= 4;
+      nextB.disabled = posX() >= m - 4;
+    }
+    function frameX(i) { return Math.max(0, Math.min(maxR(), frames[i].offsetLeft)); }
+    function goRoom(i) {
+      i = Math.max(0, Math.min(frames.length - 1, i));
+      if (pinned) window.scrollTo({ top: window.pageYOffset + clinic.getBoundingClientRect().top + frameX(i), behavior: 'smooth' });
+      else clip.scrollTo({ left: frames[i].offsetLeft, behavior: reduced ? 'auto' : 'smooth' });
+    }
+    // Step from the photo the counter names, skipping photos that share the strip's clamped end spot, so no press is a no-op.
+    prevB.addEventListener('click', function () { var x = posX(), k = currentRoom() - 1; while (k > 0 && frameX(k) >= x - 4) k--; goRoom(k); });
+    nextB.addEventListener('click', function () { var x = posX(), k = currentRoom() + 1; while (k < frames.length - 1 && frameX(k) <= x + 4) k++; goRoom(k); });
+    if (pinned) {
+      clinic.classList.add('is-pinned');
+      var paintPin = function () {
+        var p = travel ? Math.min(1, Math.max(0, -clinic.getBoundingClientRect().top / travel)) : 0;
+        curX = p * travel;
+        rooms.style.transform = 'translate3d(' + (-curX).toFixed(1) + 'px,0,0)';
+        paintRooms();
+      };
+      var measure = function () {
+        var right = Math.max(16, (window.innerWidth - pin.clientWidth) / 2 + 24);
+        travel = Math.max(0, rooms.scrollWidth - clip.clientWidth + right);
+        clinic.style.height = (pin.offsetHeight + travel) + 'px';
+        paintPin();
+      };
+      window.addEventListener('scroll', function () { if (!rraf) rraf = requestAnimationFrame(function () { rraf = 0; paintPin(); }); }, { passive: true });
+      window.addEventListener('resize', function () { requestAnimationFrame(measure); });
+      window.addEventListener('load', measure);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+      measure();
+      // Frames off to the side sit behind the clip, where native lazy-loading would fetch them late. Load them early.
+      if ('IntersectionObserver' in window) {
+        var near = new IntersectionObserver(function (en) {
+          if (!en[0].isIntersecting) return;
+          $$('img', rooms).forEach(function (im) { im.loading = 'eager'; });
+          near.disconnect();
+        }, { rootMargin: '150% 0px' });
+        near.observe(clinic);
+      }
     } else {
-      var note = $('.tx-card__doc', c);
-      docEl.innerHTML = '<p class="sheet-doc sheet-doc--plain">' + (note ? note.textContent : '') + '</p>';
+      clip.addEventListener('scroll', function () { if (!rraf) rraf = requestAnimationFrame(function () { rraf = 0; paintRooms(); }); }, { passive: true });
+      window.addEventListener('resize', paintRooms);
+      paintRooms();
     }
+  }
+
+  /* ---------- Treatment sheet (opens slowly from the side; from the bottom on phones) ---------- */
+  var TX = {
+    implants: { t: 'Dental implants', k: 'Implantology', img: 'implants', who: 'Dr. Biju Philip, MDS, PGCOI. Postgraduate in oral implantology, Manipal University.',
+      p: ['A dental implant is an artificial tooth root, usually made of titanium, that holds one or more new teeth. It can replace a single missing tooth or support a bridge, or a full or partial denture, and it does not rely on the teeth next to it.',
+          'Typical steps at the clinic: the implant is placed in the jaw bone, a temporary tooth is fitted over it straight away, and the permanent one is fixed after about three months.'] },
+    gum: { t: 'Specialised gum treatment', k: 'Periodontics', img: 'periodontal', who: 'Dr. Biju Philip, MDS, Periodontist.',
+      p: ['Gum disease affects the tissues that hold the teeth. Gingivitis affects only the gums; periodontitis, the advanced form, can loosen teeth over time.',
+          'Watch for bleeding while brushing, bad breath, red or bluish gums and stains that brushing cannot remove. Treatment can include scaling and root planing, flap surgery, regeneration procedures, laser biostimulation and root coverage for exposed roots.'] },
+    laser: { t: 'Laser gum depigmentation', k: 'Laser therapy', img: 'depigmentation', who: 'Dr. Biju Philip, MDS, Periodontist.',
+      p: ['Gums that look black or brown can be lightened towards a pale pink using a laser.',
+          'The clinic is equipped for complete gum care, including laser treatment, under Dr. Biju Philip.'] },
+    ortho: { t: 'Orthodontics and aligners', k: 'Orthodontics', img: 'orthodontics', who: 'Dr. Susha Miriam Biju, MDS (Orthodontics), full time in the clinic.',
+      p: ['Orthodontics corrects teeth that are out of line and an uneven bite between the jaws. Age is not a barrier: it suits children and adults, and works most precisely when problems are spotted early, while a child is still growing.',
+          'Options include functional appliances for growing children, tooth-coloured ceramic brackets, self-ligating brackets, conventional braces, clear aligners and lingual braces fitted behind the teeth.'] },
+    rct: { t: 'Root canal therapy', k: 'Endodontics', img: 'restorative', who: 'Dr. Biju Philip, MDS.',
+      p: ['Tooth decay starts as a brown or black mark and often causes no symptoms at first. As it spreads it brings sensitivity, and it can reach the nerve inside the tooth.',
+          'Root canal therapy cleans out the inside of the tooth and seals it, so the tooth can be kept instead of removed.'] },
+    ceramics: { t: 'Metal-free ceramics', k: 'Crowns and bridges', img: 'prosthetic', who: 'Dr. Biju Philip, MDS.',
+      p: ['Metal-free crowns and bridges are made entirely of tooth-coloured ceramic, with no metal underneath.',
+          'The clinic has its own integrated dental laboratory.'] },
+    imaging: { t: 'Digital imaging, OPG and RVG', k: 'Diagnostics', img: 'radiographs', who: 'Taken at the clinic.',
+      p: ['The clinic has digital dental imaging on site: an orthopantomogram (OPG), which shows the whole mouth in one picture, and a radiovisiograph (RVG) for close views of single teeth.',
+          'Scans are taken right at the clinic, so there is no separate trip to an imaging centre.'] },
+    whitening: { t: 'Tooth whitening', k: 'Cosmetic care', img: 'cosmetic', who: 'Dr. Susha Miriam Biju, MDS.',
+      p: ['Tooth whitening lightens teeth that have become stained or darker over time.',
+          'The doctor checks your teeth first to see whether whitening suits you.'] },
+    kids: { t: "Children's dentistry", k: 'Paediatric dentistry', img: 'paediatric', who: 'Dr. Susha Miriam Biju, MDS.',
+      p: ['Dental care for children, from check-ups to early orthodontic help.',
+          'Early appliances can guide the teeth and jaws while a child is still growing.'] }
+  };
+  var sheet = $('#sheet'), panel = $('.sheet-panel', sheet), lastTrigger = null, closeT = 0;
+  function openSheet(id, trigger) {
+    var t = TX[id]; if (!t) return;
+    clearTimeout(closeT);
+    lastTrigger = trigger;
+    $('[data-s-title]', sheet).textContent = t.t;
+    $('[data-s-kicker]', sheet).textContent = t.k;
+    $('[data-s-text]', sheet).innerHTML = t.p.map(function (s) { return '<p>' + s + '</p>'; }).join('');
+    $('[data-s-who]', sheet).textContent = 'Who does it: ' + t.who;
+    $('[data-s-webp]', sheet).setAttribute('srcset', 'assets/3d/' + t.img + '.webp');
+    $('[data-s-img]', sheet).setAttribute('src', 'assets/3d/' + t.img + '.jpg');
+    $('[data-s-wa]', sheet).href = wa('Hello Vettickattil Dental Clinic, I would like to ask about ' + t.t.toLowerCase() + '.');
     sheet.hidden = false;
-    document.body.style.overflow = 'hidden';
-    var panel = $('.sheet__panel', sheet);
-    if (!reduce && panel.animate) {
-      panel.animate([{ transform: 'translateX(100%)' }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.22,.8,.24,1)' });
-      $('.sheet__backdrop', sheet).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 360 });
-    }
-    $('.sheet__close', sheet).focus();
+    document.documentElement.style.overflow = 'hidden';
+    void panel.offsetWidth;
+    sheet.classList.add('is-open');
+    panel.scrollTop = 0;
+    setTimeout(function () { $('.sheet-close', sheet).focus({ preventScroll: true }); }, 60);
+    if (!reduced) $$('.sheet-pic, .eyebrow, h3, .sheet-text p, .sheet-who, .btn, .sheet-note', panel).forEach(function (el, i) {
+      anim(el, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: 140 + i * 55, easing: EASE, fill: 'backwards' });
+    });
   }
   function closeSheet() {
     if (sheet.hidden) return;
-    $$('.sheet__panel, .sheet__backdrop', sheet).forEach(function (el) { if (el.getAnimations) el.getAnimations().forEach(function (a) { a.cancel(); }); });
-    sheet.hidden = true;
-    document.body.style.overflow = '';
-    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+    sheet.classList.remove('is-open');
+    document.documentElement.style.overflow = '';
+    closeT = setTimeout(function () { sheet.hidden = true; }, reduced ? 0 : 560);
+    if (lastTrigger) lastTrigger.focus({ preventScroll: true });
   }
-  sheet.addEventListener('click', function (e) { if (e.target.closest('[data-close]')) closeSheet(); });
-  sheet.addEventListener('keydown', function (e) {
-    if (e.key !== 'Tab') return;
-    var f = $$('button, a[href]', sheet); var first = f[0], last = f[f.length - 1];
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-  });
-  $('#sheet-book').addEventListener('click', function () {
-    var val = current && current.getAttribute('data-book');
-    closeSheet();
-    var input = $$('input[name="treatment"]').filter(function (i) { return i.value === val; })[0];
-    if (input) { input.checked = true; syncNext(); goStep(2); }
-    document.getElementById('book').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-  });
-
-  /* ---------- gallery lightbox ---------- */
-  var lb = $('#lightbox'), shots = $$('.shot'), lbI = 0;
-  function lbShow(i) {
-    lbI = (i + shots.length) % shots.length;
-    var s = shots[lbI], img = $('img', s), src = img.currentSrc || img.src, big = $('.lightbox__img', lb);
-    // the big picture is made on first open, so the closed dialog never holds an empty <img> (naturalWidth 0)
-    if (!big) { big = document.createElement('img'); big.className = 'lightbox__img'; big.decoding = 'async'; $('.lightbox__fig', lb).insertBefore(big, $('#lb-cap')); }
-    big.src = src; big.alt = img.alt; big.width = img.naturalWidth || +img.getAttribute('width'); big.height = img.naturalHeight || +img.getAttribute('height');
-    $('#lb-cap').textContent = $('figcaption', s).textContent;
-    $('#lb-count').textContent = (lbI + 1) + ' / ' + shots.length;
-  }
-  if (lb && lb.showModal) {
-    shots.forEach(function (s, i) {
-      $('.shot__link', s).addEventListener('click', function (e) { e.preventDefault(); lbShow(i); lb.showModal(); $('[data-lb="close"]', lb).focus(); });
-    });
-    lb.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-lb]');
-      if (b) { var a = b.getAttribute('data-lb'); if (a === 'close') lb.close(); else lbShow(lbI + (a === 'next' ? 1 : -1)); return; }
-      if (e.target === lb) lb.close();
-    });
-    lb.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowRight') lbShow(lbI + 1);
-      if (e.key === 'ArrowLeft') lbShow(lbI - 1);
-    });
-    lb.addEventListener('close', function () { var l = $('.shot__link', shots[lbI]); if (l) l.focus({ preventScroll: true }); });
-  }
-
-  /* ---------- booking widget (sends nothing; ends in a wa.me link) ---------- */
-  var form = $('#booker'), steps = $$('.step', form), dots = $$('.booker__steps li', form);
-  function goStep(n) {
-    steps.forEach(function (s) { s.classList.toggle('is-active', +s.getAttribute('data-step') === n); });
-    dots.forEach(function (d, i) { d.classList.toggle('is-on', i < n); });
-    var act = steps[n - 1];
-    if (!reduce && act.animate) act.animate([{ opacity: 0, transform: 'translateX(16px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.22,.8,.24,1)' });
-    buildLink();
-  }
-  // days: the next 14 days from today in Kolkata, Sundays disabled
-  var daysEl = $('#days'), n0 = nowIST();
-  daysEl.innerHTML = '';
-  var base = new Date(Date.UTC(n0.y, n0.m - 1, n0.d));
-  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  for (var k = 0; k < 14; k++) {
-    var dt = new Date(base.getTime() + k * 864e5), wd = dt.getUTCDay();
-    var past = k === 0 && n0.min >= SESSIONS[1][1] - 30;
-    var label = DAYS[wd] + ' ' + dt.getUTCDate() + ' ' + MON[dt.getUTCMonth()];
-    var lab = document.createElement('label'); lab.className = 'day';
-    lab.innerHTML = '<input type="radio" name="day" value="' + label + '"' + (wd === 0 || past ? ' disabled' : '') + '><span>' + (k === 0 ? 'Today' : k === 1 ? 'Tomorrow' : DAYS[wd].slice(0, 3)) + '<b>' + dt.getUTCDate() + '</b>' + (wd === 0 ? 'Closed' : MON[dt.getUTCMonth()]) + '</span>';
-    daysEl.appendChild(lab);
-  }
-  function val(name) { var i = $('input[name="' + name + '"]:checked', form); return i ? i.value : ''; }
-  function syncNext() {
-    $('[data-step="1"] [data-next]', form).disabled = !val('treatment');
-    $('[data-step="2"] [data-next]', form).disabled = !(val('day') && val('session'));
-  }
-  function buildLink() {
-    var name = $('#b-name').value.trim(), phone = $('#b-phone').value.trim();
-    var lines = ['Hello Vettickattil Dental Clinic, I would like to book an appointment.',
-      'Treatment: ' + (val('treatment') || 'Not chosen'),
-      'Day: ' + (val('day') || 'Not chosen'),
-      'Session: ' + (val('session') || 'Not chosen'),
-      'Name: ' + (name || 'Not given'),
-      'Phone: ' + (phone || 'Not given')];
-    $('#wa-go').href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(lines.join('\n'));
-    $('#b-summary').textContent = val('treatment') ? val('treatment') + '\n' + val('day') + ', ' + (val('session') || '') : '';
-  }
-  form.addEventListener('change', function () { syncNext(); buildLink(); });
-  form.addEventListener('input', buildLink);
-  form.addEventListener('submit', function (e) { e.preventDefault(); });
-  form.addEventListener('click', function (e) {
-    var cur = +$('.step.is-active', form).getAttribute('data-step');
-    if (e.target.closest('[data-next]')) goStep(Math.min(3, cur + 1));
-    if (e.target.closest('[data-back]')) goStep(Math.max(1, cur - 1));
-  });
-  syncNext(); buildLink();
-
-  /* ---------- AI receptionist demo (scripted, no network) ---------- */
-  var fab = $('#chat-fab'), panel = $('#chat-panel'), log = $('#chat-log'), chatEl = $('#chat');
-  fab.hidden = false;
-  var FALLBACK = "I'll pass this to the front desk, or tap WhatsApp to ask the clinic directly: wa.me/" + WA;
-  var KB = [
-    [/(timing|hour|open|close|when|sunday|saturday|lunch|time)/, 'The clinic is open Monday to Saturday, 9:00 AM to 1:00 PM and 3:00 PM to 8:00 PM. Sunday is a holiday.\nTimings are from the clinic\'s website, so please call 0484 222 0848 to confirm.'],
-    [/(where|address|location|direction|map|reach|find|kappalandimukku|mattancherry)/, 'Vettickattil Dental Clinic, Moulana Azad Rd, Panayapilly East, Kappalandimukku, Mattancherry, Kochi, Kerala 682002.\nThe Visit section has a Google Maps link and a photo of the building.'],
-    [/(airport|abroad|holiday|travel|tourist|visitor|kerala)/, 'The clinic is about an hour\'s drive from Kochi International Airport. For dental holidays, treatment steps are planned and kept to a minimum number, and a personal assistant co-ordinates your visits.'],
-    [/(implant|missing tooth|missing teeth|denture|titanium)/, 'Yes. Dental implants are seen by Dr. Biju Philip (MDS, PGCOI), a postgraduate in oral implantology from Manipal University. Typical steps: the implant is placed in the jaw bone, a temporary prosthesis goes over it, and after 3 months the permanent prosthesis is fixed.'],
-    [/(depigment|dark gum|black gum)/, 'The clinic offers gum depigmentation using laser, seen by Dr. Biju Philip, Periodontist.'],
-    [/(gum|bleed|laser|periodont|gingiv|scaling|cleaning|bad breath)/, 'Gum treatments and laser therapy are led by Dr. Biju Philip, Periodontist. Treatments include scaling and root planing, flap surgery, periodontal regeneration and laser biostimulation.'],
-    [/(brace|ortho|aligner|crooked|straight|bracket|jaw)/, 'Orthodontics is seen by Dr. Susha Miriam Biju (MDS, Orthodontist), full time in the clinic. Age is not a barrier: children and adults are treated, with options including ceramic and self ligating brackets, clear aligners and lingual appliances.'],
-    [/(child|kid|son|daughter|pediatric|paediatric|baby)/, 'Pediatric dentistry and early orthodontic care for children are among Dr. Susha Miriam Biju\'s specialities.'],
-    [/(root canal|rct|endo|decay|cavity|toothache|sensitiv)/, 'Root canal therapy (endodontics) is among Dr. Biju Philip\'s specialities.'],
-    [/(whiten|white|stain|yellow)/, 'Tooth whitening is among Dr. Susha Miriam Biju\'s specialities. The front desk can tell you whether it suits your teeth.'],
-    [/(ceramic|crown|cap|metal free)/, 'Metal free ceramics are among Dr. Biju Philip\'s specialities, and the clinic has an integrated dental laboratory.'],
-    [/(x-?ray|xray|opg|rvg|scan|imaging)/, 'The clinic has digital dental imaging in house: OPG (orthopantomogram) and RVG (radiovisiography).'],
-    [/(doctor|dentist|who|specialist|biju|susha|team)/, 'The panel of doctors:\nDr. Biju Philip, MDS, PGCOI, Periodontist & Oral Implantologist.\nDr. Susha Miriam Biju, MDS, Orthodontist.'],
-    [/(book|appointment|slot|visit|consult)/, 'You can book in three taps in the Book section, and it opens WhatsApp with your details filled in. Patients are requested to fix an appointment to avoid inconvenience.'],
-    [/(phone|call|number|contact|whatsapp|mobile)/, 'Clinic phone: 0484 222 0848\nMobile and WhatsApp: 82819 70848\nEmail: vettickattildentalclinic@gmail.com'],
-    [/(email|mail)/, 'Email the clinic at vettickattildentalclinic@gmail.com.'],
-    [/(since|establish|old|year|history)/, 'Vettickattil Dental Clinic was established in 1994.'],
-    [/^(hi|hello|hey|namaste|good (morning|evening|afternoon))\b/, 'Hello! Ask me about timings, location, treatments or the doctors.']
-  ];
-  function answer(q) {
-    var t = q.toLowerCase();
-    if (/(cost|fee|charge|how much|rate|expensive|afford|discount|offer)/.test(t)) return FALLBACK;
-    for (var i = 0; i < KB.length; i++) if (KB[i][0].test(t)) return KB[i][1];
-    return FALLBACK;
-  }
-  function add(text, who) {
-    var m = document.createElement('div'); m.className = 'msg msg--' + who; m.textContent = text;
-    log.appendChild(m); log.scrollTop = log.scrollHeight; return m;
-  }
-  function ask(q) {
-    if (!q) return;
-    add(q, 'me');
-    var typing = add('Typing...', 'bot'); typing.classList.add('msg--typing');
-    setTimeout(function () { typing.classList.remove('msg--typing'); typing.textContent = answer(q); log.scrollTop = log.scrollHeight; }, reduce ? 150 : 650);
-  }
-  function openChat() {
-    panel.hidden = false; fab.hidden = true; fab.setAttribute('aria-expanded', 'true');
-    if (!log.children.length) add('Hello, I can answer questions about Vettickattil Dental Clinic: timings, location, treatments and doctors.', 'bot');
-    if (!reduce && panel.animate) panel.animate([{ opacity: 0, transform: 'translateY(16px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.22,.8,.24,1)' });
-    $('#chat-in').focus();
-  }
-  function closeChat() { panel.hidden = true; fab.hidden = false; fab.setAttribute('aria-expanded', 'false'); fab.focus({ preventScroll: true }); }
-  fab.addEventListener('click', openChat);
-  $('#chat-x').addEventListener('click', closeChat);
-  $('#chat-form').addEventListener('submit', function (e) { e.preventDefault(); var i = $('#chat-in'); ask(i.value.trim()); i.value = ''; });
-  $('#chat-quick').addEventListener('click', function (e) { var b = e.target.closest('[data-q]'); if (b) ask(b.getAttribute('data-q')); });
-  // keep the bubble out of the way on the first screen and while the booking form is on screen (small screens)
-  var small = window.matchMedia('(max-width: 720px)');
-  function early() { chatEl.classList.toggle('is-early', small.matches && window.scrollY < 560 && panel.hidden); }
-  window.addEventListener('scroll', early, { passive: true });
-  early();
-  // ...and while a strip is pinned on a small screen, where it would sit over the bottom-right corner of the strip's items
-  function overStrip() { chatEl.classList.toggle('is-over-strip', small.matches && panel.hidden && stripList.some(function (s) { return s.pinned(); })); }
-  afterPaint.push(overStrip);
-  overStrip();
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(function (es) { es.forEach(function (e) { chatEl.classList.toggle('is-tucked', small.matches && e.isIntersecting && panel.hidden); }); }, { threshold: 0.15 }).observe($('.booker-shell'));
-  }
-
-  /* ---------- Esc closes whatever is open ---------- */
+  $$('.tx-card').forEach(function (c) { c.addEventListener('click', function () { openSheet(c.getAttribute('data-tx'), c); }); });
+  $$('[data-close]', sheet).forEach(function (b) { b.addEventListener('click', closeSheet); });
   document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape') return;
-    if (!sheet.hidden) { closeSheet(); return; }
-    if (!panel.hidden) closeChat();
+    if (sheet.hidden) return;
+    if (e.key === 'Escape') closeSheet();
+    if (e.key === 'Tab') {
+      var f = $$('a[href], button', panel); var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
   });
+
+  /* ---------- Booking widget: 3 taps, ends in a WhatsApp link. Sends nothing itself. ---------- */
+  var form = $('[data-widget]');
+  if (form) {
+    var daysBox = $('[data-days]', form), send = $('[data-w-send]', form), label = $('[data-w-label]', form), bars = $$('.w-steps i');
+    var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    var SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    var n = istNow(), base = new Date(), html = '', count = 0;
+    for (var d = 0; count < 6 && d < 10; d++) {
+      var dt = new Date(base.getTime() + d * 864e5), wd = (n.day + d) % 7;
+      if (wd === 0) continue;
+      if (d === 0 && n.min >= SESSIONS[1][1] - 30) continue;
+      var name = d === 0 ? 'Today' : d === 1 ? 'Tomorrow' : SHORT[wd] + ' ' + dt.getDate() + ' ' + MON[dt.getMonth()];
+      var full = d === 0 ? 'today' : d === 1 ? 'tomorrow' : DAYS[wd] + ' ' + dt.getDate() + ' ' + MON[dt.getMonth()];
+      html += '<label><input type="radio" name="w-day" value="' + full + '"><span>' + name + '</span></label>';
+      count++;
+    }
+    daysBox.innerHTML = html;
+    function refresh() {
+      var tx = $('input[name="w-tx"]:checked', form), day = $('input[name="w-day"]:checked', form), tm = $('input[name="w-time"]:checked', form);
+      var done = [tx, day, tm].filter(Boolean).length;
+      bars.forEach(function (b, i) { b.classList.toggle('on', i < Math.max(1, done)); });
+      var msg = 'Hello Vettickattil Dental Clinic, I would like to book ' + (tx ? tx.value : 'an appointment') +
+        (day ? ', ' + day.value : '') + (tm ? ', in the ' + tm.value : '') + '. Please confirm a time. My name is ';
+      send.href = wa(msg);
+      label.textContent = done === 3 ? 'Send request on WhatsApp' : 'Send on WhatsApp · ' + done + '/3';
+    }
+    form.addEventListener('change', refresh);
+    refresh();
+  }
+
+  /* ---------- AI receptionist demo: scripted, offline, facts only ---------- */
+  var ai = $('[data-ai]');
+  if (ai) {
+    var fab = $('.ai-fab', ai), aiPanel = $('.ai-panel', ai), log = $('.ai-log', ai);
+    var A = {
+      hours: function () { return 'Monday to Saturday, 9 AM to 1 PM and 3 PM to 8 PM. Closed on Sundays. Right now: ' + status().text.replace(' · ', ', ') + '.'; },
+      where: function () { return 'Moulana Azad Road, Panayapilly East, Kappalandimukku, Mattancherry, Kochi 682002. The Visit section has a Google Maps button.'; },
+      implant: function () { return 'Dental implants are done by Dr. Biju Philip, MDS, PGCOI, periodontist and oral implantologist, with a postgraduate qualification in oral implantology from Manipal University.'; },
+      braces: function () { return 'Yes. The clinic says age is not a barrier for orthodontic treatment. Dr. Susha Miriam Biju, MDS, is the orthodontist, and options include ceramic braces, clear aligners and lingual braces.'; },
+      price: function () { return 'I cannot quote prices here. The doctor advises after a check-up, and the clinic can answer cost questions on WhatsApp or by phone.'; },
+      book: function () { return 'Send a WhatsApp message to +91 82819 70848 or call 0484 222 0848. The clinic asks that every visit is booked as an appointment.'; }
+    };
+    var Q = {};
+    $$('.ai-qs button', ai).forEach(function (b) { Q[b.getAttribute('data-q')] = b.textContent; });
+    function setAi(open) {
+      fab.setAttribute('aria-expanded', String(open));
+      aiPanel.hidden = !open;
+      if (open) anim(aiPanel, [{ opacity: 0, transform: 'translateY(12px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: EASE });
+      if (open) $('.ai-qs button', ai).focus({ preventScroll: true }); else fab.focus({ preventScroll: true });
+    }
+    // The assistant button appears once the hero is passed, so it never covers the hero tiles, and it steps aside while
+    // the specialities strip is on screen, so it never covers slide text or the strip's controls.
+    var showFab = function () {
+      var r = spec ? spec.getBoundingClientRect() : null, onStrip = r && r.top < window.innerHeight && r.bottom > 0;
+      ai.hidden = (window.scrollY < window.innerHeight * 0.7 || onStrip) && aiPanel.hidden;
+    };
+    window.addEventListener('scroll', showFab, { passive: true });
+    window.addEventListener('resize', showFab);
+    showFab();
+    fab.addEventListener('click', function () { setAi(aiPanel.hidden); });
+    $('.ai-close', ai).addEventListener('click', function () { setAi(false); });
+    function add(cls, text) { var p = document.createElement('p'); p.className = 'msg ' + cls; p.textContent = text; log.appendChild(p); log.scrollTop = log.scrollHeight; return p; }
+    $$('.ai-qs button', ai).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var q = b.getAttribute('data-q');
+        add('msg--me', Q[q]);
+        var t = document.createElement('p'); t.className = 'msg msg--bot msg--typing'; t.innerHTML = '<i></i><i></i><i></i>'; log.appendChild(t); log.scrollTop = log.scrollHeight;
+        setTimeout(function () { t.remove(); add('msg--bot', A[q]()); }, reduced ? 0 : 650);
+      });
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !aiPanel.hidden && sheet.hidden) setAi(false); });
+  }
 })();
