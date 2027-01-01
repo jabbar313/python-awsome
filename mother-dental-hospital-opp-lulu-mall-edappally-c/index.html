@@ -302,44 +302,79 @@
   </div>
 </section>
 
-<!-- TEAM. STD-29DEC: one strip of all 13 doctors; pinned + scroll-linked with motion, swipeable row otherwise. -->
+<!-- TEAM. T-160 (v3): the clinic's own photos of all 13 doctors (from its Kochi team page) on a rotating 3D ring.
+     No pin: the page scrolls past freely. With JS and motion allowed app.js turns the ring (.is-live); with reduced
+     motion or no JS it is a plain swipeable row of all 13. -->
 <section class="team" id="team" aria-labelledby="team-title">
-  <div class="strip strip--team" data-strip>
-    <div class="strip__pin">
-      <div class="wrap team__head">
-        <div class="reveal">
-          <p class="kicker">Our doctors</p>
-          <h2 id="team-title" class="display">A team built for your better care.</h2>
-        </div>
-        <p class="team__intro reveal">Our dentists are trained across general dentistry, orthodontics and oral surgery. These are the doctors named on Mother Dental Hospital&rsquo;s Kochi page; please call to confirm who is consulting at Edappally on your day.</p>
-      </div>
-      <div class="strip__track team__track" tabindex="0" role="group" aria-label="Our doctors">
-        <div class="team__grp">
-          <h3 class="team__sub">Specialists</h3>
-          <ul class="docs docs--spec">
-            <li class="doc" data-s-item><span class="doc__mono" aria-hidden="true">VV</span><div><p class="doc__name">Dr Vimal Mary Varghese</p><p class="doc__cred">BDS, MDS</p><p class="doc__role">Resident Orthodontist</p></div></li>
-            <li class="doc" data-s-item><span class="doc__mono" aria-hidden="true">DC</span><div><p class="doc__name">Dr Divya Chandrasekaran</p><p class="doc__cred">BDS, MDS</p><p class="doc__role">Resident Orthodontist</p></div></li>
-            <li class="doc" data-s-item><span class="doc__mono" aria-hidden="true">S</span><div><p class="doc__name">Dr Sreelakshmi</p><p class="doc__cred">BDS, MDS</p><p class="doc__role">Resident Periodontist</p></div></li>
-            <li class="doc" data-s-item><span class="doc__mono" aria-hidden="true">G</span><div><p class="doc__name">Dr Ganesh</p><p class="doc__cred">BDS, MDS</p><p class="doc__role">Resident Endodontist</p></div></li>
-            <li class="doc" data-s-item><span class="doc__mono" aria-hidden="true">S</span><div><p class="doc__name">Dr Silna</p><p class="doc__cred">BDS, MDS</p><p class="doc__role">Resident Endodontist</p></div></li>
-            <li class="doc" data-s-item><span class="doc__mono" aria-hidden="true">SS</span><div><p class="doc__name">Dr Shemnidha Saleem</p><p class="doc__cred">BDS, MDS</p><p class="doc__role">Resident Paedodontist</p></div></li>
-          </ul>
-        </div>
-        <div class="team__grp">
-          <h3 class="team__sub">Resident dental surgeons</h3>
-          <ul class="docs docs--gen">
-            <li class="doc doc--sm" data-s-item><span class="doc__mono" aria-hidden="true">RW</span><div><p class="doc__name">Dr Reeba Wilson</p><p class="doc__cred">BDS</p></div></li>
-            <li class="doc doc--sm" data-s-item><span class="doc__mono" aria-hidden="true">A</span><div><p class="doc__name">Dr Ahbiraj</p><p class="doc__cred">BDS</p></div></li>
-            <li class="doc doc--sm" data-s-item><span class="doc__mono" aria-hidden="true">NM</span><div><p class="doc__name">Dr Nabha Mariyam</p><p class="doc__cred">BDS</p></div></li>
-            <li class="doc doc--sm" data-s-item><span class="doc__mono" aria-hidden="true">M</span><div><p class="doc__name">Dr Mouful</p><p class="doc__cred">BDS</p></div></li>
-            <li class="doc doc--sm" data-s-item><span class="doc__mono" aria-hidden="true">J</span><div><p class="doc__name">Dr Jebin</p><p class="doc__cred">BDS</p></div></li>
-            <li class="doc doc--sm" data-s-item><span class="doc__mono" aria-hidden="true">AV</span><div><p class="doc__name">Dr Ajna Venugopal</p><p class="doc__cred">BDS</p></div></li>
-            <li class="doc doc--sm" data-s-item><span class="doc__mono" aria-hidden="true">A</span><div><p class="doc__name">Dr Ahalia</p><p class="doc__cred">BDS</p></div></li>
-          </ul>
-        </div>
-      </div>
-      <div class="wrap strip__foot"><div class="strip__bar" aria-hidden="true"><span></span></div><div class="strip__ctrl"><p class="strip__count" aria-live="polite"><span data-s-now>01</span> / 13</p><button class="strip__btn" type="button" data-s-prev aria-label="Previous doctor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6m5-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="strip__btn" type="button" data-s-next aria-label="Next doctor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>
+  <div class="wrap team__head">
+    <div class="reveal">
+      <p class="kicker">Our doctors</p>
+      <h2 id="team-title" class="display">A team built for your better care.</h2>
     </div>
+    <p class="team__intro reveal">Our dentists are trained across general dentistry, orthodontics and oral surgery. These are the doctors named on Mother Dental Hospital&rsquo;s Kochi page; please call to confirm who is consulting at Edappally on your day.</p>
+  </div>
+  <div class="dring" data-dring>
+    <ul class="dring__track" data-dring-track tabindex="0" aria-roledescription="carousel" aria-label="Our doctors: 6 specialists and 7 resident dental surgeons">
+      <li class="doc">
+        <picture class="doc__pic"><source srcset="assets/photos/doctors/dr-vimal-mary-varghese.webp" type="image/webp"><img src="assets/photos/doctors/dr-vimal-mary-varghese.jpg" width="604" height="548" alt="Dr Vimal Mary Varghese" loading="lazy" decoding="async" draggable="false"></picture>
+        <div class="doc__body"><p class="doc__grp">Specialist</p><p class="doc__name">Dr Vimal Mary Varghese</p><p class="doc__cred">BDS, MDS</p><p class="doc__role">Resident Orthodontist</p></div>
+      </li>
+      <li class="doc">
+        <picture class="doc__pic"><source srcset="assets/photos/doctors/dr-divya-chandrasekaran.webp" type="image/webp"><img src="assets/photos/doctors/dr-divya-chandrasekaran.jpg" width="604" height="548" alt="Dr Divya Chandrasekaran" loading="lazy" decoding="async" draggable="false"></picture>
+        <div class="doc__body"><p class="doc__grp">Specialist</p><p class="doc__name">Dr Divya Chandrasekaran</p><p class="doc__cred">BDS, MDS</p><p class="doc__role">Resident Orthodontist</p></div>
+      </li>
+      <li class="doc">
+        <picture class="doc__pic"><source srcset="assets/photos/doctors/dr-sreelakshmi.webp" type="image/webp"><img src="assets/photos/doctors/dr-sreelakshmi.jpg" width="604" height="548" alt="Dr Sreelakshmi" loading="lazy" decoding="async" draggable="false"></picture>
+        <div class="doc__body"><p class="doc__grp">Specialist</p><p class="doc__name">Dr Sreelakshmi</p><p class="doc__cred">BDS, MDS</p><p class="doc__role">Resident Periodontist</p></div>
+      </li>
+      <li class="doc">
+        <picture class="doc__pic"><source srcset="assets/photos/doctors/dr-ganesh.webp" type="image/webp"><img src="assets/photos/doctors/dr-ganesh.jpg" width="604" height="548" alt="Dr Ganesh" loading="lazy" decoding="async" draggable="false"></picture>
+        <div class="doc__body"><p class="doc__grp">Specialist</p><p class="doc__name">Dr Ganesh</p><p class="doc__cred">BDS, MDS</p><p class="doc__role">Resident Endodontist</p></div>
+      </li>
+      <li class="doc">
+        <picture class="doc__pic"><source srcset="assets/photos/doctors/dr-silna.webp" type="image/webp"><img src="assets/photos/doctors/dr-silna.jpg" width="604" height="548" alt="Dr Silna" loading="lazy" decoding="async" draggable="false"></picture>
+        <div class="doc__body"><p class="doc__grp">Specialist</p><p class="doc__name">Dr Silna</p><p class="doc__cred">BDS, MDS</p><p class="doc__role">Resident Endodontist</p></div>
+      </li>
+      <li class="doc">
+        <picture class="doc__pic"><source srcset="assets/photos/doctors/dr-shemnidha-saleem.webp" type="image/webp"><img src="assets/photos/doctors/dr-shemnidha-saleem.jpg" width="604" height="548" alt="Dr Shemnidha Saleem" loading="lazy" decoding="async" draggable="false"></picture>
+        <div class="doc__body"><p class="doc__grp">Specialist</p><p class="doc__name">Dr Shemnidha Saleem</p><p class="doc__cred">BDS, MDS</p><p class="doc__role">Resident Paedodontist</p></div>
+      </li>
+      <li class="doc doc--gen">
+        <picture class="doc__pic"><source srcset="assets/photos/doctors/dr-reeba-wilson.webp" type="image/webp"><img src="assets/photos/doctors/dr-reeba-wilson.jpg" width="604" height="548" alt="Dr Reeba Wilson" loading="lazy" decoding="async" draggable="false"></picture>
+        <div class="doc__body"><p class="doc__grp">Resident dental surgeon</p><p class="doc__name">Dr Reeba Wilson</p><p class="doc__cred">BDS</p></div>
+      </li>
+      <li class="doc doc--gen">
+        <picture class="doc__pic"><source srcset="assets/photos/doctors/dr-ahbiraj.webp" type="image/webp"><img src="assets/photos/doctors/dr-ahbiraj.jpg" width="604" height="548" alt="Dr Ahbiraj" loading="lazy" decoding="async" draggable="false"></picture>
+        <div class="doc__body"><p class="doc__grp">Resident dental surgeon</p><p class="doc__name">Dr Ahbiraj</p><p class="doc__cred">BDS</p></div>
+      </li>
+      <li class="doc doc--gen">
+        <picture class="doc__pic"><source srcset="assets/photos/doctors/dr-nabha-mariyam.webp" type="image/webp"><img src="assets/photos/doctors/dr-nabha-mariyam.jpg" width="604" height="548" alt="Dr Nabha Mariyam" loading="lazy" decoding="async" draggable="false"></picture>
+        <div class="doc__body"><p class="doc__grp">Resident dental surgeon</p><p class="doc__name">Dr Nabha Mariyam</p><p class="doc__cred">BDS</p></div>
+      </li>
+      <li class="doc doc--gen">
+        <picture class="doc__pic"><source srcset="assets/photos/doctors/dr-mouful.webp" type="image/webp"><img src="assets/photos/doctors/dr-mouful.jpg" width="604" height="548" alt="Dr Mouful" loading="lazy" decoding="async" draggable="false"></picture>
+        <div class="doc__body"><p class="doc__grp">Resident dental surgeon</p><p class="doc__name">Dr Mouful</p><p class="doc__cred">BDS</p></div>
+      </li>
+      <li class="doc doc--gen">
+        <picture class="doc__pic"><source srcset="assets/photos/doctors/dr-jebin.webp" type="image/webp"><img src="assets/photos/doctors/dr-jebin.jpg" width="604" height="548" alt="Dr Jebin" loading="lazy" decoding="async" draggable="false"></picture>
+        <div class="doc__body"><p class="doc__grp">Resident dental surgeon</p><p class="doc__name">Dr Jebin</p><p class="doc__cred">BDS</p></div>
+      </li>
+      <li class="doc doc--gen">
+        <picture class="doc__pic"><source srcset="assets/photos/doctors/dr-ajna-venugopal.webp" type="image/webp"><img src="assets/photos/doctors/dr-ajna-venugopal.jpg" width="604" height="548" alt="Dr Ajna Venugopal" loading="lazy" decoding="async" draggable="false"></picture>
+        <div class="doc__body"><p class="doc__grp">Resident dental surgeon</p><p class="doc__name">Dr Ajna Venugopal</p><p class="doc__cred">BDS</p></div>
+      </li>
+      <li class="doc doc--gen">
+        <picture class="doc__pic"><source srcset="assets/photos/doctors/dr-ahalia.webp" type="image/webp"><img src="assets/photos/doctors/dr-ahalia.jpg" width="604" height="548" alt="Dr Ahalia" loading="lazy" decoding="async" draggable="false"></picture>
+        <div class="doc__body"><p class="doc__grp">Resident dental surgeon</p><p class="doc__name">Dr Ahalia</p><p class="doc__cred">BDS</p></div>
+      </li>
+    </ul>
+    <div class="wrap dring__foot" data-dring-ctrl hidden>
+      <button class="strip__btn" type="button" data-dring-prev aria-label="Previous doctor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H6m5-6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <p class="dring__count" data-dring-count><b data-dring-now>1</b> / 13</p>
+      <button class="strip__btn" type="button" data-dring-next aria-label="Next doctor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="strip__btn dring__pause" type="button" data-dring-pause aria-label="Pause rotation" aria-pressed="false"><span class="dring__pp" aria-hidden="true"></span></button>
+    </div>
+    <div class="dring__dots" data-dring-dots hidden></div>
   </div>
 </section>
 

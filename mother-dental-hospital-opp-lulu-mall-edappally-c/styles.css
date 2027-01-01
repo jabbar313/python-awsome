@@ -213,21 +213,46 @@ button { font: inherit; color: inherit; }
 
 /* team */
 .team { padding: clamp(72px, 9vw, 128px) 0; }
-.team__head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: clamp(24px, 5vw, 80px); align-items: end; margin-bottom: 44px; }
+.team__head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: clamp(24px, 5vw, 80px); align-items: end; margin-bottom: 30px; }
 .team__intro { color: var(--ink-2); max-width: 52ch; }
-.team__sub { font: 600 14px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 16px; }
-.docs { display: grid; gap: 14px; }
-.docs--spec { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 44px; }
-.docs--gen { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.doc { display: flex; align-items: center; gap: 16px; padding: 20px; border-radius: var(--r-md); background: var(--white); border: 1px solid var(--line); transition: border-color .25s, transform .35s var(--ease), opacity .8s var(--ease); }
-.doc:hover { border-color: rgba(14, 129, 85, .45); }
-.doc__mono { display: grid; place-items: center; flex: none; width: 58px; height: 58px; border-radius: 50%; background: var(--tint); color: var(--accent-ink); font: 700 19px/1 var(--serif); letter-spacing: .02em; border: 1px solid rgba(14, 129, 85, .18); }
-.doc__name { font: 400 18px/1.3 var(--serif); color: var(--ink); }
-.doc__cred { margin-top: 4px; font-size: 14px; font-weight: 700; color: var(--accent-ink); letter-spacing: .04em; }
+/* T-160 (v3): doctors ring. Default (no JS, reduced motion): a plain swipeable snap row of all 13 photo cards.
+   app.js adds .is-live to turn it into a rotating 3D ring: every card is placed on the ring with perspective,
+   translate3d and rotateY each frame; the front card is full size, the others turn away, shrink and fade. */
+.dring { --pad: max(clamp(20px, 4vw, 48px), calc((100% - 1240px) / 2 + clamp(20px, 4vw, 48px))); --cw: 260px; position: relative; overflow: hidden; overflow: clip; }
+.dring__track { display: flex; gap: 16px; margin: 0; padding: 4px var(--pad) 18px; list-style: none; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--pad); scrollbar-width: none; overscroll-behavior-x: contain; }
+.dring__track::-webkit-scrollbar { display: none; }
+.dring__track:focus-visible { outline-offset: -3px; }
+.doc { position: relative; flex: none; width: var(--cw); display: flex; flex-direction: column; scroll-snap-align: start; background: var(--white); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; transition: border-color .4s, box-shadow .4s; }
+.doc__pic { display: block; aspect-ratio: 302 / 274; background: var(--paper-2); }
+.doc__pic img { width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; -webkit-touch-callout: none; }
+.doc__body { flex: 1; padding: 16px 20px 18px; border-top: 1px solid var(--line); }
+.doc__grp { font-size: 11.5px; font-weight: 700; line-height: 1.35; letter-spacing: .12em; text-transform: uppercase; color: var(--gold-ink); }
+.doc__name { margin-top: 6px; font: 400 19px/1.28 var(--serif); color: var(--ink); letter-spacing: -.005em; }
+.doc__cred { margin-top: 6px; font-size: 13.5px; font-weight: 700; color: var(--accent-ink); letter-spacing: .06em; }
 .doc__role { margin-top: 2px; font-size: 14.5px; color: var(--ink-3); }
-.doc--sm { padding: 16px; }
-.doc--sm .doc__mono { width: 46px; height: 46px; font-size: 15px; background: var(--paper-2); color: var(--ink-2); border-color: var(--line); }
-.doc--sm .doc__name { font-size: 16.5px; }
+.dring__foot { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 6px; }
+.dring__foot[hidden], .dring__dots[hidden], .dring__count[hidden], .dring__pause[hidden] { display: none; }
+.dring__count { min-width: 76px; text-align: center; font: 600 15px/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--ink-3); white-space: nowrap; }
+.dring__count b { font-size: 20px; font-weight: 700; color: var(--accent-ink); }
+.dring__pause { margin-left: 4px; }
+.dring__pp { position: relative; width: 12px; height: 14px; }
+.dring__pp::before, .dring__pp::after { content: ""; position: absolute; top: 0; width: 4px; height: 14px; border-radius: 1px; background: currentColor; }
+.dring__pp::before { left: 1px; }
+.dring__pp::after { right: 1px; }
+.dring.is-paused .dring__pp::before { left: 2px; width: 0; height: 0; border-radius: 0; background: none; border-style: solid; border-width: 7px 0 7px 11px; border-color: transparent transparent transparent currentColor; }
+.dring.is-paused .dring__pp::after { display: none; }
+.dring__dots { display: flex; justify-content: center; flex-wrap: wrap; margin-top: 12px; padding: 0 16px; }
+.dring__dot { width: 22px; height: 24px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+.dring__dot::before { content: ""; width: 7px; height: 7px; border-radius: 7px; background: rgba(10, 13, 49, .22); transition: width .4s var(--ease), background-color .4s; }
+.dring__dot:hover::before { background: var(--ink-3); }
+.dring__dot.is-on { width: 34px; }
+.dring__dot.is-on::before { width: 22px; background: var(--accent); }
+.dring.is-live .dring__track { --cw: clamp(236px, calc((100svh - var(--bh) - var(--hh) - 300px) / 1.42), 300px); position: relative; display: block; width: auto; height: calc(var(--card-h, 420px) + 60px); padding: 0; overflow: visible; scroll-snap-type: none; perspective: 1500px; perspective-origin: 50% 50%; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; }
+.dring.is-live .dring__track::before { content: ""; position: absolute; left: 50%; bottom: 8px; width: min(900px, 94%); height: 44px; transform: translateX(-50%); background: radial-gradient(50% 50% at 50% 50%, rgba(10, 13, 49, .13), rgba(10, 13, 49, 0) 72%); pointer-events: none; }
+.dring.is-dragging .dring__track { cursor: grabbing; }
+.dring.is-live .doc { position: absolute; left: 50%; top: 50%; height: var(--card-h, auto); margin: calc(var(--card-h, 420px) / -2) 0 0 calc(var(--cw) / -2); transform-origin: 50% 50%; will-change: transform; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.dring.is-live .doc::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--paper); opacity: var(--veil, 0); pointer-events: none; }   /* back cards fade into the page */
+.dring.is-live .doc.is-front { border-color: rgba(14, 129, 85, .45); box-shadow: 0 2px 4px rgba(10, 13, 49, .05), 0 34px 60px -28px rgba(10, 13, 49, .45); }
 
 /* book */
 .book { position: relative; padding: clamp(72px, 9vw, 128px) 0; background: radial-gradient(70% 90% at 0% 0%, #13184A 0%, #0A0D31 60%); color: #DCD8E6; overflow: hidden; }
@@ -317,6 +342,7 @@ button { font: inherit; color: inherit; }
 .chat__ico { display: none; width: 24px; height: 24px; }
 .chat__dot { width: 10px; height: 10px; border-radius: 50%; background: #3CCB8E; box-shadow: 0 0 0 4px rgba(60, 203, 142, .2); }
 .chat.is-tucked .chat__fab { transform: translateY(140%); pointer-events: none; }
+.chat.is-away .chat__fab { opacity: 0; transform: translateY(10px) scale(.92); pointer-events: none; }   /* T-160 v3: out of the doctors ring's way */
 .chat__panel { width: min(380px, calc(100vw - 32px)); max-height: min(560px, calc(100vh - var(--bh) - 120px)); display: flex; flex-direction: column; border-radius: 24px; background: var(--white); border: 1px solid var(--line); box-shadow: 0 30px 70px -24px rgba(10, 13, 49, .45); overflow: hidden; animation: pop .3s var(--ease) both; }
 .chat__panel[hidden] { display: none; }
 @keyframes pop { from { transform: translateY(12px) scale(.98); } }
@@ -358,8 +384,6 @@ button { font: inherit; color: inherit; }
   .inside__grid { grid-template-columns: 1fr 1fr; }
   .inside__copy { grid-column: 1 / -1; }
   .frame--1 { transform: none; }
-  .docs--spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .docs--gen { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
   :root { --bh: 50px; --hh: 64px; }
@@ -395,9 +419,15 @@ button { font: inherit; color: inherit; }
   .frame figcaption { font-size: 13px; }
   .group { grid-template-columns: 72px minmax(0, 1fr); gap: 16px; padding: 20px; }
   .group__pic img { width: 72px; height: 72px; }
-  .docs--spec, .docs--gen { grid-template-columns: 1fr; }
-  .docs--gen { grid-template-columns: 1fr 1fr; }
-  .doc--sm { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .team__head { gap: 12px; margin-bottom: 18px; }
+  .team .kicker { margin-bottom: 12px; }
+  .dring { --cw: 232px; }
+  .dring__track { gap: 12px; }
+  .dring.is-live .dring__track { --cw: clamp(206px, 60vw, 260px); height: calc(var(--card-h, 380px) + 44px); perspective: 900px; }
+  .doc__body { padding: 14px 16px 16px; }
+  .doc__grp { font-size: 11px; letter-spacing: .1em; }
+  .doc__name { font-size: 17.5px; }
+  .dring__foot { gap: 10px; }
   .days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .fields { grid-template-columns: 1fr; }
   .step__nav .btn { flex: 1 1 auto; }
@@ -442,7 +472,7 @@ button { font: inherit; color: inherit; }
 .tile.is-shut .tile__media img { transform: scale(1.08); }
 .tile.is-shut .tile__cat, .tile.is-shut .tile__t, .tile.is-shut .tile__s, .tile.is-shut .tile__go { opacity: 0; transform: translateY(10px); }
 
-/* ---------- STD-29DEC: scroll-linked strips (Doctors Talk, doctors) ----------
+/* ---------- STD-29DEC: scroll-linked strips (Doctors Talk; the doctors are a rotating ring since T-160 v3) ----------
    Default (no JS, reduced motion): a plain swipeable snap row. app.js adds .is-pinned to pin the strip and slide it
    sideways with the page scroll, or .is-linked to drive the row's scrollLeft when the pinned view would not fit. */
 .strip { --pad: max(clamp(20px, 4vw, 48px), calc((100% - 1240px) / 2 + clamp(20px, 4vw, 48px))); position: relative; }
@@ -491,14 +521,6 @@ html:not(.js) .strip__ctrl, html:not(.js) .strip__bar { display: none; }
 .inside .strip__btn:disabled { background: transparent; color: #F4EFE3; border-color: rgba(244, 239, 227, .35); }
 .inside.has-pin .group { margin-top: clamp(28px, 4vw, 56px); }
 
-/* doctors strip */
-.strip--team .team__head { margin-bottom: 26px; }
-.team__track { gap: 44px; }
-.team__grp { scroll-snap-align: none !important; }
-.team__track .doc { scroll-snap-align: start; }
-.docs--spec, .docs--gen { grid-template-columns: none; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: 300px; margin-bottom: 0; }
-.docs--gen { grid-auto-columns: 236px; }
-
 @media (max-width: 1080px) {
   .strip__head { display: block; }
 }
@@ -513,14 +535,6 @@ html:not(.js) .strip__ctrl, html:not(.js) .strip__bar { display: none; }
   .talk__item--topic { width: calc(var(--ih) * 1.05); }
   .topic-card { padding: 18px; }
   .topic-card__q { font-size: 19px; }
-  .strip--team .team__head { gap: 12px; margin-bottom: 18px; }
-  .strip--team .kicker { margin-bottom: 12px; }
-  .team__track { gap: 28px; }
-  .docs--spec, .docs--gen { grid-template-rows: auto; grid-auto-columns: 262px; }
-  .docs--gen { grid-auto-columns: 172px; }
-  .docs--spec .doc { padding: 16px; gap: 12px; }
-  .docs--spec .doc__mono { width: 48px; height: 48px; font-size: 16px; }
-  .team__sub { margin-bottom: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
