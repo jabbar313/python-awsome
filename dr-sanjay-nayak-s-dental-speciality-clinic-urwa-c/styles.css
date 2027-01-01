@@ -471,6 +471,12 @@ html:not(.js) .chat { display: none; }
   .tiles { grid-template-columns: 1fr 1fr; }
   .posts { grid-template-columns: 1fr 1fr; }
 }
+/* T-157 v4: between 981 and 1180 px the 3D molar's white crown sits right behind the headline and sub-text (1.5:1 at
+   1024 px), so this range takes the picture treatment the hero already uses up to 980 px: full-width picture, heavier shade. */
+@media (min-width: 981px) and (max-width: 1180px) {
+  .stage-pic { width: 100%; }
+  .stage-shade { background: linear-gradient(90deg, rgba(15, 26, 69, .95) 0%, rgba(15, 26, 69, .8) 55%, rgba(15, 26, 69, .45) 100%); }
+}
 @media (max-width: 980px) {
   .stage { padding: 56px 40px 180px; }
   .stage-pic { width: 100%; }
@@ -609,11 +615,11 @@ html:not(.js) .chat { display: none; }
   .mb-btn .ico { width: 18px; height: 18px; }
 }
 @media (max-width: 600px) {
-  /* Hero: the X-ray's row of teeth shows in a band above the headline, light shade there, dark behind the text (fix 13).
+  /* Hero: the 3D molar on its podium shows in a band above the headline, light shade there, dark behind the text (fix 13).
      The intro line is left out here; the facts strip right under the visit card says the same. */
   .stage { padding: 150px 20px 150px; }
   .stage-pic { width: 100%; height: 220px; }
-  .stage-pic img { object-position: 50% 40%; }
+  .stage-pic img { object-position: 50% 10%; }
   .stage-shade { background: linear-gradient(180deg, rgba(15, 26, 69, .4) 0, rgba(15, 26, 69, .4) 104px, rgba(15, 26, 69, .85) 156px, rgba(15, 26, 69, .85) 190px, #0F1A45 220px); }
   .hero-sub { display: none; }
   /* Hours: short day names (full names stay for screen readers), no wrapping (fix 10). */

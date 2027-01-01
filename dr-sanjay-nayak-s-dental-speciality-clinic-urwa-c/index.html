@@ -15,7 +15,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Serif+Display:ital@0;1&display=swap">
-  <link rel="preload" as="image" href="assets/img/hero-pano.webp" type="image/webp">
+  <link rel="preload" as="image" href="assets/img/hero-molar-m.webp" type="image/webp" media="(max-width:600px)">
+  <link rel="preload" as="image" href="assets/img/hero-molar.webp" type="image/webp" media="(min-width:601px)">
   <link rel="stylesheet" href="styles.css">
   <script>document.documentElement.className += " js"; requestAnimationFrame(function () { window.snPainted = true; }); /* app.js leaves what is already drawn on screen as it is */</script>
 </head>
@@ -75,8 +76,10 @@
       <div class="wrap">
         <div class="stage">
           <picture class="stage-pic">
-            <source srcset="assets/img/hero-pano.webp" type="image/webp">
-            <img src="assets/img/hero-pano.jpg" width="800" height="480" fetchpriority="high" decoding="async" alt="A panoramic dental X-ray from the clinic's own website, toned in the clinic's blue">
+            <source media="(max-width:600px)" srcset="assets/img/hero-molar-m.webp" type="image/webp">
+            <source media="(max-width:600px)" srcset="assets/img/hero-molar-m.jpg" type="image/jpeg">
+            <source srcset="assets/img/hero-molar.webp" type="image/webp">
+            <img src="assets/img/hero-molar.jpg" width="1400" height="1000" fetchpriority="high" decoding="async" alt="A soft 3D render of a white molar tooth on a blue podium">
           </picture>
           <div class="stage-shade" aria-hidden="true"></div>
           <div class="stage-copy">
@@ -595,7 +598,7 @@
     </div>
     <div class="wrap footer-base">
       <p>Concept preview by Tayhami Labs · tayhamilabs.in</p>
-      <p>Logo, X-ray, diagram and clinic photo are the clinic's own, from its website. Treatment pictures are 3D illustrations.</p>
+      <p>Logo, diagram and clinic photo are the clinic's own, from its website. The hero and treatment pictures are 3D illustrations.</p>
     </div>
   </footer>
 
