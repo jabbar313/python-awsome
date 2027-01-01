@@ -312,8 +312,13 @@
 </section>
 
 <!-- ============ INSIDE THE CLINIC ============ -->
-<!-- T-152: no building photo here (the hero has it); two more of the clinic's own gallery photos, and the five facility
-     cards each have their own new 3D picture (assets/3d/fac-*). -->
+<!-- T-152: no building photo here (the hero has it); the three photo tiles are the clinic's own Aluva gallery photos, and
+     the five facility cards each have their own new 3D picture (assets/3d/fac-*).
+     T-152 v5: the first tile is now the clinic's upstairs corridor (Aluva gallery E6A7501, enhanced), because the
+     treatment-room chair photo (E6A7508) it used before is now the doctors band's background. No picture twice.
+     T-152 v5 fix round 1: the second tile was an AI-generated room captioned as the clinic's own; it is now the clinic's
+     own Treatment Room 5 (Aluva gallery 2019/03/Room-No-5-cloup: blue Puma chair and unit, wooden cabinets, monitor),
+     enhanced faithfully and cropped to 4:5 (assets/photos/treatment-room-5). The AI picture's files are deleted. -->
 <!-- STD-29DEC: a scroll-linked strip. With JS and motion allowed the section pins and page scroll slides the row sideways;
      otherwise it is a plain swipeable row. -->
 <section class="section clinic strip" id="clinic" aria-labelledby="clinic-title" data-strip>
@@ -334,19 +339,19 @@
       <li class="strip__item shot shot--a">
         <figure>
           <picture>
-            <source srcset="assets/photos/treatment-room-chair.webp" type="image/webp">
-            <img src="assets/photos/treatment-room-chair.jpg" width="1200" height="963" loading="lazy" decoding="async" draggable="false" alt="A treatment room with a dental chair at the Aluva clinic, from Mazhuvenchery Speciality Dental Clinic's own gallery">
+            <source srcset="assets/photos/upstairs-corridor.webp" type="image/webp">
+            <img src="assets/photos/upstairs-corridor.jpg" width="1200" height="963" loading="lazy" decoding="async" draggable="false" alt="The upstairs corridor at the Aluva clinic, with a plant wall, a stone-clad pillar, a pendant lamp and a wash basin, from Mazhuvenchery Speciality Dental Clinic's own gallery">
           </picture>
-          <figcaption>A treatment operatory at the Aluva clinic</figcaption>
+          <figcaption>The upstairs corridor at the Aluva clinic</figcaption>
         </figure>
       </li>
       <li class="strip__item shot shot--b">
         <figure>
           <picture>
-            <source srcset="assets/photos/treatment-room.webp" type="image/webp">
-            <img src="assets/photos/treatment-room.jpg" width="1080" height="1350" loading="lazy" decoding="async" draggable="false" alt="A treatment room with a dental chair, from Mazhuvenchery Speciality Dental Clinic's own gallery">
+            <source srcset="assets/photos/treatment-room-5.webp" type="image/webp">
+            <img src="assets/photos/treatment-room-5.jpg" width="1080" height="1350" loading="lazy" decoding="async" draggable="false" alt="A treatment room at the Aluva clinic, with a blue dental chair, wooden cabinets and a monitor">
           </picture>
-          <figcaption>A treatment room, from the clinic's own gallery</figcaption>
+          <figcaption>A treatment room at the Aluva clinic</figcaption>
         </figure>
       </li>
       <li class="strip__item shot shot--a">
@@ -408,8 +413,8 @@
 <!-- T-152: all 13 doctors with their own photos (the clinic's originals, alt = name).
      T-152 v4: "Meet the doctors" is a rotating 3D ring that turns by itself (one doctor every 3.5 s) and steps with page
      scroll; no pin. With JS off or reduced motion it is the plain swipeable row below.
-     T-152 v4 point 8: the band's background is the clinic's own Aluva corridor photo (gallery E6A7501, enhanced), set in
-     styles.css (.dring::before, decorative) under a dark overlay. -->
+     T-152 v5 point 9: the band's background is the clinic's own bright treatment-room photo with the blue dental chair
+     (Aluva gallery E6A7508, enhanced), set in styles.css (.dring::before, decorative) under a light white veil. -->
 <section class="section team" id="team" aria-labelledby="team-title">
   <div class="wrap">
     <div class="sec-head">

@@ -676,10 +676,12 @@
   function closeChat() { chat.hidden = true; fab.setAttribute('aria-expanded', 'false'); fabAway(); if (!fab.classList.contains('is-away')) fab.focus({ preventScroll: true }); }
   fab.hidden = false;
   // T-152: the button also steps aside while a pinned strip fills the screen, so it never sits on a card's text
-  // (v4: and while the doctors ring or its dots pass through the button's corner)
+  // (v4: and while the doctors ring or its dots pass through the button's corner; v5: on a phone, while the doctors band,
+  // whose floor shows the treatment chair under the cards, passes through it, ring or plain row)
   function inPin() {
-    var ring = $('.dring.is-live [data-dring-track]'), zone = innerWidth <= 760 ? 150 : 100;
-    if (ring) { var t = ring.getBoundingClientRect().top, b = $('[data-dring-dots]').getBoundingClientRect().bottom; if (t < innerHeight - 10 && b > innerHeight - zone) return true; }
+    var ring = $('.dring.is-live [data-dring-track]'), band = $('.dring'), phone = innerWidth <= 760, zone = phone ? 150 : 100, r;
+    if (phone && band) { r = band.getBoundingClientRect(); if (r.top < innerHeight - 10 && r.bottom > innerHeight - zone) return true; }
+    else if (ring) { var t = ring.getBoundingClientRect().top, b = $('[data-dring-dots]').getBoundingClientRect().bottom; if (t < innerHeight - 10 && b > innerHeight - zone) return true; }
     return $$('[data-strip].is-pinned').some(function (s) { var r = s.getBoundingClientRect(); return r.top < innerHeight * 0.5 && r.bottom > innerHeight * 0.75; });
   }
   function fabAway() { fab.classList.toggle('is-away', chat.hidden && (window.scrollY < innerHeight * 0.6 || inPin())); }
