@@ -249,8 +249,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .team__wide img { width: 100%; height: 100%; object-fit: cover; }
 .team__wide figcaption { position: absolute; left: 18px; bottom: 18px; padding: 8px 14px; border-radius: 999px; background: rgba(20, 12, 16, .72); color: #fff; font-weight: 600; font-size: .9rem; }
 .team__strip { margin-top: 36px; }
-.doc { flex: none; width: var(--cw); background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; transition: box-shadow .4s, transform .25s cubic-bezier(.22, 1, .36, 1); transform-origin: 50% 50%; }
-.doc.is-focus { box-shadow: var(--shadow); border-color: rgba(214, 11, 80, .35); }
+.doc { flex: none; width: var(--cw); background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; transition: box-shadow .4s, border-color .4s; transform-origin: 50% 50%; }
 .doc:hover { box-shadow: var(--shadow); }
 .doc picture { display: block; aspect-ratio: 4 / 4.4; background: #E9E9EE; overflow: hidden; }
 .doc img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 15%; }
@@ -290,7 +289,50 @@ button { font: inherit; color: inherit; cursor: pointer; }
   display: flex; flex-direction: column; justify-content: center; padding: 24px 0; }
 .strip.is-pinned .strip__track { width: max-content; overflow: visible; scroll-snap-type: none; will-change: transform; touch-action: pan-y; cursor: grab; }
 .strip.is-dragging .strip__track { cursor: grabbing; user-select: none; }
-.team__strip.is-pinned { margin-top: 12px; }
+
+/* ---------- T-152 v4: "Meet the doctors" rotating ring ----------
+   Default (no JS, or reduced motion): the plain swipeable row above. app.js adds .is-live: the cards stack in the stage and
+   sit on a 3D ring (shared perspective on the track), the section clips the ring so the page never scrolls sideways. */
+/* T-152 v4 point 8: the band sits on the clinic's own Aluva corridor photo (E6A7501, enhanced), full-bleed, cover, slightly
+   blurred, under a dark overlay (the Lumora team-section manner). CSS background = decorative. Shown in every mode
+   (ring, reduced motion, no JS). The cards keep their white faces; heading and controls turn white. */
+.section.team { padding-bottom: 0; }
+.dring { position: relative; isolation: isolate; overflow: clip; padding: 56px 0 44px; color: #fff; background: #231519; }
+.dring::before { content: ''; position: absolute; inset: -16px; z-index: -2; filter: blur(2px);
+  background: #231519 url('assets/photos/doctors-bg.jpg') 50% 42% / cover no-repeat;
+  background-image: image-set(url('assets/photos/doctors-bg.webp') type('image/webp'), url('assets/photos/doctors-bg.jpg') type('image/jpeg')); }
+.dring::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(24, 12, 18, .82) 0%, rgba(24, 12, 18, .6) 30%, rgba(24, 12, 18, .54) 64%, rgba(24, 12, 18, .84) 100%); }
+.dring .strip__title { color: #fff; text-shadow: 0 2px 14px rgba(0, 0, 0, .45); }
+.dring .doc { color: var(--ink); }   /* card text stays dark on its white card */
+.dring .strip__btn { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .45); color: #fff; }
+.dring .strip__btn:hover:not(:disabled) { border-color: var(--rose); background: rgba(255, 255, 255, .16); color: #fff; }
+.dring .strip__track:focus-visible { outline: 2px solid #fff; }
+.dring__count { min-width: 68px; margin-right: 4px; font-weight: 700; font-size: 1rem; color: rgba(255, 255, 255, .82); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 1px 8px rgba(0, 0, 0, .4); }
+.dring__count b { color: #fff; font-size: 1.3rem; }
+.dring__count[hidden], .dring__pause[hidden], .dring__dots[hidden] { display: none; }
+.dring__pp { position: relative; width: 12px; height: 14px; }
+.dring__pp::before, .dring__pp::after { content: ''; position: absolute; top: 0; width: 4px; height: 14px; border-radius: 1px; background: currentColor; }
+.dring__pp::before { left: 1px; }
+.dring__pp::after { right: 1px; }
+.dring.is-paused .dring__pp::before { left: 2px; width: 0; height: 0; border-radius: 0; background: none; border-style: solid; border-width: 7px 0 7px 11px; border-color: transparent transparent transparent currentColor; }
+.dring.is-paused .dring__pp::after { display: none; }
+.dring.is-live { overflow-x: clip; }
+.dring.is-live .dring__track { --cw: clamp(230px, calc((100svh - var(--bar-h) - var(--head-h) - 250px) / 1.45), 310px); position: relative; display: block; width: auto;
+  height: calc(var(--card-h, 480px) + 64px); margin-top: 14px; padding: 0; overflow: visible; scroll-snap-type: none; perspective: 1500px; perspective-origin: 50% 50%;
+  touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.dring.is-dragging .dring__track { cursor: grabbing; }
+.dring.is-live .doc { position: absolute; left: 50%; top: 50%; height: var(--card-h, auto); margin: calc(var(--card-h, 480px) / -2) 0 0 calc(var(--cw) / -2);
+  will-change: transform; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.dring.is-live .doc::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #160C11; opacity: var(--veil, 0); pointer-events: none; }   /* back cards sink into the dark band */
+.dring.is-live .doc.is-front { box-shadow: 0 30px 60px -22px rgba(0, 0, 0, .6), 0 4px 14px -6px rgba(0, 0, 0, .35); border-color: rgba(255, 92, 143, .7); }
+.dring.is-live .doc img { -webkit-user-drag: none; -webkit-touch-callout: none; }
+.dring__dots { display: flex; justify-content: center; flex-wrap: wrap; gap: 0; margin-top: 6px; padding: 0 16px; }
+.dring__dot { width: 24px; height: 24px; padding: 0; border: 0; background: none; display: grid; place-items: center; }
+.dring__dot::before { content: ''; width: 8px; height: 8px; border-radius: 8px; background: rgba(255, 255, 255, .45); transition: width .4s var(--ease), background-color .4s; }
+.dring__dot:hover::before { background: #fff; }
+.dring__dot.is-on::before { width: 22px; background: var(--rose); }
+.dring__dot.is-on { width: 34px; }
 
 /* ---------- booking ---------- */
 .book { background: var(--tint); }
@@ -485,6 +527,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .facil-card__media { min-height: 120px; }
   .facil-card p:not(.facil__h) { font-size: .92rem; }
   .doc__body { padding: 14px 16px 16px; }
+  .dring.is-live .dring__track { --cw: clamp(196px, 60vw, 280px); height: calc(var(--card-h, 420px) + 48px); margin-top: 16px; perspective: 900px; }
+  .dring__count { min-width: 56px; }
+  .dring { padding: 40px 0 30px; }
+  .dring::before { background-position: 50% 40%;   /* phone: a 900x1000 portrait crop of the same photo */
+    background-image: url('assets/photos/doctors-bg-m.jpg');
+    background-image: image-set(url('assets/photos/doctors-bg-m.webp') type('image/webp'), url('assets/photos/doctors-bg-m.jpg') type('image/jpeg')); filter: blur(1.5px); }
+  .dring::after { background: linear-gradient(180deg, rgba(24, 12, 18, .7) 0%, rgba(24, 12, 18, .5) 30%, rgba(24, 12, 18, .46) 64%, rgba(24, 12, 18, .78) 100%); }   /* the cards cover most of the photo on a phone: let more of it show */
   .founder__pic { max-width: none; margin-right: 18px; }
   .focus { grid-template-columns: 1fr; gap: 12px; }
   .team__wide { border-radius: 18px; }

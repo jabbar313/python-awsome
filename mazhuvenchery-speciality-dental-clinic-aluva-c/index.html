@@ -405,8 +405,11 @@
 </section>
 
 <!-- ============ TEAM ============ -->
-<!-- T-152: all 13 doctors with their own photos (enhanced faithfully, alt = name). The doctors strip is a scroll-linked
-     carousel: page scroll moves it and rotates the focus (the full-size card) forward or back; buttons and swipe stay in step. -->
+<!-- T-152: all 13 doctors with their own photos (the clinic's originals, alt = name).
+     T-152 v4: "Meet the doctors" is a rotating 3D ring that turns by itself (one doctor every 3.5 s) and steps with page
+     scroll; no pin. With JS off or reduced motion it is the plain swipeable row below.
+     T-152 v4 point 8: the band's background is the clinic's own Aluva corridor photo (gallery E6A7501, enhanced), set in
+     styles.css (.dring::before, decorative) under a dark overlay. -->
 <section class="section team" id="team" aria-labelledby="team-title">
   <div class="wrap">
     <div class="sec-head">
@@ -424,17 +427,17 @@
     </figure>
 
   </div>
-  <div class="team__strip strip" id="doctors-strip" data-strip data-strip-focus>
-    <div class="strip__pin">
+  <div class="team__strip strip dring" id="doctors-strip" data-dring>
       <div class="wrap strip__head strip__head--sm">
         <p class="strip__title">Meet the doctors</p>
-        <div class="strip__ctrl" data-strip-ctrl hidden>
-          <span class="strip__bar" aria-hidden="true"><span data-strip-bar></span></span>
-          <button class="strip__btn strip__btn--prev" type="button" data-strip-prev aria-label="Previous"><svg class="ico"><use href="#i-arrow"/></svg></button>
-          <button class="strip__btn" type="button" data-strip-next aria-label="Next"><svg class="ico"><use href="#i-arrow"/></svg></button>
+        <div class="strip__ctrl" data-dring-ctrl hidden>
+          <p class="dring__count" data-dring-count><b data-dring-now>1</b> / 13</p>
+          <button class="strip__btn strip__btn--prev" type="button" data-dring-prev aria-label="Previous doctor"><svg class="ico"><use href="#i-arrow"/></svg></button>
+          <button class="strip__btn dring__pause" type="button" data-dring-pause aria-label="Pause rotation" aria-pressed="false"><span class="dring__pp" aria-hidden="true"></span></button>
+          <button class="strip__btn" type="button" data-dring-next aria-label="Next doctor"><svg class="ico"><use href="#i-arrow"/></svg></button>
         </div>
       </div>
-      <ul class="strip__track team__track" data-strip-track tabindex="0" aria-label="Meet the doctors: 13 specialists and resident dentists">
+      <ul class="strip__track team__track dring__track" data-dring-track tabindex="0" aria-roledescription="carousel" aria-label="Meet the doctors: 13 specialists and resident dentists">
       <li class="strip__item doc">
         <picture><source srcset="assets/photos/doctors/dr-jijo-paul-founder.webp" type="image/webp"><img draggable="false" src="assets/photos/doctors/dr-jijo-paul-founder.jpg" width="800" height="811" loading="lazy" decoding="async" alt="Prof. Dr. Jijo Paul, M.D.S."></picture>
         <div class="doc__body"><p class="doc__name">Prof. Dr. Jijo Paul, M.D.S.</p><p class="doc__role">Founder, Maxillo-Facial Prosthodontist &amp; Implantologist</p></div>
@@ -488,7 +491,7 @@
         <div class="doc__body"><p class="doc__name">Dr. Fathima, B.D.S.</p><p class="doc__role">Dental Intern</p></div>
       </li>
       </ul>
-    </div>
+      <div class="dring__dots" data-dring-dots hidden></div>
   </div>
 </section>
 
